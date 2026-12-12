@@ -89,7 +89,7 @@ shasum -a 256 -c docs/evidence/SHA256SUMS.txt
 
 ## Links & License
 
-- **Live Benchmark Dashboard:** [https://interplane.io/halo/](https://interplane.io/halo/)
-- **Canonical Interplane Git:** [https://interplane.io/drakestapleton/omega-halo.git/info/refs](https://interplane.io/drakestapleton/omega-halo.git/info/refs)
-- **GitHub Mirror:** [https://github.com/drakestapleton/omega-halo](https://github.com/drakestapleton/omega-halo)
+- **Live Benchmark Dashboard:** [Omega Halo Dashboard](https://interplane.io/halo/) and [Raw Benchmark JSON](https://interplane.io/halo/bench.json)
+- **Canonical Interplane Git:** [Interplane Bare Git Refs](https://interplane.io/drakestapleton/omega-halo.git/info/refs)
+- **GitHub Mirror:** [drakestapleton/omega-halo](https://github.com/drakestapleton/omega-halo)
 - **License:** **Apache-2.0 WITH LLVM-exception** (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
