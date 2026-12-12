@@ -1,0 +1,59 @@
+'HaloEnrollmentLaw.hep_omir_identity_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloEnrollmentLaw.agile_envelope_unknown_always_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloEnrollmentLaw.agile_envelope_canonical_v1_accepted' does not depend on any axioms
+'HaloEnrollmentLaw.agile_envelope_refusal_blocks_submit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloEnrollmentLaw.challenge_replay_or_out_of_window_always_refused' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloEnrollmentLaw.challenge_fresh_in_window_accepted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloEnrollmentLaw.challenge_refusal_blocks_submit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloEnrollmentLaw.rate_or_base_cap_exceeded_always_refused' depends on axioms: [propext]
+'HaloEnrollmentLaw.rate_refusal_blocks_base_admission' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloEnrollmentLaw.rate_within_limits_accepted' depends on axioms: [propext]
+'HaloEnrollmentLaw.hep_daily_quota_mib_quarantined_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloEnrollmentLaw.hep_daily_quota_mib_monotone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloEnrollmentLaw.turing_add_cap_at_least_delta_or_cap' depends on axioms: [propext, Quot.sound]
+'HaloEnrollmentLaw.express_quota_strictly_beats_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloEnrollmentLaw.express_promotion_strictly_beats_base_quota' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloEnrollmentLaw.baseline_valid_witness_grants_base_lane_and_5120_mib' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloEnrollmentLaw.existing_express_peer_baseline_renewal_preserves_express' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloEnrollmentLaw.already_quarantined_peer_never_re_admitted_on_submit' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloEnrollmentLaw.invalid_witness_zero_credit_and_increments_strikes' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloEnrollmentLaw.invalid_witness_third_strike_triggers_omqt01_quarantine' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloEnrollmentLaw.three_consecutive_invalid_witnesses_quarantine_from_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloEnrollmentLaw.quarantined_non_owner_never_projected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloEnrollmentLaw.owner_always_preserved_in_sync_projection' does not depend on any axioms
+'HaloEnrollmentLaw.expired_or_denied_lane_non_owner_never_projected' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloEnrollmentLaw.valid_unquarantined_peer_projected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloEnrollmentLaw.quarantine_merge_monotonic_and_blocks_projection' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloEnrollmentLaw.status_with_ip_or_secret_key_always_refused' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloEnrollmentLaw.status_clean_zero_pii_accepted' does not depend on any axioms
+'HaloEnrollmentLaw.omsd01_header_entry_and_sig_layout_exact' does not depend on any axioms
+'HaloEnrollmentLaw.omen01_frame_header_and_status_payload_exact' does not depend on any axioms
+'HaloEnrollmentLaw.omqt01_and_ommx01_container_sizes_aligned' does not depend on any axioms
+'HaloEnrollmentLaw.neg_ctrl_replay_bypass' does not depend on any axioms
+'HaloEnrollmentLaw.neg_ctrl_cap_overflow' does not depend on any axioms
+'HaloEnrollmentLaw.neg_ctrl_quarantine_leak' does not depend on any axioms
+'HaloEnrollmentLaw.neg_ctrl_unverified_express' does not depend on any axioms
+'HaloEnrollmentLaw.neg_ctrl_bad_suite_accept' does not depend on any axioms
+'HaloEnrollmentLaw.neg_ctrl_pii_leak' does not depend on any axioms

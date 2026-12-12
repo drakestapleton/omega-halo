@@ -13,7 +13,9 @@ ROOT_KEY="${KEYS_DIR}/personal_root.key"
 ROOT_PUB="${KEYS_DIR}/personal_root.pub"
 NODES_FILE="${CONFIG_DIR}/nodes.tsv"
 ACTIVE_FILE="${CONFIG_DIR}/active_node"
-LEASE_FILE="${CONFIG_DIR}/active_lease.omhl"
+LEASE_FILE="${CONFIG_DIR}/lease.omhl"
+LEGACY_LEASE_FILE="${CONFIG_DIR}/active_lease.omhl"
+HOT_PUB_FILE="${CONFIG_DIR}/hot.pub"
 PID_FILE="${CONFIG_DIR}/client.pid"
 PORT="${OMEGA_HALO_BIND_PORT:-1080}"
 OS="$(uname -s)"
@@ -86,16 +88,107 @@ cmd_droid_quick() {
   cmd_droid_create "${NAME}"
 }
 
+active_lease_path() {
+  if [ -f "${LEASE_FILE}" ]; then
+    printf '%s' "${LEASE_FILE}"
+  elif [ -f "${LEGACY_LEASE_FILE}" ]; then
+    printf '%s' "${LEGACY_LEASE_FILE}"
+  fi
+}
+
+active_hot_pub_path() {
+  if [ -n "${OMEGA_HALO_HOT_PUB:-}" ] && [ -f "${OMEGA_HALO_HOT_PUB}" ]; then
+    printf '%s' "${OMEGA_HALO_HOT_PUB}"
+  elif [ -f "${HOT_PUB_FILE}" ]; then
+    printf '%s' "${HOT_PUB_FILE}"
+  elif [ -f "${CONFIG_DIR}/issuer.pub" ]; then
+    printf '%s' "${CONFIG_DIR}/issuer.pub"
+  elif [ -f "${REPO_ROOT}/artifacts/hot.pub" ]; then
+    printf '%s' "${REPO_ROOT}/artifacts/hot.pub"
+  fi
+}
+
+default_seeds_path() {
+  if [ -n "${OMEGA_HALO_SEEDS_FILE:-}" ] && [ -f "${OMEGA_HALO_SEEDS_FILE}" ]; then
+    printf '%s' "${OMEGA_HALO_SEEDS_FILE}"
+  elif [ -f "${CONFIG_DIR}/seeds.omsd" ]; then
+    printf '%s' "${CONFIG_DIR}/seeds.omsd"
+  elif [ -f "${REPO_ROOT}/artifacts/seeds.omsd" ]; then
+    printf '%s' "${REPO_ROOT}/artifacts/seeds.omsd"
+  elif [ -f "${REPO_ROOT}/seeds.omsd" ]; then
+    printf '%s' "${REPO_ROOT}/seeds.omsd"
+  fi
+}
+
+cmd_enroll_op() {
+  local OP="$1"
+  shift
+  ensure_dirs
+  local SEEDS="" HPUB="" HBIN
+  if [ "$#" -ge 1 ] && [ "${1#--}" = "$1" ] && [ -f "$1" ]; then
+    SEEDS="$1"
+    shift
+  else
+    SEEDS="$(default_seeds_path)"
+  fi
+  if [ "$#" -ge 1 ] && [ "${1#--}" = "$1" ]; then
+    if [ -f "$1" ] || [ "${#1}" -eq 64 ]; then
+      HPUB="$1"
+      shift
+    fi
+  fi
+  if [ -z "${HPUB}" ]; then
+    HPUB="$(active_hot_pub_path)"
+  fi
+  if [ -z "${SEEDS}" ] || [ -z "${HPUB}" ]; then
+    echo "Missing signed seeds.omsd or hot.pub. Place them in ${CONFIG_DIR} or pass:" >&2
+    echo "  omega-halo-ctl ${OP} <seeds.omsd> <hot.pub> [--override-enroll <ip:port>]" >&2
+    exit 2
+  fi
+  HBIN="$(detect_bin omega-halo)"
+  "${HBIN}" "${OP}" "${SEEDS}" "${HPUB}" "${CONFIG_DIR}" "$@"
+}
+
+cmd_omsd_verify() {
+  if [ "$#" -lt 2 ]; then
+    echo "Usage: omega-halo-ctl omsd-verify <hot.pub> <seeds.omsd> [now_s]" >&2
+    exit 2
+  fi
+  local HBIN NOW_S
+  HBIN="$(detect_bin omega-halo)"
+  NOW_S="${3:-$(date +%s)}"
+  "${HBIN}" omsd-verify "$1" "$2" "${NOW_S}"
+}
+
+cmd_waist_check() {
+  local HBIN MANIFEST
+  HBIN="$(detect_bin omega-halo)"
+  MANIFEST="${1:-${REPO_ROOT}/halo.waist.tsv}"
+  "${HBIN}" waist-check "${MANIFEST}"
+}
+
 cmd_lease_info() {
   ensure_dirs
-  local HBIN
+  local HBIN RP LF HPUB CNT
   HBIN="$(detect_bin omega-halo)"
-  echo "Personal Root: $(cat "${ROOT_PUB}" 2>/dev/null || echo '(run init)')"
-  echo "Personal Droids: $(find "${DROIDS_DIR}" -maxdepth 1 -name '*.ompr' | wc -l | tr -d ' ') isolated OMPR01 cert(s)"
+  if [ -f "${CONFIG_DIR}/personal_root.pub" ]; then
+    RP="$(cat "${CONFIG_DIR}/personal_root.pub")"
+  elif [ -f "${ROOT_PUB}" ]; then
+    RP="$(cat "${ROOT_PUB}")"
+  else
+    RP="(run init or join)"
+  fi
+  CNT="$(find "${CONFIG_DIR}" "${DROIDS_DIR}" -maxdepth 1 -name '*.ompr' 2>/dev/null | wc -l | tr -d ' ')"
+  echo "Personal Root: ${RP}"
+  echo "Personal Droids: ${CNT} isolated OMPR01 cert(s)"
   echo "Base Tier Quota: 5,120 MiB/day (5 GiB/day) + 256 MiB/day per verified Turing (OMRC01 MDL > 0)"
   echo "Express Lane: Unlocks automatically at >= 1 verified Turing (isolated Contributor Reserve)"
-  if [ -f "${LEASE_FILE}" ] && [ -f "${CONFIG_DIR}/issuer.pub" ]; then
-    "${HBIN}" lease-verify "${CONFIG_DIR}/issuer.pub" "${LEASE_FILE}" "$(date +%s)" || true
+  LF="$(active_lease_path)"
+  HPUB="$(active_hot_pub_path)"
+  if [ -n "${LF}" ] && [ -n "${HPUB}" ]; then
+    "${HBIN}" lease-verify "${HPUB}" "${LF}" "$(date +%s)" || true
+  else
+    echo "Active Lease: none (run 'omega-halo-ctl join' to solve a science shard and mint a signed OMHLV1 lease)"
   fi
 }
 
@@ -164,6 +257,8 @@ cmd_system_off() {
 
 cmd_status_brief() {
   local P_ST="OFF" A_ST="OFF" W_ST="OFF" CUR="none"
+  local L_ST="NONE" L_LANE="0" L_TU="0" L_QMIB="0"
+  local HBIN LF HPUB LV_OUT LV_RC
   if nc -z 127.0.0.1 "${PORT}" >/dev/null 2>&1; then P_ST="ON"; fi
   if [ "${OS}" = "Darwin" ]; then
     if [ "$(networksetup -getsocksfirewallproxy "${OMEGA_HALO_NET_SERVICE:-Wi-Fi}" 2>/dev/null | awk '/^Enabled:/{print $2}')" = "Yes" ]; then
@@ -171,7 +266,30 @@ cmd_status_brief() {
     fi
   fi
   CUR="$(cat "${ACTIVE_FILE}" 2>/dev/null || echo none)"
-  printf 'proxy=%s\tauto=%s\twifi=%s\tactive=%s\n' "${P_ST}" "${A_ST}" "${W_ST}" "${CUR}"
+  LF="$(active_lease_path)"
+  HPUB="$(active_hot_pub_path)"
+  HBIN="$(detect_bin omega-halo 2>/dev/null || true)"
+  if [ -n "${LF}" ] && [ -n "${HPUB}" ] && [ -n "${HBIN}" ] && [ -x "${HBIN}" ]; then
+    set +e
+    LV_OUT="$("${HBIN}" lease-verify "${HPUB}" "${LF}" "$(date +%s)" 2>/dev/null)"
+    LV_RC=$?
+    set -e
+    if [ "${LV_RC}" -eq 0 ]; then
+      L_ST="ACTIVE"
+      L_TU="$(printf '%s\n' "${LV_OUT}" | sed -n 's/.*turing_ub=\([0-9]*\).*/\1/p')"
+      L_QMIB="$(printf '%s\n' "${LV_OUT}" | sed -n 's/.*quota_mib=\([0-9]*\).*/\1/p')"
+      L_LANE="$(printf '%s\n' "${LV_OUT}" | sed -n 's/.*lane=\([0-9]*\).*/\1/p')"
+      L_TU="${L_TU:-0}"
+      L_QMIB="${L_QMIB:-0}"
+      L_LANE="${L_LANE:-1}"
+    elif [ "${LV_RC}" -eq 62 ]; then
+      L_ST="EXPIRED"
+    elif [ "${LV_RC}" -eq 63 ]; then
+      L_ST="QUARANTINED"
+    fi
+  fi
+  printf 'proxy=%s\tauto=%s\twifi=%s\tactive=%s\tlease=%s\tlane=%s\tturing_ub=%s\tquota_mib=%s\n' \
+    "${P_ST}" "${A_ST}" "${W_ST}" "${CUR}" "${L_ST}" "${L_LANE}" "${L_TU}" "${L_QMIB}"
 }
 
 CMD="${1:-help}"
@@ -179,6 +297,11 @@ shift || true
 
 case "${CMD}" in
   init)         cmd_init "$@" ;;
+  join)         cmd_enroll_op join "$@" ;;
+  earn)         cmd_enroll_op earn "$@" ;;
+  status)       cmd_enroll_op status "$@" ;;
+  omsd-verify)  cmd_omsd_verify "$@" ;;
+  waist-check)  cmd_waist_check "$@" ;;
   droid-create) cmd_droid_create "$@" ;;
   droid-quick)  cmd_droid_quick ;;
   lease-info)   cmd_lease_info ;;
@@ -201,6 +324,11 @@ case "${CMD}" in
 omega-halo-ctl — Pure Seeded Omega (OM-2) Droid Central VPN & Sovereign Seed CLI
 
   omega-halo-ctl init                                Mint private Owner Root + primary isolated Droid
+  omega-halo-ctl join [seeds.omsd] [hot.pub]         Join Halo, solve a science shard & save signed OMHLV1 lease
+  omega-halo-ctl earn [seeds.omsd] [hot.pub]         Solve a bonus science shard to earn Turings & Express Lane
+  omega-halo-ctl status [seeds.omsd] [hot.pub]       Show zero-PII Halo network stats & local lease status
+  omega-halo-ctl omsd-verify <hot.pub> <seeds.omsd>  Verify signed OMSD01 Sovereign Seed directory
+  omega-halo-ctl waist-check [halo.waist.tsv]        Verify declarative OM_WAIST_V1 manifest conformance
   omega-halo-ctl droid-create <name> [strand_sha256] Mint a named Personal Droid + OMPR01 realm cert
   omega-halo-ctl lease-info                          Show Personal Realm, Turing quota & Express Lane status
   omega-halo-ctl add-node <id> <label> <ip> <pub>    Register a Halo Seed exit node

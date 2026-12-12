@@ -4,11 +4,12 @@
 
 ## What This Unlocks For You
 
-Think of commercial "free" VPNs like borrowing a locked rental van that weighs half a gigabyte, demands root access to your operating system, makes you hand over an email address, and forces all your traffic through one crowded lane. **Omega Halo** flips that model: you download a `350 KiB` pure Seeded Omega (`OM-2`) suite (zero C, zero `libc`, zero Go, zero Rust, zero Docker, zero root daemons), mint your own personal Ed25519 droids inside a cryptographically isolated personal network, and join the **Omega Droid Network**.
+Think of commercial "free" VPNs like borrowing a locked rental van that weighs half a gigabyte, demands root access to your operating system, makes you hand over an email address, and forces all your traffic through one crowded lane. **Omega Halo** flips that model: you download a `350 KiB` pure Seeded Omega (`OM-2`) suite (zero C, zero `libc`, zero Go, zero Rust, zero Docker, zero root daemons), mint your own personal Ed25519 droids inside a cryptographically isolated personal network, solve a fast nonce-bound science shard (LABS merit factor or Covering Array), and immediately join the live 6-seed **Omega Droid Network** with zero accounts and zero SSH.
 
-- **Your personal network stays strictly yours:** Every user mints their own private Owner Root key and named Personal Droids (`OMPR01` signed certificates). Only your own root-signed droids can ever enter your personal network; foreign droids are refused fail-closed (`rc=61`) and can only interact through the public Halo / Interplane seed commons.
-- **Turing-rewarded access instead of wasteful Proof-of-Work or freeloading:** Verified Droid Network participants unlock `5 GiB/day` of pooled Halo VPN egress plus `+256 MiB/day` for every verified **Turing** (`1 Turing = 1,000,000 micro-bits` of net held-out MDL compression sealed by `OMRC01` in Bazinga). Positive-Turing contributors are automatically promoted into the **Express Lane** and isolated **Contributor Reserve** so productive contributors are never cut off when base-tier traffic saturates a seed's GCP breaker (`100 GiB/month`). Wasteful or non-improving compute ($\mathcal{T} \le 0$ or invalid `OMRC01`) earns `0` Turings and triggers `OMQT01` quarantine after 3 strikes.
-- **Zero-SSH Sovereign Interplane Seeding through Omega + Bazinga:** All 6 live global GCP seed servers replicate `OMZA01` Bazinga proof-lattice state directly over mutual-Ed25519 `OMTN01` (`omega-droid-node bazinga-tunnel`) with zero SSH and serve live plain-HTTP copies of core Interplane repositories (`omega-forge-mirror`) alongside the Halo exit (`omega-halo-exit`).
+- **Self-service zero-account enrollment (`OMEN01` + `OMSD01` + `OM_WAIST_V1`):** Run `omega-halo join` (or click **Join Halo & Earn Turings** in `Omega Halo.app`) with the signed binary seed directory (`seeds.omsd`). Your machine mints an isolated `192 B` `OMPR01` Personal Realm keypair, solves a live nonce-bound combinatorial science shard (~1 ms native AArch64), receives a `192 B` `OMHLV1` lease signed by the daily `HOT_ROOT` (while `COLD_GUARDIAN` stays strictly offline), and propagates across all 6 global seeds over mutual-Ed25519 `OMTN01` (`omega-droid-node bazinga-tunnel`) in under 2 seconds.
+- **Your personal network stays strictly yours:** Only your own root-signed droids (`OMPR01`) can ever enter your personal network; foreign droids are refused fail-closed (`rc=61`) and can only interact through the public Halo / Interplane seed commons.
+- **Turing-rewarded access instead of wasteful Proof-of-Work or freeloading:** Verified participants unlock `5 GiB/day` (`5,120 MiB/day`) of pooled Halo VPN egress plus `+256 MiB/day` for every verified **Turing** (`1 Turing = 1,000,000 micro-bits` of net held-out MDL compression). Running `omega-halo earn` promotes you into the **Express Lane** (`lane=2`) and isolated **Contributor Reserve** so productive contributors stay online even if base-tier traffic saturates a seed's GCP breaker (`100 GiB/month`). Invalid submissions earn `0` Turings and trigger monotonic `176 B` `OMQT01` quarantine after 3 strikes, removing the abuser across all 6 seeds while the Owner key stays uninterrupted.
+- **Four-Contract Immortal Hourglass Waist (`OM_WAIST_V1`):** Every wire frame and directory carries explicit algorithm-agile tags (`hash_alg_u16=1`, `crypto_suite_u16=1`, `carrier_id_u16=1`), declarative organ conformance (`halo.waist.tsv`), and the reserved `256 B` `OMMX01` Periodic Table Mechanism slot documented in [docs/WAIST_V1.md](docs/WAIST_V1.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ---
 
@@ -31,42 +32,48 @@ All package footprints, privilege counts, active RAM, and live network numbers b
 
 ---
 
-## Formal Proofs, Binary Mutant Extinction & Live 6-VM Seed Verification
+## Formal Proofs, Binary Mutant Extinction & Live 6-Seed Verification
 
-Every security and Turing-economics invariant is verified at three independent layers:
+Every security, isolation, admission, and Turing-economics invariant is verified across three independent layers:
 
-1. **Lean 4.36.0 Formal Proof ([proofs/HaloPolicyLaw.lean](proofs/HaloPolicyLaw.lean)):**
-   - Bound to canonical `OSC1IR` `artifacts/halo_policy_core.oir` (`SHA-256 f23b24b910be988b15b90514325b198117eea912a04144c73db9b8a0d2585fe8`).
-   - Verified with `lean -DwarningAsError=true proofs/HaloPolicyLaw.lean`: **`22/22` declarations (`16` core theorems + `6` broken-model negative controls refuted)**, `sorry_count: 0`, `native_decide_count: 0`, `#print axioms`: `axioms: [propext, Classical.choice, Quot.sound]` (`[]` on all 6 negative controls and layout theorems; verbatim log in [artifacts/lean4_axioms.txt](artifacts/lean4_axioms.txt)).
-   - Proves: SMTP `25/465/587` hard-blocked; Personal Realm refuses every foreign droid; wasteful/invalid compute ($\mathcal{T} \le 0$ or bad `OMRC01`) adds `0` Turings and quarantines after 3 strikes; positive Turings monotonically raise daily quota and unlock Express Lane; positive-Turing contributors remain admitted when the GCP base breaker saturates while `T = 0` base traffic is stopped; owner key is never starved; `192 B` `OMPR01` and `192 B` `OMHLV1` wire layouts are strictly disjoint, 64-bit signature-aligned, and fully covered under Ed25519 signing.
-   - `broken_model_controls` refuted: `neg_ctrl_01_broken_realm_admits_foreign_refuted`, `neg_ctrl_02_broken_waste_rewards_turings_refuted`, `neg_ctrl_03_broken_shared_breaker_cuts_off_contributor_refuted`, `neg_ctrl_04_broken_smtp_open_refuted`, `neg_ctrl_05_broken_waste_never_quarantines_refuted`, `neg_ctrl_06_broken_ompr01_160_overlap_refuted`.
-2. **Native AArch64 Binary `OSC1IR` Mutant Collider ([artifacts/mutants_killed.tsv](artifacts/mutants_killed.tsv)):**
-   - `142/148` (`95.9%`) `ngcheck`-valid binary IR mutants killed across all 11 core functions of `src/halo_policy_core.om` against `tests/halo_policy_oracle.om` (the remaining `6` are verified semantically equivalent clamp-boundary mutations).
-3. **Live 6-VM Zero-SSH Sovereign Seed Verification ([docs/evidence/live_6vm_bazinga_omtn01_receipt.txt](docs/evidence/live_6vm_bazinga_omtn01_receipt.txt)):**
-   - **`6/6` live GCP seed VMs** (`ca`, `us-c`, `us-c2`, `us-e`, `us-s`, `us-v`) running `omega-halo-exit` (`:19430`), `zinga` (`127.0.0.1:8850`), `omega-droid-node` (`:19431` `--bazinga-addr`), and `omega-forge-mirror` (`:8080`).
-   - **`6/6` zero-SSH Bazinga `OMZA01` round-trip sync over `OMTN01`** directly from DGX Spark matching exact canonical lattice root `f3d5bcb1bd204e0605566cc200575271a5604765d81c6731b4b6fd0ca7d7ebd4`.
-   - **`6/6` Pure-OM-2 Interplane Forge Mirrors** serving `/healthz` (`HTTP 200`), `/halo-bench.json` (`HTTP 200`), `42/42` live plain-HTTP `git ls-remote` across 7 core Interplane repositories, and `6/6` `HTTP 403` traversal refusal on `/../etc/passwd`.
-   - **Live MacBook 6-node pool post-upgrade check:** `HTTP 200` with zero downtime, and SMTP port `25` refused fail-closed (`curl rc=97`).
+1. **Lean 4.36.0 Formal Proofs (`59/59` declarations total across M1 + M2):**
+   - **M1 Policy & Wire Core ([proofs/HaloPolicyLaw.lean](proofs/HaloPolicyLaw.lean)):** Bound to canonical `OSC1IR` `artifacts/halo_policy_core.oir` (`SHA-256 f23b24b910be988b15b90514325b198117eea912a04144c73db9b8a0d2585fe8`). Verified with `lean -DwarningAsError=true proofs/HaloPolicyLaw.lean`: **`22/22` declarations (`16` core theorems + `6` broken-model negative controls refuted)**, `sorry_count: 0`, `native_decide_count: 0`, `#print axioms`: `axioms: [propext, Classical.choice, Quot.sound]` (verbatim log in [artifacts/lean4_axioms.txt](artifacts/lean4_axioms.txt)).
+   - **M2 Enrollment, Projection & Waist Law ([proofs/HaloEnrollmentLaw.lean](proofs/HaloEnrollmentLaw.lean)):** Bound to canonical `OSC1IR` `artifacts/halo_enroll_policy.oir` (`SHA-256 0c6db1cdbfdcae793e179e3d745f597ebc807447406ce615e15f921f9394ef68`). Verified with `lean -DwarningAsError=true proofs/HaloEnrollmentLaw.lean`: **`37/37` declarations (`31` core theorems + `6` broken-model negative controls refuted)**, `sorry_count: 0`, `native_decide_count: 0`, `#print axioms`: `axioms: [propext, Classical.choice, Quot.sound]` (verbatim log in [artifacts/lean4_m2_axioms.txt](artifacts/lean4_m2_axioms.txt)).
+   - Proves: agile envelope fail-closed refusal (`(1, 1, 1)` only); challenge nonce replay and expiry refusal; `/24` prefix rate cap and 100 active base-lease cap; Dual-Tier Useful Science Gate (Express promotion at `>= 1,000,000` micro-bits, `0` Turings + `OMQT01` quarantine at `>= 3` strikes); monotonic quarantine projection (`omega-halo-syncd` never admits any quarantined non-owner peer while preserving Owner); zero-PII status emission; SMTP `25/465/587` hard block; `192 B` `OMPR01` / `192 B` `OMHLV1` / `176 B` `OMQT01` disjoint wire layouts.
+   - `broken_model_controls` refuted (`12/12`): `neg_ctrl_01_broken_realm_admits_foreign_refuted`, `neg_ctrl_02_broken_waste_rewards_turings_refuted`, `neg_ctrl_03_broken_shared_breaker_cuts_off_contributor_refuted`, `neg_ctrl_04_broken_smtp_open_refuted`, `neg_ctrl_05_broken_waste_never_quarantines_refuted`, `neg_ctrl_06_broken_ompr01_160_overlap_refuted`, `neg_ctrl_replay_bypass`, `neg_ctrl_cap_overflow`, `neg_ctrl_quarantine_leak`, `neg_ctrl_unverified_express`, `neg_ctrl_bad_suite_accept`, `neg_ctrl_pii_leak`.
+2. **Native AArch64 Binary `OSC1IR` Mutant Colliders (`298/308` killed, `100.0%` non-equivalent killed):**
+   - **M1 ([artifacts/mutants_killed.tsv](artifacts/mutants_killed.tsv)):** `142/148` (`95.9%`) killed (`6` verified equivalent clamp-boundary survivors).
+   - **M2 ([artifacts/mutants_m2_killed.tsv](artifacts/mutants_m2_killed.tsv)):** `156/160` (`97.5%`) killed (`4` verified equivalent clamp-boundary survivors; `156/156 = 100.0%` non-equivalent killed).
+3. **Live 6-Seed Zero-SSH Self-Enrollment & Quarantine Proof ([docs/evidence/live_m2_6seed_enroll_receipt.txt](docs/evidence/live_m2_6seed_enroll_receipt.txt), [docs/evidence/live_6vm_bazinga_omtn01_receipt.txt](docs/evidence/live_6vm_bazinga_omtn01_receipt.txt)):**
+   - **Firewall Isolation (`1/6` open `:19432`):** `omega-halo-enroll` runs on `us-c :19432` ONLY (`allow-omega-halo-enroll` tag on `us-c`); `:19432` is verified `CLOSED` on the other 5 seeds (`ca`, `us-c2`, `us-e`, `us-s`, `us-v`), and `COLD_GUARDIAN` remains strictly offline.
+   - **Live Stranger Join + Express Promotion (`6/6 HTTP 200`):** Brand-new unprivileged stranger Droid (`aa7781d7...`) dialed live `us-c :19432` from signed `896 B` `seeds.omsd`, solved a live LABS shard (`score_x100=313`), received signed `192 B` `OMHLV1` (`lane=1`, `5,120 MiB/day`), propagated across all 6 seeds over zero-SSH mutual-Ed25519 `OMTN01` (`zinga lattice-sync` over `omega-droid-node bazinga-tunnel`) in `~2 s`, and connected live (`6/6 HTTP 200`); `omega-halo earn` solved a Covering Array shard (`score_x100=9100`) and promoted to Express (`lane=2`, `5,376 MiB/day`, `1,000,000` micro-bits) across `6/6` seeds.
+   - **Live Negative Controls (`6/6` Abuser Rejection + Uninterrupted Owner):** Replayed nonce refused (`rc=66`), `/24` anti-Sybil prefix cap refused 3rd stranger (`rc=67`), and 3-strike adversarial Droid (`0da74a8e...`) triggered `176 B` `OMQT01` quarantine (`rc=63`) and was rejected across all `6/6` live exits (`curl rc=97`) while the Owner pool remained `HTTP 200` uninterrupted.
+   - **Live Zero-PII Telemetry:** `STATUS_REQ` and `status.json` emit strictly 8 aggregate counters with zero IPs and zero secret keys.
+   - **Cross-Platform Build & macOS Live Check:** All 19 static Pure-OM-2 binaries (`a64linux`, `x86linux`, `a64macos`) pass `omega-inspector --strict` (0 hazards); all 5 macOS arm64 Mach-O binaries link `<= 1` dylib (`/usr/lib/libSystem.B.dylib`) and `Omega Halo.app` passes ad-hoc `codesign --verify --deep --strict` and `OMEGA_HALO_CHECK=1` live on `Darwin 25.6.0 arm64`.
 
 ---
 
-## Verify It Yourself Today
+## Verify It Yourself & Join Today
 
 ```bash
-# 1. Verify LICENSE pin, 12 binary SHA-256 hashes, omega-inspector scan, Lean 4 proofs & host selftests
+# 1. Verify LICENSE pin, 19 binary SHA-256 hashes, omega-inspector --strict, Lean 4 (59/59), ngcheck & host selftests
 ./scripts/verify.sh
 
-# 2. Run the full local live encrypted E2E positive & negative control gate (Linux aarch64)
+# 2. Run both local live encrypted E2E positive & negative control gates (M1 + M2, Linux aarch64)
 ./tests/gate_halo_e2e.sh
+./tests/gate_halo_m2_e2e.sh
 
-# 3. Verify immutable evidence checksums from repo root
+# 3. Verify immutable evidence checksums from repo root (15/15 OK)
 shasum -a 256 -c docs/evidence/SHA256SUMS.txt
 
-# 4. Create your own isolated Personal Root + Personal Droid (macOS / Linux / WSL 2)
-./scripts/omega-halo-ctl init
-./scripts/omega-halo-ctl droid-create scout-1
+# 4. Join the live 6-seed Omega Halo network (zero account, zero SSH) & earn Express Turings
+curl -fsSLO https://interplane.io/halo/seeds.omsd
+curl -fsSLO https://interplane.io/halo/hot.pub
+./scripts/omega-halo-ctl join ./seeds.omsd ./hot.pub
+./scripts/omega-halo-ctl earn ./seeds.omsd ./hot.pub
+./scripts/omega-halo-ctl status ./seeds.omsd ./hot.pub
 
-# 5. Rebuild all 12 native static binaries from pure .om source
+# 5. Rebuild all 19 native static binaries from pure .om source
 ./scripts/build.sh all
 ```
 
@@ -81,15 +88,17 @@ shasum -a 256 -c docs/evidence/SHA256SUMS.txt
 
 ## What Is NOT Built Yet (Honest Scope)
 
-- **Layer-3 `utun`/TUN (UDP / ICMP):** Omega Halo v1 tunnels TCP SOCKS5 plus remote DNS so clients require zero root privileges. Native UDP multiplayer gaming, raw ICMP `ping`, and apps ignoring SOCKS5 proxy settings are tracked for Halo v2 (optional privileged mode).
-- **Automated public self-service `OMBN01` -> `OMHLV1` enrollment daemon:** `omega-halo` mints/verifies `192 B` `OMPR01` realm certificates and `192 B` `OMHLV1` Turing leases (avoiding collision with `aienux` EFI hot-load `OMHL01`) and `omega-halo-exit` hot-reloads `leases.tsv` without restart today; the public HTTP/OMTN01 auto-enrollment gateway issuing leases automatically to new strangers without operator key sync is Milestone 2 (`NOT_BUILT`).
-- **Native Windows `.exe` & iOS/Android mobile apps:** Windows users run `bin/omega-halo-client-x86linux` inside WSL 2; native mobile `VpnService` apps are `NOT_BUILT`.
-- **Formal side-channel audit:** Pure-OM-2 crypto passes RFC 7748/8032/8439 test vectors and live negative controls, but has not received a third-party constant-time side-channel audit.
+- **Milestone 3 (`K-of-N` GF(256) Striping, Confluent Multi-Writer CRDT & Personal `OMWH01` Wormholes):** Milestone 2 uses `us-c :19432` as the canonical Admission Droid pushing over zero-SSH `OMTN01` to all 6 seeds (`15s` self-heal poll). Multi-writer Confluent CRDT admission removing `us-c` single-writer reliance, `K-of-N` erasure striping, `om://` zero-IP naming, and 1-command community `omega-halo host` cells are tracked for Milestone 3 (`NOT_BUILT`, see [docs/ROADMAP.md](docs/ROADMAP.md)).
+- **Layer-3 `utun`/TUN (UDP / ICMP):** Omega Halo runs zero-root TCP SOCKS5 plus remote DNS. Native UDP multiplayer gaming, raw ICMP `ping`, and apps ignoring SOCKS5 proxy settings are tracked for Milestone 5 (`NOT_BUILT`).
+- **Post-Quantum Hybrid (`crypto_suite=2`) & Unlinkable Zero-Knowledge Leases:** Agile envelope tags are active and fail-closed in M2 (`(1, 1, 1)` only); live post-quantum rotation (`ML-KEM-1024`/`ML-DSA-65`) and unlinkable epoch credentials are Milestone 4 (`NOT_BUILT`).
+- **Native Windows `.exe` & iOS/Android mobile apps:** Windows users run `bin/omega-halo-client-x86linux` inside WSL 2; native mobile apps are `NOT_BUILT`.
+- **Formal side-channel audit:** Pure-OM-2 crypto passes RFC 7748/8032/8439 test vectors and live negative controls, and has not received a third-party constant-time side-channel audit.
 - **GPU execution:** `NOT_RUN` (pure CPU/network protocol workload; `XID_DELTA=0`).
 
 ## Links & License
 
-- **Live Benchmark Dashboard:** [Omega Halo Dashboard](https://interplane.io/halo/) and [Raw Benchmark JSON](https://interplane.io/halo/bench.json)
+- **Live Portal, Signed Directory & Status:** [Omega Halo Portal](https://interplane.io/halo/), [Signed Seed Directory](https://interplane.io/halo/seeds.omsd), [Zero-PII Live Status JSON](https://interplane.io/halo/status.json), [Release Checksums](https://interplane.io/halo/SHA256SUMS.txt), and [Benchmark JSON](https://interplane.io/halo/bench.json)
+- **Architecture & Master Roadmap:** [OM_WAIST_V1 Specification](docs/WAIST_V1.md) and [M1 to M7 Master Roadmap](docs/ROADMAP.md)
 - **Canonical Interplane Git:** [Interplane Bare Git Refs](https://interplane.io/drakestapleton/omega-halo.git/info/refs)
 - **GitHub Mirror:** [drakestapleton/omega-halo](https://github.com/drakestapleton/omega-halo)
 - **License:** **Apache-2.0 WITH LLVM-exception** (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).

@@ -1,0 +1,51 @@
+=== Omega Halo Milestone 2 Live 6-Seed Enrollment & Zero-SSH OMTN01 Sync Receipt ===
+Date (UTC): 2026-12-12T18:49:22Z
+Controller: DGX Spark (aarch64 Linux, pure-OM-2 omega-halo + omega-halo-omsd + omega-halo-client)
+Admission Seed: us-c (omega-exit-us-central, us-central1-a, TCP :19432 ONLY, HOT_ROOT online, COLD_GUARDIAN strictly offline)
+HOT_ROOT Pub: df73e9697e036d3009d335f717b9d5ebcd7af7296b101367d813444348dedce5
+Signed OMSD01 Directory: count=6 regions=ca,us-c,us-c2,us-e,us-s,us-v bytes=896 sha256=04b443f71011d611993b506df73ca406d1caa0295f94a65d0d038449dd303bae
+Policy OSC1IR (M2): artifacts/halo_enroll_policy.oir sha256=0c6db1cdbfdcae793e179e3d745f597ebc807447406ce615e15f921f9394ef68 (ngcheck ACCEPT)
+Lean 4 Proof (M2): proofs/HaloEnrollmentLaw.lean (37/37 declarations, 31 core + 6 broken-model negative controls refuted, sorry_count: 0, native_decide_count: 0, axioms: [propext, Classical.choice, Quot.sound])
+OSC1IR Mutant Collider (M2): artifacts/mutants_m2_killed.tsv (156/160 killed = 97.5%, 156/156 = 100.0% non-equivalent killed, 4 equivalent clamp-boundary survivors)
+GPU Execution: NOT_RUN (pure CPU/network protocol workload; XID_DELTA=0)
+
+1. GCP Firewall & Port Isolation (us-c :19432 ONLY):
+REG    INSTANCE               ZONE                       P19430  P19431  P19432
+ca     omega-exit-ca          northamerica-northeast1-a  OPEN    OPEN    CLOSED
+us-c   omega-exit-us-central  us-central1-a              OPEN    OPEN    OPEN
+us-c2  privacyvpn             us-central1-c              OPEN    OPEN    CLOSED
+us-e   omega-exit-us-east     us-east1-b                 OPEN    OPEN    CLOSED
+us-s   omega-exit-us-south    us-south1-a                OPEN    OPEN    CLOSED
+us-v   omega-exit-us-va       us-east4-a                 OPEN    OPEN    CLOSED
+FIREWALL_SUMMARY enroll_19432_open=1/6 enroll_19432_closed=5/6
+
+2. Live Brand-New Stranger Droid Join + Express Promotion + Zero-SSH OMTN01 6-Seed Fan-Out:
+- Stranger Droid Pub: aa7781d71598635f18ee6f03b860ea1e69099783ca3f329e4a9f148433274ad4
+- Join Result: OMEGA-HALO JOIN OK status=0 lane=1 quota_mib=5120 turing_ub=0 strikes=0 shard_kind=1 (LABS) shard_score_x100=313 seeds=6
+- Offline Verification: OMPR01 (192 B) PASS, OMHLV1 (192 B) PASS against HOT_ROOT
+- Propagation Path: us-c --on-admit -> zinga admit-atom (OMZA01) -> parallel zinga lattice-sync over mutual-Ed25519 OMTN01 (omega-droid-node bazinga-tunnel) -> sibling omega-halo-syncd atomic projection (zero SSH, <2s push + 15s self-heal)
+- Base Lane Live Tunnel (after 2.25s total join+propagation):
+  ca=HTTP_200 us-c=HTTP_200 us-c2=HTTP_200 us-e=HTTP_200 us-s=HTTP_200 us-v=HTTP_200 (6/6 PASS)
+- Express Promotion (omega-halo earn): OMEGA-HALO EARN OK status=1 lane=2 quota_mib=5376 turing_ub=1000000 strikes=0 shard_kind=2 (CA) shard_score_x100=9100 seeds=6
+- Express Lane Live Tunnel:
+  ca=HTTP_200 us-c=HTTP_200 us-c2=HTTP_200 us-e=HTTP_200 us-s=HTTP_200 us-v=HTTP_200 (6/6 PASS)
+
+3. Live Negative Controls & Adversarial 3-Strike Quarantine Across All 6 Seeds:
+- Nonce Replay (--replay): OMEGA-HALO REPLAY_REFUSED status=3 strikes=0 (rc=66 PASS)
+- /24 Anti-Sybil Rate Cap (--max-prefix 2, 3rd stranger): OMEGA-HALO REFUSED status=4 strikes=0 lane=0 quota_mib=0 (rc=67 PASS)
+- Adversarial Droid Pub: 0da74a8e0245a37adbdc9cda1af8d598d3c0c6fd711894005295f203b9f7e816
+- Strike 1 (--bad-witness): OMEGA-HALO REFUSED status=5 strikes=1 (rc=65 PASS)
+- Strike 2 (--bad-witness): OMEGA-HALO REFUSED status=5 strikes=2 (rc=65 PASS)
+- Strike 3 (--bad-witness): OMEGA-HALO QUARANTINED status=6 strikes=3 lane=0 quota_mib=0 turing_ub=0 (rc=63 PASS, 176 B OMQT01 verified)
+- Post-Quarantine Live Tunnel (after zero-SSH OMTN01 quarantine push):
+  ca=REFUSED(rc=97) us-c=REFUSED(rc=97) us-c2=REFUSED(rc=97) us-e=REFUSED(rc=97) us-s=REFUSED(rc=97) us-v=REFUSED(rc=97) (6/6 REFUSED PASS)
+- Owner Key Continuity (MacBook live pool :1080 + live seed workers ca/us-c/us-e/us-s/us-v): HTTP_200 uninterrupted
+
+4. Live Zero-PII STATUS_REQ & status.json:
+- OMEN01 STATUS_REQ: OMEGA-HALO STATUS OK active_base=0 active_express=1 shards_ok=4 turings_ub=2000000 quarantined=1 base_cap_max=100 sync_push_ok=5 seeds=6
+- Live JSON snapshot (zero IPs, zero keys): {"active_base":0,"active_express":1,"shards_ok":4,"turings_ub":2000000,"quarantined":1,"base_cap_max":100,"sync_push_ok":5,"uptime_s":212}
+
+5. Cross-Platform Verification (Linux aarch64/x86_64 & macOS arm64):
+- Local E2E Gates: ./scripts/verify.sh PASS, ./tests/gate_halo_e2e.sh PASS, ./tests/gate_halo_m2_e2e.sh PASS
+- macOS Apple Silicon (live Darwin 25.6.0 arm64): all 5 Mach-O binaries <= 1 dylib (/usr/lib/libSystem.B.dylib), ad-hoc codesign --verify --deep --strict PASS, omega-halo-macos selftest + waist-check PASS, omega-halo-omsd-macos selftest PASS, OMEGA_EXIT_CHECK=1 PASS, Omega Halo.app OMEGA_HALO_CHECK=1 PASS.
+LIVE_M2_6SEED_RECEIPT_STATUS=ALL_PASS

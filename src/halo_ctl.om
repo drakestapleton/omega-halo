@@ -12,7 +12,7 @@ note   - turing-eval  : deterministic Turing quota, lane, waste quarantine & GCP
 const HC_OMPR_LEN ulong 192
 const HC_OMHL_LEN ulong 192
 
-text hc_use "usage:\n  omega-halo selftest\n  omega-halo root-init <prefix>\n  omega-halo droid-create <root.key> <droid_prefix> [strand_sha256_hex]\n  omega-halo droid-verify <root.pub> <cert.ompr>\n  omega-halo lease-mint <issuer.key> <droid.pub|hex> <turing_ub> <waste> <issued_s> <expires_s> <out.omhl>\n  omega-halo lease-verify <issuer.pub> <lease.omhl> <now_s>\n  omega-halo turing-eval <is_owner> <has_rcpt> <cur_ub> <cur_waste> <delta_ub> <omrc_ok> <used_mib> <req_mib> <vm_base> <vm_contrib>\n"
+text hc_use "usage:\n  omega-halo selftest\n  omega-halo root-init <prefix>\n  omega-halo droid-create <root.key> <droid_prefix> [strand_sha256_hex]\n  omega-halo droid-verify <root.pub> <cert.ompr>\n  omega-halo lease-mint <issuer.key> <droid.pub|hex> <turing_ub> <waste> <issued_s> <expires_s> <out.omhl>\n  omega-halo lease-verify <issuer.pub> <lease.omhl> <now_s>\n  omega-halo turing-eval <is_owner> <has_rcpt> <cur_ub> <cur_waste> <delta_ub> <omrc_ok> <used_mib> <req_mib> <vm_base> <vm_contrib>\n  omega-halo join <seeds.omsd> <hot.pub> <state_dir> [--override-enroll <ip:port>] [--bad-witness] [--replay]\n  omega-halo earn <seeds.omsd> <hot.pub> <state_dir> [--override-enroll <ip:port>] [--bad-witness] [--replay]\n  omega-halo status <seeds.omsd> <hot.pub> <state_dir> [--override-enroll <ip:port>]\n  omega-halo omsd-verify <hot.pub> <seeds.omsd> <now_s>\n  omega-halo waist-check <halo.waist.tsv>\n"
 text hc_c_self "selftest"
 text hc_c_root "root-init"
 text hc_c_dcr "droid-create"
@@ -20,6 +20,11 @@ text hc_c_dvf "droid-verify"
 text hc_c_lm "lease-mint"
 text hc_c_lv "lease-verify"
 text hc_c_te "turing-eval"
+text hc_c_join "join"
+text hc_c_earn "earn"
+text hc_c_stat "status"
+text hc_c_omsd "omsd-verify"
+text hc_c_wst "waist-check"
 text hc_ext_key ".key"
 text hc_ext_pub ".pub"
 text hc_ext_ompr ".ompr"
@@ -46,7 +51,7 @@ text hc_te_3 " quarantined="
 text hc_te_4 " quota_mib="
 text hc_te_5 " lane="
 text hc_te_6 " admit="
-text hc_self_ok "OMEGA-HALO SELFTEST PASS crypto=rfc7748+rfc8032 ompr01=strict_192_61 omhlv1=strict_61 smtp_block=25,465,587 turing_reserve=isolated\n"
+text hc_self_ok "OMEGA-HALO SELFTEST PASS crypto=rfc7748+rfc8032 ompr01=strict_192_61 omhlv1=strict_61 smtp_block=25,465,587 turing_reserve=isolated omsd01=strict_61_62_64 omqt01=strict_176_61 shards=labs+ca waist=om_waist_v1\n"
 text hc_self_fail "OMEGA-HALO SELFTEST FAIL code="
 text hc_err_io "omega-halo: io_or_key_error\n"
 text hc_rfc_a "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a"
@@ -737,9 +742,36 @@ fn hc_cmd_selftest to int
     ul_eputs ul_nl
     ret int rc
   end
+  rc = hj_selftest_m2
+  if ne rc 0
+    ul_eputs hc_self_fail
+    ul_eput_u64 rc
+    ul_eputs ul_nl
+    ret int rc
+  end
   ul_puts hc_self_ok
   ul_flush 1
   ret 0
+end
+
+fn hc_dispatch_m2 argc ulong to int
+  if hc_arg_eq 1 hc_c_join
+    ret hj_cmd_join_or_earn argc 0
+  end
+  if hc_arg_eq 1 hc_c_earn
+    ret hj_cmd_join_or_earn argc 1
+  end
+  if hc_arg_eq 1 hc_c_stat
+    ret hj_cmd_status argc
+  end
+  if hc_arg_eq 1 hc_c_omsd
+    ret hj_cmd_omsd_verify argc
+  end
+  if hc_arg_eq 1 hc_c_wst
+    ret hj_cmd_waist_check argc
+  end
+  ul_eputs hc_use
+  ret 2
 end
 
 fn main to int
@@ -771,6 +803,5 @@ fn main to int
   if hc_arg_eq 1 hc_c_te
     ret hc_cmd_turing_eval argc
   end
-  ul_eputs hc_use
-  ret 2
+  ret hc_dispatch_m2 argc
 end

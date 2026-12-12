@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Build all Pure Seeded Omega (OM-2) binaries for omega-halo:
-#   - omega-halo-{a64linux,x86linux,macos}        (Droid Realm 192B OMPR01 + OMHLV1 Turing Lease CLI)
+#   - omega-halo-{a64linux,x86linux,macos}        (Droid Realm OMPR01 + OMHLV1 + OMEN01 Join/Earn/Status + WAIST CLI)
+#   - omega-halo-omsd-{a64linux,x86linux,macos}   (Signed Binary OMSD01 Sovereign Seed Directory Tool)
+#   - omega-halo-enroll-{a64linux,x86linux}       (OMEN01 Framed TCP :19432 Admission Droid Server)
+#   - omega-halo-syncd-{a64linux,x86linux}        (Atomic Monotonic-Quarantine Lease Projector & Sync Daemon)
 #   - omega-halo-exit-{a64linux,x86linux}         (OMTN01-MUX Exit + SMTP block + Turing Reserve Gatekeeper)
 #   - omega-halo-client-{a64linux,x86linux,macos} (OMTN01-MUX Encrypted SOCKS5 Client)
 #   - omega-halo-pool-{a64linux,x86linux,macos}   (Lean 4-verified Multi-Node Telemetry Pool Router)
@@ -86,7 +89,12 @@ if [ "$TARGET" = "all" ] || [ "$TARGET" = "linux" ] || [ "$TARGET" = "ctl" ]; th
   echo "Building omega-halo CLI (a64linux + x86linux)..."
   build_linux_pair omega-halo "${CRYPTO[@]}" \
     "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
-    "$ROOT/src/halo_policy_core.om" "$ROOT/src/halo_ctl.om"
+    "$ROOT/src/halo_policy_core.om" "$ROOT/src/halo_enroll_policy.om" \
+    "$ROOT/src/halo_science_shard.om" "$ROOT/src/halo_client_join.om" "$ROOT/src/halo_ctl.om"
+
+  echo "Building omega-halo-omsd directory tool (a64linux + x86linux)..."
+  build_linux_pair omega-halo-omsd "${CRYPTO[@]}" \
+    "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" "$ROOT/src/halo_omsd.om"
 fi
 
 if [ "$TARGET" = "all" ] || [ "$TARGET" = "linux" ] || [ "$TARGET" = "server" ]; then
@@ -94,6 +102,17 @@ if [ "$TARGET" = "all" ] || [ "$TARGET" = "linux" ] || [ "$TARGET" = "server" ];
   build_linux_pair omega-halo-exit "${CRYPTO[@]}" \
     "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" "$ROOT/src/proto.om" "$ROOT/src/dns_linux.om" \
     "$ROOT/src/halo_policy_core.om" "$ROOT/src/halo_gatekeeper.om" "$ROOT/src/halo_exit_server.om"
+
+  echo "Building omega-halo-enroll server (a64linux + x86linux)..."
+  build_linux_pair omega-halo-enroll "${CRYPTO[@]}" \
+    "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_policy_core.om" "$ROOT/src/halo_enroll_policy.om" \
+    "$ROOT/src/halo_science_shard.om" "$ROOT/src/halo_enroll_server.om"
+
+  echo "Building omega-halo-syncd projector (a64linux + x86linux)..."
+  build_linux_pair omega-halo-syncd \
+    "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_enroll_policy.om" "$ROOT/src/halo_syncd.om"
 fi
 
 if [ "$TARGET" = "all" ] || [ "$TARGET" = "linux" ] || [ "$TARGET" = "client" ]; then
@@ -110,7 +129,13 @@ if [ "$TARGET" = "all" ] || [ "$TARGET" = "macos" ]; then
   echo "Building omega-halo-macos (a64macos Mach-O)..."
   build_macos_bin omega-halo-macos "${CRYPTO[@]}" \
     "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" "$ROOT/src/plat_macos_cli_ext.om" \
-    "$ROOT/src/halo_policy_core.om" "$ROOT/src/halo_ctl.om"
+    "$ROOT/src/halo_policy_core.om" "$ROOT/src/halo_enroll_policy.om" \
+    "$ROOT/src/halo_science_shard.om" "$ROOT/src/halo_client_join.om" "$ROOT/src/halo_ctl.om"
+
+  echo "Building omega-halo-omsd-macos (a64macos Mach-O)..."
+  build_macos_bin omega-halo-omsd-macos "${CRYPTO[@]}" \
+    "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" "$ROOT/src/plat_macos_cli_ext.om" \
+    "$ROOT/src/halo_omsd.om"
 
   echo "Building omega-halo-client-macos (a64macos Mach-O)..."
   build_macos_bin omega-halo-client-macos "${CRYPTO[@]}" \

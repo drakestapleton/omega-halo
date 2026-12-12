@@ -23,31 +23,69 @@ echo "=== 2. Binary SHA256SUMS.txt ==="
 
 echo "=== 3. Pure-OM-2 Static Hazard Scan ==="
 if [ -x "$HOME/.local/bin/omega-inspector" ]; then
-  for f in src/halo_policy_core.om src/halo_ctl.om src/halo_gatekeeper.om; do
-    "$HOME/.local/bin/omega-inspector" scan "$f" --strict --json
+  for f in \
+    src/halo_policy_core.om \
+    src/halo_enroll_policy.om \
+    src/halo_science_shard.om \
+    src/halo_omsd.om \
+    src/halo_enroll_server.om \
+    src/halo_syncd.om \
+    src/halo_client_join.om \
+    src/halo_ctl.om \
+    src/halo_gatekeeper.om \
+    src/halo_menubar_macos.om \
+    tests/halo_enroll_oracle.om; do
+    if [ -f "$f" ]; then
+      "$HOME/.local/bin/omega-inspector" scan "$f" --strict --json
+    fi
   done
 fi
 
-echo "=== 4. Lean 4.36.0 Formal Proof Gate ==="
-if command -v lean >/dev/null 2>&1; then
-  AX_OUT="$(timeout 90 lean -DwarningAsError=true proofs/HaloPolicyLaw.lean 2>&1)"
-  printf '%s\n' "$AX_OUT" | grep -Eq 'sorryAx|ofReduceBool|trustCompiler|native_decide' && { echo "FAIL: forbidden axiom in Lean output"; exit 1; }
-  echo "LEAN4 PASS (22/22 declarations, 0 sorry, 0 native_decide, core axioms only)"
+echo "=== 4. Lean 4.36.0 Formal Proof Gate & OSC1IR Check ==="
+LEAN_BIN="$(command -v lean 2>/dev/null || true)"
+if [ -z "$LEAN_BIN" ] && [ -x "$HOME/.elan/bin/lean" ]; then
+  LEAN_BIN="$HOME/.elan/bin/lean"
+fi
+if [ -n "$LEAN_BIN" ]; then
+  for lf in proofs/HaloPolicyLaw.lean proofs/HaloEnrollmentLaw.lean; do
+    if [ -f "$lf" ]; then
+      AX_OUT="$(timeout --kill-after=10s 90s "$LEAN_BIN" -DwarningAsError=true "$lf" 2>&1)"
+      printf '%s\n' "$AX_OUT" | grep -Eq 'sorryAx|ofReduceBool|trustCompiler|native_decide' && { echo "FAIL: forbidden axiom in Lean output ($lf)"; exit 1; }
+      echo "LEAN4 PASS ($lf: 0 warnings, 0 sorry, 0 native_decide, core axioms only)"
+    fi
+  done
+fi
+if [ -x "$HOME/workspace/p2126/bin/ngcheck" ]; then
+  for oir in artifacts/halo_policy_core.oir artifacts/halo_enroll_policy.oir; do
+    if [ -f "$oir" ]; then
+      "$HOME/workspace/p2126/bin/ngcheck" < "$oir"
+    fi
+  done
 fi
 
-echo "=== 5. Host Native Selftests ==="
+echo "=== 5. Host Native Selftests & Waist Conformance ==="
 OS="$(uname -s)"
 ARCH="$(uname -m)"
 if [ "$OS" = "Linux" ] && [ "$ARCH" = "aarch64" ]; then
   ./bin/omega-halo-a64linux selftest
+  ./bin/omega-halo-a64linux waist-check halo.waist.tsv
+  ./bin/omega-halo-omsd-a64linux selftest
+  ./bin/omega-halo-enroll-a64linux selftest
+  ./bin/omega-halo-syncd-a64linux selftest
   ./bin/omega-halo-exit-a64linux selftest
   ./bin/omega-halo-client-a64linux selftest
 elif [ "$OS" = "Linux" ] && [ "$ARCH" = "x86_64" ]; then
   ./bin/omega-halo-x86linux selftest
+  ./bin/omega-halo-x86linux waist-check halo.waist.tsv
+  ./bin/omega-halo-omsd-x86linux selftest
+  ./bin/omega-halo-enroll-x86linux selftest
+  ./bin/omega-halo-syncd-x86linux selftest
   ./bin/omega-halo-exit-x86linux selftest
   ./bin/omega-halo-client-x86linux selftest
 elif [ "$OS" = "Darwin" ] && [ "$ARCH" = "arm64" ]; then
   ./bin/omega-halo-macos selftest
+  ./bin/omega-halo-macos waist-check halo.waist.tsv
+  ./bin/omega-halo-omsd-macos selftest
   OMEGA_EXIT_CHECK=1 ./bin/omega-halo-client-macos
   OMEGA_HALO_CHECK=1 ./bin/omega-halo-menubar-macos
 fi

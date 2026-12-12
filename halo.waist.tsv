@@ -1,0 +1,17 @@
+# OM_WAIST_V1
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# Declarative organ & OSC1IR manifest for omega-halo (4-Contract Immortal Hourglass Waist)
+# Columns (9, tab-separated): organ_id, contract_kind, role, hash_alg, crypto_suite, carrier_id, source_path, ir_or_bin_path, status
+organ_id	contract_kind	role	hash_alg	crypto_suite	carrier_id	source_path	ir_or_bin_path	status
+halo.policy_core	COMPUTE_IR	policy_core	1	1	1	src/halo_policy_core.om	artifacts/halo_policy_core.oir	ACTIVE
+halo.enroll_policy	COMPUTE_IR	enroll_policy	1	1	1	src/halo_enroll_policy.om	artifacts/halo_enroll_policy.oir	ACTIVE
+halo.science_shard	COMPUTE_IR	science_verifier	1	1	1	src/halo_science_shard.om	bin/omega-halo-a64linux	ACTIVE
+halo.omsd	AGILE_ENVELOPE	seed_directory	1	1	1	src/halo_omsd.om	bin/omega-halo-omsd-a64linux	ACTIVE
+halo.enroll_server	CELL_WALL	admission_droid	1	1	1	src/halo_enroll_server.om	bin/omega-halo-enroll-a64linux	ACTIVE
+halo.syncd	CONFLUENT_MEM	lattice_projector	1	1	1	src/halo_syncd.om	bin/omega-halo-syncd-a64linux	ACTIVE
+halo.exit_server	AGILE_ENVELOPE	exit_relay	1	1	1	src/halo_exit_server.om	bin/omega-halo-exit-a64linux	ACTIVE
+halo.gatekeeper	CELL_WALL	egress_gatekeeper	1	1	1	src/halo_gatekeeper.om	bin/omega-halo-exit-a64linux	ACTIVE
+halo.client_join	AGILE_ENVELOPE	enroll_client	1	1	1	src/halo_client_join.om	bin/omega-halo-a64linux	ACTIVE
+halo.ctl	CELL_WALL	cli_engine	1	1	1	src/halo_ctl.om	bin/omega-halo-a64linux	ACTIVE
+halo.menubar_macos	AGILE_ENVELOPE	macos_hud	1	1	1	src/halo_menubar_macos.om	bin/omega-halo-menubar-macos	ACTIVE
+halo.mechanism_slot	MECHANISM_SLOT	ommx01_reserved	1	1	1	docs/WAIST_V1.md	RESERVED	RESERVED
