@@ -21,10 +21,16 @@ echo "=== 1. Native Selftests ==="
 "$EXIT_BIN" selftest
 "$CLI_BIN" selftest
 
-echo "=== 2. Two-Zone Personal Realm (OMPR01) Positive + Foreign + 1-Bit Tamper ==="
+echo "=== 2. Two-Zone Personal Realm (192B OMPR01) Positive + Foreign + Strand + Reserved Tamper ==="
+STRAND_HEX="0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20"
 "$HALO" root-init "$TMP/alice_root"
 "$HALO" root-init "$TMP/bob_root"
-"$HALO" droid-create "$TMP/alice_root.key" "$TMP/alice_droid"
+"$HALO" droid-create "$TMP/alice_root.key" "$TMP/alice_droid" "$STRAND_HEX"
+CERT_SZ="$(wc -c < "$TMP/alice_droid.ompr" | tr -d ' ')"
+[ "$CERT_SZ" -eq 192 ] || { echo "FAIL: OMPR01 cert size expected 192 got $CERT_SZ"; exit 1; }
+GOT_STRAND="$(od -An -tx1 -j 72 -N 32 "$TMP/alice_droid.ompr" | tr -d ' \n')"
+[ "$GOT_STRAND" = "$STRAND_HEX" ] || { echo "FAIL: OMPR01 strand_h[72..103] mismatch: $GOT_STRAND != $STRAND_HEX"; exit 1; }
+echo "POS_CTRL PASS: 192B OMPR01 preserves full 32B strand_h[72..103]"
 "$HALO" droid-verify "$TMP/alice_root.pub" "$TMP/alice_droid.ompr"
 
 set +e
@@ -43,25 +49,45 @@ set -e
 [ "$RC_TAMP" -eq 61 ] || { echo "FAIL: tampered OMPR01 did not return 61 (got $RC_TAMP)"; exit 1; }
 echo "NEG_CTRL PASS: 1-bit OMPR01 tamper refused rc=$RC_TAMP"
 
-echo "=== 3. OMHL01 Turing Lease Positive + Expired + Quarantined + 1-Bit Tamper ==="
+cp "$TMP/alice_droid.ompr" "$TMP/alice_droid_strand_tamper.ompr"
+printf '\xff' | dd of="$TMP/alice_droid_strand_tamper.ompr" bs=1 seek=103 count=1 conv=notrunc 2>/dev/null
+set +e
+"$HALO" droid-verify "$TMP/alice_root.pub" "$TMP/alice_droid_strand_tamper.ompr"
+RC_STAMP=$?
+set -e
+[ "$RC_STAMP" -eq 61 ] || { echo "FAIL: OMPR01 byte-103 strand_h tamper did not return 61 (got $RC_STAMP)"; exit 1; }
+echo "NEG_CTRL PASS: OMPR01 strand_h[31] (byte 103) tamper refused rc=$RC_STAMP"
+
+cp "$TMP/alice_droid.ompr" "$TMP/alice_droid_res_tamper.ompr"
+printf '\x01' | dd of="$TMP/alice_droid_res_tamper.ompr" bs=1 seek=110 count=1 conv=notrunc 2>/dev/null
+set +e
+"$HALO" droid-verify "$TMP/alice_root.pub" "$TMP/alice_droid_res_tamper.ompr"
+RC_RTAMP=$?
+set -e
+[ "$RC_RTAMP" -eq 61 ] || { echo "FAIL: OMPR01 byte-110 reserved tamper did not return 61 (got $RC_RTAMP)"; exit 1; }
+echo "NEG_CTRL PASS: OMPR01 reserved byte 110 tamper refused rc=$RC_RTAMP"
+
+echo "=== 3. OMHLV1 Turing Lease Positive + Expired + Quarantined + Legacy OMHL01 + 1-Bit Tamper ==="
 "$HALO" root-init "$TMP/issuer"
 "$HALO" lease-mint "$TMP/issuer.key" "$TMP/alice_droid.pub" 3000000 0 1000 2000 "$TMP/good.omhl"
+LEASE_MAG="$(head -c 6 "$TMP/good.omhl")"
+[ "$LEASE_MAG" = "OMHLV1" ] || { echo "FAIL: expected OMHLV1 lease header got $LEASE_MAG"; exit 1; }
 "$HALO" lease-verify "$TMP/issuer.pub" "$TMP/good.omhl" 1500
 
 set +e
 "$HALO" lease-verify "$TMP/issuer.pub" "$TMP/good.omhl" 2500
 RC_EXP=$?
 set -e
-[ "$RC_EXP" -eq 62 ] || { echo "FAIL: expired OMHL01 did not return 62 (got $RC_EXP)"; exit 1; }
-echo "NEG_CTRL PASS: expired OMHL01 refused rc=$RC_EXP"
+[ "$RC_EXP" -eq 62 ] || { echo "FAIL: expired OMHLV1 did not return 62 (got $RC_EXP)"; exit 1; }
+echo "NEG_CTRL PASS: expired OMHLV1 refused rc=$RC_EXP"
 
 "$HALO" lease-mint "$TMP/issuer.key" "$TMP/alice_droid.pub" 0 3 1000 2000 "$TMP/waste.omhl"
 set +e
 "$HALO" lease-verify "$TMP/issuer.pub" "$TMP/waste.omhl" 1500
 RC_QT=$?
 set -e
-[ "$RC_QT" -eq 63 ] || { echo "FAIL: quarantined OMHL01 did not return 63 (got $RC_QT)"; exit 1; }
-echo "NEG_CTRL PASS: waste-quarantined OMHL01 refused rc=$RC_QT"
+[ "$RC_QT" -eq 63 ] || { echo "FAIL: quarantined OMHLV1 did not return 63 (got $RC_QT)"; exit 1; }
+echo "NEG_CTRL PASS: waste-quarantined OMHLV1 refused rc=$RC_QT"
 
 cp "$TMP/good.omhl" "$TMP/good_tamper.omhl"
 printf '\xaa' | dd of="$TMP/good_tamper.omhl" bs=1 seek=90 count=1 conv=notrunc 2>/dev/null
@@ -69,8 +95,17 @@ set +e
 "$HALO" lease-verify "$TMP/issuer.pub" "$TMP/good_tamper.omhl" 1500
 RC_LTAMP=$?
 set -e
-[ "$RC_LTAMP" -eq 61 ] || { echo "FAIL: tampered OMHL01 did not return 61 (got $RC_LTAMP)"; exit 1; }
-echo "NEG_CTRL PASS: 1-bit OMHL01 tamper refused rc=$RC_LTAMP"
+[ "$RC_LTAMP" -eq 61 ] || { echo "FAIL: tampered OMHLV1 did not return 61 (got $RC_LTAMP)"; exit 1; }
+echo "NEG_CTRL PASS: 1-bit OMHLV1 tamper refused rc=$RC_LTAMP"
+
+cp "$TMP/good.omhl" "$TMP/good_legacy_omhl01.omhl"
+printf 'OMHL01' | dd of="$TMP/good_legacy_omhl01.omhl" bs=1 seek=0 count=6 conv=notrunc 2>/dev/null
+set +e
+"$HALO" lease-verify "$TMP/issuer.pub" "$TMP/good_legacy_omhl01.omhl" 1500
+RC_LEG=$?
+set -e
+[ "$RC_LEG" -eq 61 ] || { echo "FAIL: colliding OMHL01 header did not return 61 (got $RC_LEG)"; exit 1; }
+echo "NEG_CTRL PASS: colliding legacy OMHL01 header refused rc=$RC_LEG"
 
 echo "=== 4. Wildcard 0.0.0.0 Bind Refusal ==="
 "$EXIT_BIN" keygen "$TMP/srv"

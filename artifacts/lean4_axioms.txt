@@ -19,3 +19,6 @@
 'HaloPolicyLaw.neg_ctrl_03_broken_shared_breaker_cuts_off_contributor_refuted' does not depend on any axioms
 'HaloPolicyLaw.neg_ctrl_04_broken_smtp_open_refuted' does not depend on any axioms
 'HaloPolicyLaw.neg_ctrl_05_broken_waste_never_quarantines_refuted' does not depend on any axioms
+'HaloPolicyLaw.ompr01_192_layout_disjoint_and_signed' does not depend on any axioms
+'HaloPolicyLaw.omhlv1_192_layout_disjoint_and_signed' does not depend on any axioms
+'HaloPolicyLaw.neg_ctrl_06_broken_ompr01_160_overlap_refuted' does not depend on any axioms

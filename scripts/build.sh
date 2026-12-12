@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build all Pure Seeded Omega (OM-2) binaries for omega-halo:
-#   - omega-halo-{a64linux,x86linux,macos}        (Droid Realm + OMHL01 Turing Lease CLI)
+#   - omega-halo-{a64linux,x86linux,macos}        (Droid Realm 192B OMPR01 + OMHLV1 Turing Lease CLI)
 #   - omega-halo-exit-{a64linux,x86linux}         (OMTN01-MUX Exit + SMTP block + Turing Reserve Gatekeeper)
 #   - omega-halo-client-{a64linux,x86linux,macos} (OMTN01-MUX Encrypted SOCKS5 Client)
 #   - omega-halo-pool-{a64linux,x86linux,macos}   (Lean 4-verified Multi-Node Telemetry Pool Router)

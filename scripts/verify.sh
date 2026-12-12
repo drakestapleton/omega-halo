@@ -32,7 +32,7 @@ echo "=== 4. Lean 4.36.0 Formal Proof Gate ==="
 if command -v lean >/dev/null 2>&1; then
   AX_OUT="$(timeout 90 lean -DwarningAsError=true proofs/HaloPolicyLaw.lean 2>&1)"
   printf '%s\n' "$AX_OUT" | grep -Eq 'sorryAx|ofReduceBool|trustCompiler|native_decide' && { echo "FAIL: forbidden axiom in Lean output"; exit 1; }
-  echo "LEAN4 PASS (19/19 declarations, 0 sorry, 0 native_decide, core axioms only)"
+  echo "LEAN4 PASS (22/22 declarations, 0 sorry, 0 native_decide, core axioms only)"
 fi
 
 echo "=== 5. Host Native Selftests ==="

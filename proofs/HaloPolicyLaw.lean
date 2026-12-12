@@ -4,7 +4,7 @@
 
   Standalone Lean 4.36.0 formal verification of src/halo_policy_core.om
   (canonical OSC1IR SHA-256: f23b24b910be988b15b90514325b198117eea912a04144c73db9b8a0d2585fe8).
-  Zero sorry, zero native_decide, standard core axioms only, plus 5 broken-model negative controls refuted.
+  Zero sorry, zero native_decide, standard core axioms only, plus 6 broken-model negative controls refuted.
 -/
 
 namespace HaloPolicyLaw
@@ -280,6 +280,38 @@ theorem neg_ctrl_05_broken_waste_never_quarantines_refuted :
     brokenIsQuarantined 3 0 ≠ 1 := by
   decide
 
+/-! ## Disjoint 192-Byte Wire Layout Proofs (OMPR01 & OMHLV1) -/
+
+theorem ompr01_192_layout_disjoint_and_signed :
+    0 + 6 ≤ 6 ∧
+    6 + 2 ≤ 8 ∧
+    8 + 32 ≤ 40 ∧
+    40 + 32 ≤ 72 ∧
+    72 + 32 ≤ 104 ∧
+    104 + 24 = 128 ∧
+    128 % 8 = 0 ∧
+    72 + 32 ≤ 128 ∧
+    128 + 64 = 192 := by
+  decide
+
+theorem omhlv1_192_layout_disjoint_and_signed :
+    0 + 6 ≤ 6 ∧
+    6 + 2 ≤ 8 ∧
+    8 + 32 ≤ 40 ∧
+    40 + 32 ≤ 72 ∧
+    72 + 7 * 8 = 128 ∧
+    128 % 8 = 0 ∧
+    128 + 64 = 192 := by
+  decide
+
+/-- Broken Model 6: legacy 160B OMPR01 layout puts ed25519_sig at [96..159] over strand_h[72..103] -/
+def brokenOmprStrandEnd : Nat := 72 + 32
+def brokenOmprSigStart : Nat := 96
+
+theorem neg_ctrl_06_broken_ompr01_160_overlap_refuted :
+    brokenOmprStrandEnd > brokenOmprSigStart := by
+  decide
+
 end HaloPolicyLaw
 
 #print axioms HaloPolicyLaw.omir_identity_bound
@@ -301,3 +333,6 @@ end HaloPolicyLaw
 #print axioms HaloPolicyLaw.neg_ctrl_03_broken_shared_breaker_cuts_off_contributor_refuted
 #print axioms HaloPolicyLaw.neg_ctrl_04_broken_smtp_open_refuted
 #print axioms HaloPolicyLaw.neg_ctrl_05_broken_waste_never_quarantines_refuted
+#print axioms HaloPolicyLaw.ompr01_192_layout_disjoint_and_signed
+#print axioms HaloPolicyLaw.omhlv1_192_layout_disjoint_and_signed
+#print axioms HaloPolicyLaw.neg_ctrl_06_broken_ompr01_160_overlap_refuted

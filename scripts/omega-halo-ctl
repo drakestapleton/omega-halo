@@ -207,7 +207,7 @@ omega-halo-ctl — Pure Seeded Omega (OM-2) Droid Central VPN & Sovereign Seed C
   omega-halo-ctl system-on [Wi-Fi]                   Route macOS apps via 127.0.0.1:1080 (LAN bypassed)
   omega-halo-ctl system-off [Wi-Fi]                  Disable macOS system proxy
   omega-halo-ctl dashboard                           Open live benchmark dashboard (https://interplane.io/halo/)
-  omega-halo-ctl selftest                            Run Pure-OM-2 crypto + OMPR01 + OMHL01 + Turing self-test
+  omega-halo-ctl selftest                            Run Pure-OM-2 crypto + OMPR01 + OMHLV1 + Turing self-test
   omega-halo-ctl off                                 Disconnect Omega Halo tunnel and system proxy
 EOF
     ;;

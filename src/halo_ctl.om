@@ -1,15 +1,15 @@
 note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 note src/halo_ctl.om
 note Pure Seeded OM-2 Omega Halo CLI & Cryptographic Droid/Lease Engine:
-note   - selftest     : RFC 7748/8032 + OMPR01 realm cert + OMHL01 Turing lease + tamper rc=61 + policy checks
+note   - selftest     : RFC 7748/8032 + 192B OMPR01 realm cert + 192B OMHLV1 Turing lease + tamper rc=61 + policy checks
 note   - root-init    : mint personal Owner Root Ed25519 keypair (0600 private key)
-note   - droid-create : mint named Personal Droid keypair + root-signed 160B OMPR01 Personal Realm Certificate
-note   - droid-verify : fail-closed OMPR01 Personal Realm Certificate verifier (rc=0 pass, rc=61 foreign/tampered)
-note   - lease-mint   : mint Ed25519-signed 192B OMHL01 Turing-Rewarded Halo VPN Lease
-note   - lease-verify : fail-closed OMHL01 verifier (rc=0 pass, rc=61 tamper, rc=62 expired, rc=63 quarantined)
+note   - droid-create : mint named Personal Droid keypair + root-signed 192B OMPR01 Personal Realm Certificate
+note   - droid-verify : fail-closed 192B OMPR01 Personal Realm Certificate verifier (rc=0 pass, rc=61 foreign/tampered)
+note   - lease-mint   : mint Ed25519-signed 192B OMHLV1 Turing-Rewarded Halo VPN Lease
+note   - lease-verify : fail-closed OMHLV1 verifier (rc=0 pass, rc=61 tamper, rc=62 expired, rc=63 quarantined)
 note   - turing-eval  : deterministic Turing quota, lane, waste quarantine & GCP breaker evaluator
 
-const HC_OMPR_LEN ulong 160
+const HC_OMPR_LEN ulong 192
 const HC_OMHL_LEN ulong 192
 
 text hc_use "usage:\n  omega-halo selftest\n  omega-halo root-init <prefix>\n  omega-halo droid-create <root.key> <droid_prefix> [strand_sha256_hex]\n  omega-halo droid-verify <root.pub> <cert.ompr>\n  omega-halo lease-mint <issuer.key> <droid.pub|hex> <turing_ub> <waste> <issued_s> <expires_s> <out.omhl>\n  omega-halo lease-verify <issuer.pub> <lease.omhl> <now_s>\n  omega-halo turing-eval <is_owner> <has_rcpt> <cur_ub> <cur_waste> <delta_ub> <omrc_ok> <used_mib> <req_mib> <vm_base> <vm_contrib>\n"
@@ -24,29 +24,29 @@ text hc_ext_key ".key"
 text hc_ext_pub ".pub"
 text hc_ext_ompr ".ompr"
 text hc_m_ompr "OMPR01"
-text hc_m_omhl "OMHL01"
+text hc_m_omhl "OMHLV1"
 text hc_dom_ompr "OMPR01-REALM-V1"
-text hc_dom_omhl "OMHL01-LEASE-V1"
+text hc_dom_omhl "OMHLV1-LEASE-V1"
 text hc_kgen_ok "OMEGA-HALO ROOT OK pub="
 text hc_dcr_ok "OMEGA-HALO DROID OK pub="
 text hc_dcr_rt " root="
 text hc_dvf_ok "OMPR01 REALM VERIFY PASS droid="
 text hc_dvf_no "OMPR01 REALM REFUSED foreign_or_tampered rc=61\n"
-text hc_lm_ok "OMHL01 LEASE MINT OK droid="
+text hc_lm_ok "OMHLV1 LEASE MINT OK droid="
 text hc_lm_q " quota_mib="
 text hc_lm_ln " lane="
-text hc_lv_ok "OMHL01 LEASE VERIFY PASS droid="
+text hc_lv_ok "OMHLV1 LEASE VERIFY PASS droid="
 text hc_lv_tu " turing_ub="
-text hc_lv_no "OMHL01 LEASE REFUSED tamper_or_sig rc=61\n"
-text hc_lv_exp "OMHL01 LEASE REFUSED expired rc=62\n"
-text hc_lv_qt "OMHL01 LEASE REFUSED quarantined rc=63\n"
+text hc_lv_no "OMHLV1 LEASE REFUSED tamper_or_sig rc=61\n"
+text hc_lv_exp "OMHLV1 LEASE REFUSED expired rc=62\n"
+text hc_lv_qt "OMHLV1 LEASE REFUSED quarantined rc=63\n"
 text hc_te_1 "TURING_EVAL next_ub="
 text hc_te_2 " next_waste="
 text hc_te_3 " quarantined="
 text hc_te_4 " quota_mib="
 text hc_te_5 " lane="
 text hc_te_6 " admit="
-text hc_self_ok "OMEGA-HALO SELFTEST PASS crypto=rfc7748+rfc8032 ompr01=strict_61 omhl01=strict_61 smtp_block=25,465,587 turing_reserve=isolated\n"
+text hc_self_ok "OMEGA-HALO SELFTEST PASS crypto=rfc7748+rfc8032 ompr01=strict_192_61 omhlv1=strict_61 smtp_block=25,465,587 turing_reserve=isolated\n"
 text hc_self_fail "OMEGA-HALO SELFTEST FAIL code="
 text hc_err_io "omega-halo: io_or_key_error\n"
 text hc_rfc_a "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a"
@@ -158,12 +158,12 @@ fn hc_prep_msg dom view uchar * pay view uchar * m edit uchar 65536 to ulong
   ret add base plen
 end
 
-fn hc_sign_cert root_sd view uchar 32 droid_pk view uchar 32 strand_h view uchar 32 cert edit uchar 160 to void
+fn hc_sign_cert root_sd view uchar 32 droid_pk view uchar 32 strand_h view uchar 32 cert edit uchar 192 to void
   rpk = new uchar 32 0
   m = new uchar 65536 0
   sg = new uchar 64 0
   ues_pubkey root_sd rpk
-  for i ulong 160
+  for i ulong 192
     put cert i 0
   end
   for i ulong 6
@@ -175,14 +175,14 @@ fn hc_sign_cert root_sd view uchar 32 droid_pk view uchar 32 strand_h view uchar
     put cert add 40 i get rpk i
     put cert add 72 i get strand_h i
   end
-  ml = hc_prep_msg hc_dom_ompr part cert 0 96 m
+  ml = hc_prep_msg hc_dom_ompr part cert 0 128 m
   ues_sign root_sd m ml sg
   for i ulong 64
-    put cert add 96 i get sg i
+    put cert add 128 i get sg i
   end
 end
 
-fn hc_verify_cert root_pk view uchar 32 cert view uchar 160 to ulong
+fn hc_verify_cert root_pk view uchar 32 cert view uchar 192 to ulong
   m = new uchar 65536 0
   sg = new uchar 64 0
   for i ulong 6
@@ -190,8 +190,13 @@ fn hc_verify_cert root_pk view uchar 32 cert view uchar 160 to ulong
       ret 61
     end
   end
-  if ne get cert 6 1
+  if or ne get cert 6 1 ne get cert 7 0
     ret 61
+  end
+  for i ulong 24
+    if ne get cert add 104 i 0
+      ret 61
+    end
   end
   for i ulong 32
     if ne get cert add 40 i get root_pk i
@@ -199,9 +204,9 @@ fn hc_verify_cert root_pk view uchar 32 cert view uchar 160 to ulong
     end
   end
   for i ulong 64
-    put sg i get cert add 96 i
+    put sg i get cert add 128 i
   end
-  ml = hc_prep_msg hc_dom_ompr part cert 0 96 m
+  ml = hc_prep_msg hc_dom_ompr part cert 0 128 m
   if eq edverify root_pk m ml sg ulong 0 ulong 1
     ret 0
   end
@@ -250,7 +255,7 @@ fn hc_verify_lease_sig iss_pk view uchar 32 lease view uchar 192 to ulong
       ret 61
     end
   end
-  if ne get lease 6 1
+  if or ne get lease 6 1 ne get lease 7 0
     ret 61
   end
   for i ulong 32
@@ -333,7 +338,7 @@ fn hc_cmd_root_init argc ulong to int
   ret 0
 end
 
-fn hc_write_droid_files pre view uchar * plen ulong sd view uchar 32 pk view uchar 32 cert view uchar 160 to bool
+fn hc_write_droid_files pre view uchar * plen ulong sd view uchar 32 pk view uchar 32 cert view uchar 192 to bool
   path = new uchar 4096 0
   kl = hc_join_suf pre plen hc_ext_key path
   if not hc_write_hex32 part path 0 kl sd 384
@@ -353,7 +358,7 @@ fn hc_cmd_droid_create argc ulong to int
   dsd = new uchar 32 0
   dpk = new uchar 32 0
   sth = new uchar 32 0
-  cert = new uchar 160 0
+  cert = new uchar 192 0
   pre = new uchar 4096 0
   if lt argc 4
     ul_eputs hc_use
@@ -399,7 +404,7 @@ end
 fn hc_cmd_droid_verify argc ulong to int
   rpk = new uchar 32 0
   cp = new uchar 4096 0
-  cert = new uchar 160 0
+  cert = new uchar 192 0
   if lt argc 4
     ul_eputs hc_use
     ret 2
@@ -594,7 +599,7 @@ fn hc_selftest_capsules to ulong
   dsd = new uchar 32 0
   dpk = new uchar 32 0
   sth = new uchar 32 0
-  cert = new uchar 160 0
+  cert = new uchar 192 0
   lease = new uchar 192 0
   put rsd 0 7
   put fsd 0 9
@@ -624,6 +629,49 @@ fn hc_selftest_capsules to ulong
   put lease 88 xor get lease 88 uchar 1
   if ne hc_verify_lease rpk lease 150 61
     ret 25
+  end
+  ret 0
+end
+
+fn hc_selftest_wire_bounds to ulong
+  rsd = new uchar 32 0
+  rpk = new uchar 32 0
+  dpk = new uchar 32 0
+  sth = new uchar 32 0
+  cert = new uchar 192 0
+  lease = new uchar 192 0
+  put rsd 0 7
+  put dpk 0 11
+  ues_pubkey rsd rpk
+  for i ulong 32
+    put sth i uchar add 1 i
+  end
+  hc_sign_cert rsd dpk sth cert
+  if ne hc_verify_cert rpk cert 0
+    ret 26
+  end
+  for i ulong 32
+    if ne get cert add 72 i get sth i
+      ret 27
+    end
+  end
+  put cert 103 xor get cert 103 uchar 1
+  if ne hc_verify_cert rpk cert 61
+    ret 28
+  end
+  put cert 103 xor get cert 103 uchar 1
+  put cert 110 xor get cert 110 uchar 1
+  if ne hc_verify_cert rpk cert 61
+    ret 29
+  end
+  hc_pack_lease_meta lease 100 200 4000000 0
+  hc_sign_lease rsd dpk lease
+  if or ne get lease 4 86 ne hc_verify_lease rpk lease 150 0
+    ret 30
+  end
+  put lease 4 48
+  if ne hc_verify_lease rpk lease 150 61
+    ret 31
   end
   ret 0
 end
@@ -669,6 +717,13 @@ fn hc_cmd_selftest to int
     ret int rc
   end
   rc = hc_selftest_capsules
+  if ne rc 0
+    ul_eputs hc_self_fail
+    ul_eput_u64 rc
+    ul_eputs ul_nl
+    ret int rc
+  end
+  rc = hc_selftest_wire_bounds
   if ne rc 0
     ul_eputs hc_self_fail
     ul_eput_u64 rc
