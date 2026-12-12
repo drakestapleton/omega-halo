@@ -1,0 +1,21 @@
+=== Omega Halo Live 6-VM Sovereign Seed Receipt (Zero-SSH Bazinga OMZA01 over OMTN01) ===
+Date (UTC): 2026-12-12T16:48:58Z
+Controller: DGX Spark (aarch64 Linux, pure-OM-2 omega-droid-node + zinga, ZERO SSH on sync path)
+Spark Droid Pub: 3ce251c4c48cb51ffd55cc1c7ced50210b7d31d8608ddf8b98e091402f9fbb94
+Spark Canonical OMZA01 Lattice Root: f3d5bcb1bd204e0605566cc200575271a5604765d81c6731b4b6fd0ca7d7ebd4
+
+REG    INSTANCE               ZONE                      OMTN01_SYNC 
+ca     omega-exit-ca          northamerica-northeast1-a EXACT_MATCH 
+us-c   omega-exit-us-central  us-central1-a             EXACT_MATCH 
+us-c2  privacyvpn             us-central1-c             EXACT_MATCH 
+us-e   omega-exit-us-east     us-east1-b                EXACT_MATCH 
+us-s   omega-exit-us-south    us-south1-a               EXACT_MATCH 
+us-v   omega-exit-us-va       us-east4-a                EXACT_MATCH 
+REG    INSTANCE               HEALTHZ    BENCH      TRAV_403   GIT_REPOS   
+ca     omega-exit-ca          HTTP_200   HTTP_200   HTTP_403   7/7
+us-c   omega-exit-us-central  HTTP_200   HTTP_200   HTTP_403   7/7
+us-c2  privacyvpn             HTTP_200   HTTP_200   HTTP_403   7/7
+us-e   omega-exit-us-east     HTTP_200   HTTP_200   HTTP_403   7/7
+us-s   omega-exit-us-south    HTTP_200   HTTP_200   HTTP_403   7/7
+us-v   omega-exit-us-va       HTTP_200   HTTP_200   HTTP_403   7/7
+MIRROR_SUMMARY http_200=6/6 traversal_403=6/6 git_7of7=6/6

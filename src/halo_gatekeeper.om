@@ -1,0 +1,375 @@
+note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note src/halo_gatekeeper.om
+note Pure Seeded OM-2 Halo Gatekeeper for omega-halo-exit:
+note   - Hot-reloads allow_peers.pub and leases.tsv before each handshake (zero restarts on Bazinga sync)
+note   - Shared memfd + flock cross-process VM accounting (vm_base_mib, vm_contrib_mib)
+note   - Enforces hp_port_allowed (blocks SMTP 25/465/587), hp_is_quarantined, hp_egress_admit
+note   - Owner key = 100% uncapped + Express Lane; Positive-Turing contributors = isolated Contributor Reserve
+
+const HG_ACCT_BYTES ulong 16
+const HG_MIB_BYTES ulong 1048576
+
+text hg_f_owner "--owner-peer"
+text hg_f_leases "--leases"
+text hg_f_bcap "--base-cap-mib"
+text hg_f_ccap "--contrib-cap-mib"
+text hg_mfd_name "omhl-acct"
+text hg_self_ok "OMEGA-HALO-EXIT SELFTEST PASS x25519=rfc7748 ed25519=rfc8032 aead=rfc8439 ssrf=strict smtp_block=25,465,587 turing_reserve=isolated mux=ready\n"
+
+global hg_peer_path uchar 4096
+global hg_peer_plen ulong 1
+global hg_lease_path uchar 4096
+global hg_lease_plen ulong 1
+global hg_owner_pk uchar 32
+global hg_has_owner ulong 1
+global hg_has_leases ulong 1
+global hg_base_cap ulong 1
+global hg_contrib_cap ulong 1
+global hg_acct_mfd int 1
+
+note Per-session state inside forked connection child
+global hg_s_owner ulong 1
+global hg_s_turing ulong 1
+global hg_s_lane ulong 1
+global hg_s_used_mib ulong 1
+global hg_s_rem_b ulong 1
+
+fn hg_init_defaults to void
+  put hg_peer_plen 0 0
+  put hg_lease_plen 0 0
+  put hg_has_owner 0 0
+  put hg_has_leases 0 0
+  put hg_base_cap 0 HP_BASE_VM_CAP_MIB
+  put hg_contrib_cap 0 HP_CONTRIB_VM_CAP_MIB
+  put hg_acct_mfd 0 int -1
+  put hg_s_owner 0 1
+  put hg_s_turing 0 0
+  put hg_s_lane 0 2
+  put hg_s_used_mib 0 0
+  put hg_s_rem_b 0 0
+end
+
+fn hg_save_peer_path src view uchar * n ulong to void
+  if gt n 4090
+    ret
+  end
+  for i ulong n bound 4096
+    put hg_peer_path i get src i
+  end
+  put hg_peer_plen 0 n
+end
+
+fn hg_save_lease_path src view uchar * n ulong to void
+  if gt n 4090
+    ret
+  end
+  for i ulong n bound 4096
+    put hg_lease_path i get src i
+  end
+  put hg_lease_plen 0 n
+  put hg_has_leases 0 1
+end
+
+fn hg_load_owner_arg idx ulong to bool
+  b = new uchar 4096 0
+  pk = new uchar 32 0
+  n = pl_arg idx b
+  if le n 0
+    ret false
+  end
+  ok = false
+  if eq n 64
+    ok = ul_hex_decode_32 b 0 pk
+  end
+  if not ok
+    ok = ul_load_hex32 b ulong n pk
+  end
+  if not ok
+    ret false
+  end
+  for i ulong 32
+    put hg_owner_pk i get pk i
+  end
+  put hg_has_owner 0 1
+  ret true
+end
+
+fn hg_acct_memfd_init to long
+  z = new uchar 16 0
+  mfd = memfd hg_mfd_name 0 len hg_mfd_name 0
+  if lt mfd 0
+    ret mfd
+  end
+  w = ul_write_all_fd int mfd z 0 HG_ACCT_BYTES
+  if not w
+    pl_close int mfd
+    ret -5
+  end
+  put hg_acct_mfd 0 int mfd
+  ret mfd
+end
+
+fn hg_acct_add_and_read is_contrib bool dmib ulong out_vm edit ulong 2 to bool
+  mfd = get hg_acct_mfd 0
+  if lt mfd 0
+    put out_vm 0 0
+    put out_vm 1 0
+    ret true
+  end
+  pbuf = new uchar 64 0
+  rec = new uchar 16 0
+  plen = tn_build_proc_fd_path mfd pbuf
+  lfd = pl_open_rdwr part pbuf 0 plen
+  if lt lfd 0
+    ret false
+  end
+  if ne pl_flock_ex int lfd 0
+    pl_close int lfd
+    ret false
+  end
+  if ne pl_pread int lfd rec HG_ACCT_BYTES 0 16
+    pl_flock_un int lfd
+    pl_close int lfd
+    ret false
+  end
+  bm = ul_get_u64le rec 0
+  cm = ul_get_u64le rec 8
+  if gt dmib 0
+    if is_contrib
+      cm = add cm dmib
+      ul_put_u64le rec 8 cm
+    else
+      bm = add bm dmib
+      ul_put_u64le rec 0 bm
+    end
+    ign = pl_pwrite int lfd rec HG_ACCT_BYTES 0
+  end
+  pl_flock_un int lfd
+  pl_close int lfd
+  put out_vm 0 bm
+  put out_vm 1 cm
+  ret true
+end
+
+fn hg_hot_reload_peers to void
+  pn = get hg_peer_plen 0
+  if eq pn 0
+    ret
+  end
+  pb = new uchar 4096 0
+  for i ulong pn bound 4096
+    put pb i get hg_peer_path i
+  end
+  ign = tn_load_allowlist pb pn
+end
+
+fn hg_pk_eq_owner to bool
+  if eq get hg_has_owner 0 0
+    ret false
+  end
+  for i ulong 32
+    if ne get tn_peer_pk i get hg_owner_pk i
+      ret false
+    end
+  end
+  ret true
+end
+
+fn hg_parse_u64_tok lb view uchar 256 pos ulong llen ulong dst edit ulong 1 to ulong
+  p = pos
+  while lt p llen bound 256
+    if not ul_is_ws get lb p
+      break
+    end
+    p = add p 1
+  end
+  s = p
+  while lt p llen bound 256
+    if ul_is_ws get lb p
+      break
+    end
+    p = add p 1
+  end
+  if or eq p s not ul_parse_u64 lb s sub p s dst
+    ret 0
+  end
+  ret p
+end
+
+fn hg_match_lease_line lb view uchar 256 llen ulong res edit ulong 4 to bool
+  pk = new uchar 32 0
+  lh = new uchar 64 0
+  v1 = new ulong 1 0
+  v2 = new ulong 1 0
+  v3 = new ulong 1 0
+  p = ulong 0
+  while lt p llen bound 256
+    if not ul_is_ws get lb p
+      break
+    end
+    p = add p 1
+  end
+  if ge p llen
+    ret false
+  end
+  if eq get lb p 35
+    ret false
+  end
+  if lt sub llen p 64
+    ret false
+  end
+  for j ulong 64
+    put lh j get lb add p j
+  end
+  if not ul_hex_decode_32 lh 0 pk
+    ret false
+  end
+  for j ulong 32
+    if ne get pk j get tn_peer_pk j
+      ret false
+    end
+  end
+  p = add p 64
+  p = hg_parse_u64_tok lb p llen v1
+  if eq p 0
+    ret false
+  end
+  p = hg_parse_u64_tok lb p llen v2
+  if eq p 0
+    ret false
+  end
+  p = hg_parse_u64_tok lb p llen v3
+  if eq p 0
+    ret false
+  end
+  put res 0 1
+  put res 1 get v1 0
+  put res 2 get v2 0
+  put res 3 get v3 0
+  ret true
+end
+
+fn hg_lookup_lease_file res edit ulong 4 to bool
+  lp = new uchar 4096 0
+  chunk = new uchar 4096 0
+  lb = new uchar 256 0
+  ln = get hg_lease_plen 0
+  if eq ln 0
+    ret false
+  end
+  for i ulong ln bound 4096
+    put lp i get hg_lease_path i
+  end
+  fd = pl_open_rd part lp 0 ln
+  if lt fd 0
+    ret false
+  end
+  ll = ulong 0
+  ovf = ulong 0
+  while true bound 1024
+    rn = pl_read int fd chunk 0 4096
+    if le rn 0
+      break
+    end
+    for i ulong ulong rn bound 4096
+      ch = get chunk i
+      if eq ch 10
+        if and eq ovf 0 gt ll 0
+          if hg_match_lease_line lb ll res
+            pl_close int fd
+            ret true
+          end
+        end
+        ll = ulong 0
+        ovf = ulong 0
+      else
+        if and eq ovf 0 lt ll 255
+          put lb ll ch
+          ll = add ll 1
+        else
+          ovf = ulong 1
+        end
+      end
+    end
+  end
+  if and eq ovf 0 gt ll 0
+    if hg_match_lease_line lb ll res
+      pl_close int fd
+      ret true
+    end
+  end
+  pl_close int fd
+  ret false
+end
+
+fn hg_admit_session to bool
+  res = new ulong 4 0
+  vm = new ulong 2 0
+  put hg_s_used_mib 0 0
+  put hg_s_rem_b 0 0
+  if or eq get hg_has_leases 0 0 hg_pk_eq_owner
+    put hg_s_owner 0 1
+    put hg_s_turing 0 0
+    put hg_s_lane 0 2
+    ret true
+  end
+  if not hg_lookup_lease_file res
+    ret false
+  end
+  tu = get res 1
+  qt = hp_is_quarantined get res 2 get res 3
+  if ne qt 0
+    ret false
+  end
+  if not hg_acct_add_and_read false 0 vm
+    ret false
+  end
+  hp_vm_set get vm 0 get vm 1 get hg_base_cap 0 get hg_contrib_cap 0
+  if eq hp_egress_admit 0 1 0 tu 0 1 0
+    ret false
+  end
+  put hg_s_owner 0 0
+  put hg_s_turing 0 tu
+  put hg_s_lane 0 hp_lane_class 0 1 tu 0
+  ret true
+end
+
+fn hg_charge_bytes nb ulong to bool
+  vm = new ulong 2 0
+  if ne get hg_s_owner 0 0
+    ret true
+  end
+  tot = add get hg_s_rem_b 0 nb
+  if lt tot HG_MIB_BYTES
+    put hg_s_rem_b 0 tot
+    ret true
+  end
+  dmib = div tot HG_MIB_BYTES
+  put hg_s_rem_b 0 rem tot HG_MIB_BYTES
+  tu = get hg_s_turing 0
+  is_c = ge tu HP_TURING_UNIT_UB
+  if not hg_acct_add_and_read is_c 0 vm
+    ret false
+  end
+  hp_vm_set get vm 0 get vm 1 get hg_base_cap 0 get hg_contrib_cap 0
+  cur_u = get hg_s_used_mib 0
+  if eq hp_egress_admit 0 1 0 tu cur_u dmib 0
+    ret false
+  end
+  if not hg_acct_add_and_read is_c dmib vm
+    ret false
+  end
+  put hg_s_used_mib 0 add cur_u dmib
+  ret true
+end
+
+fn hg_port_ok port ulong to bool
+  ret eq hp_port_allowed port ulong 1
+end
+
+fn hg_sweep_budget to ulong
+  if eq get hg_s_lane 0 2
+    ret ulong 524288
+  end
+  ret ulong 131072
+end

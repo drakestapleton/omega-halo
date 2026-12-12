@@ -1,0 +1,21 @@
+'HaloPolicyLaw.omir_identity_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloPolicyLaw.smtp_and_invalid_ports_hard_blocked' does not depend on any axioms
+'HaloPolicyLaw.personal_realm_blocks_all_foreign_droids' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloPolicyLaw.personal_realm_admits_only_unquarantined_owner_droid' does not depend on any axioms
+'HaloPolicyLaw.wasteful_or_invalid_compute_never_adds_turings' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloPolicyLaw.wasteful_compute_increments_waste_streak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloPolicyLaw.three_wasteful_submissions_quarantine_and_zero_quota' does not depend on any axioms
+'HaloPolicyLaw.positive_turing_monotone_quota' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloPolicyLaw.positive_turing_unlocks_express_lane' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloPolicyLaw.hp_fits_cap_exact_iff' depends on axioms: [propext, Quot.sound]
+'HaloPolicyLaw.contributor_immune_to_base_breaker_saturation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloPolicyLaw.base_tier_blocked_when_base_breaker_saturated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloPolicyLaw.owner_never_starved_even_when_all_breakers_full' does not depend on any axioms
+'HaloPolicyLaw.quarantined_or_unverified_always_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloPolicyLaw.neg_ctrl_01_broken_realm_admits_foreign_refuted' does not depend on any axioms
+'HaloPolicyLaw.neg_ctrl_02_broken_waste_rewards_turings_refuted' does not depend on any axioms
+'HaloPolicyLaw.neg_ctrl_03_broken_shared_breaker_cuts_off_contributor_refuted' does not depend on any axioms
+'HaloPolicyLaw.neg_ctrl_04_broken_smtp_open_refuted' does not depend on any axioms
+'HaloPolicyLaw.neg_ctrl_05_broken_waste_never_quarantines_refuted' does not depend on any axioms

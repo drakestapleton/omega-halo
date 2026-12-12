@@ -1,0 +1,36 @@
+=== Omega Halo vs. Popular Free VPNs — Live Hardware Measurement Receipt ===
+Date (UTC):  2026-12-12T16:41:48Z
+Client Host: Darwin 25.6.0 arm64 (Apple Silicon)
+Server Pool: 6x GCP x86_64 e2-micro exits (us-c, us-s, us-v, us-e, ca, or)
+Target URL:  https://speed.cloudflare.com/__down
+
+--- 1. Directly Measured Official Package Footprint & Privilege Surface (macOS arm64) ---
+  Omega Halo (full suite: client+pool+Omega Halo.app):   350 KiB (  0.34 MiB) | 1 dylib  | 0 root daemons/sysext | Zero account
+    - omega-halo-client-macos:                           177 KiB (181,312 B)
+    - omega-halo-pool-macos:                              81 KiB
+    - Omega Halo.app bundle (omega-halo-menubar-macos):   92 KiB (65 KiB binary)
+    - omega-halo-macos CLI:                              161 KiB
+  Tor Free SOCKS5 (0.4.9.18, Homebrew Cellar):        34,008 KiB ( 33.21 MiB) | 6 dylibs | 0 root daemons        | Zero account (97x larger suite)
+  Tailscale Free (Tailscale.app, local):              76,892 KiB ( 75.09 MiB) | Go+Ext   | Network System Ext    | Mandatory SSO (220x larger)
+  Windscribe Free (2.24.12, official .dmg):          103,012 KiB (100.60 MiB) | Qt+Ext   | 1 root helper/daemon  | Mandatory login (294x larger)
+  TunnelBear Free (5.10.0, official .zip):           124,992 KiB (122.06 MiB) | App+Ext  | 1 root helper/daemon  | Mandatory login (357x larger)
+  Proton VPN Free (6.5.2, official .dmg):            242,808 KiB (237.12 MiB) | App+Ext  | 2 root helpers/sysext | Mandatory login (694x larger)
+  Cloudflare WARP Free (2026.9.3927.0, official .pkg):515,020 KiB (502.95 MiB) | App+Svc  | 2 root daemons/sysext | Zero account (1,471x larger)
+  NordVPN (commercial ref, NordVPN.app, local):      623,352 KiB (608.74 MiB) | App+Ext  | 2 root daemons (24.7 MiB idle) | Paid account (1,781x larger)
+
+--- 2. Same-Minute, Same-ISP Live Speed, Parallel Multi-Stream, Latency & Active RAM ---
+  Path                       | Median TTFB | Single-Stream | 6-Stream Parallel | Active RAM        | Status
+  ---------------------------+-------------+---------------+-------------------+-------------------+---------------------------------------
+  Direct ISP Baseline        |    110.9 ms |   349.65 Mbps |       131.01 Mbps | N/A               | VERIFIED_LIVE
+  Omega Halo (6-Node Pool)   |    197.4 ms |    49.62 Mbps |       154.58 Mbps |  4.45 MiB (7 proc)| VERIFIED_LIVE (6.66x faster than Tor)
+  Omega Halo (Single Exit)   |    187.9 ms |    51.14 Mbps |        53.57 Mbps |  0.76 MiB (avg)   | VERIFIED_LIVE
+  Tor Free SOCKS5 (0.4.9.18) |    847.1 ms |    13.66 Mbps |        23.20 Mbps | 52.52 MiB (1 proc)| VERIFIED_LIVE (11.8x more RAM)
+  Cloudflare WARP Free       |     NOT_RUN |       NOT_RUN |           NOT_RUN | NOT_RUN           | REQUIRES_ROOT_DAEMON_INSTALL (NOT_RUN)
+  Proton VPN Free            |     NOT_RUN |       NOT_RUN |           NOT_RUN | NOT_RUN           | REQUIRES_ACCOUNT_LOGIN (NOT_RUN)
+  Windscribe Free            |     NOT_RUN |       NOT_RUN |           NOT_RUN | NOT_RUN           | REQUIRES_ACCOUNT_LOGIN (NOT_RUN)
+  TunnelBear Free            |     NOT_RUN |       NOT_RUN |           NOT_RUN | NOT_RUN           | REQUIRES_ACCOUNT_LOGIN (NOT_RUN)
+
+--- 3. Honest Scope & Caveats ---
+  - Omega Halo v1 tunnels TCP SOCKS5 + remote DNS (browsers, macOS system-wide apps, CLI). Full L3 utun/UDP/ICMP is Halo v2 (NOT_BUILT).
+  - Single-stream speed on a single GCP e2-micro exit (~50 Mbps) is bounded by e2-micro burst throttling; pooling 6 exits scales parallel throughput to 154.58 Mbps (2.89x single exit, 6.66x Tor, and faster than 6-stream Direct ISP on this Cloudflare edge test).
+  - Zero-account free commercial apps that require installing a root LaunchDaemon (Cloudflare WARP) or creating an email/CAPTCHA account (Proton/Windscribe/TunnelBear) were NOT installed as root daemons or logged into; their official macOS packages were directly downloaded and measured, and their live speeds stay strictly labeled NOT_RUN.

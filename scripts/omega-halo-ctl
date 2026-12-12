@@ -1,0 +1,214 @@
+#!/usr/bin/env bash
+# omega-halo-ctl — Pure Seeded Omega (OM-2) Sovereign Droid Network & Multi-Seed VPN CLI
+# Zero accounts, zero email walls, zero root daemons, zero telemetry.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+BIN_DIR="${OMEGA_HALO_BIN_DIR:-${REPO_ROOT}/bin}"
+CONFIG_DIR="${OMEGA_HALO_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/omega-halo}"
+DROIDS_DIR="${CONFIG_DIR}/droids"
+KEYS_DIR="${CONFIG_DIR}/keys"
+ROOT_KEY="${KEYS_DIR}/personal_root.key"
+ROOT_PUB="${KEYS_DIR}/personal_root.pub"
+NODES_FILE="${CONFIG_DIR}/nodes.tsv"
+ACTIVE_FILE="${CONFIG_DIR}/active_node"
+LEASE_FILE="${CONFIG_DIR}/active_lease.omhl"
+PID_FILE="${CONFIG_DIR}/client.pid"
+PORT="${OMEGA_HALO_BIND_PORT:-1080}"
+OS="$(uname -s)"
+ARCH="$(uname -m)"
+UID_NUM="$(id -u)"
+PLIST="${HOME}/Library/LaunchAgents/com.omega.halo.plist"
+
+detect_bin() {
+  local BASE="$1"
+  case "${OS}:${ARCH}" in
+    Darwin:arm64)            printf '%s/%s-macos' "${BIN_DIR}" "${BASE}" ;;
+    Linux:x86_64)            printf '%s/%s-x86linux' "${BIN_DIR}" "${BASE}" ;;
+    Linux:aarch64|Linux:arm64) printf '%s/%s-a64linux' "${BIN_DIR}" "${BASE}" ;;
+    *)
+      echo "Unsupported platform ${OS}/${ARCH} (supported: macOS arm64, Linux x86_64/aarch64, Windows WSL 2)." >&2
+      exit 1
+      ;;
+  esac
+}
+
+ensure_dirs() {
+  mkdir -p "${CONFIG_DIR}" "${KEYS_DIR}" "${DROIDS_DIR}"
+  chmod 700 "${CONFIG_DIR}" "${KEYS_DIR}" "${DROIDS_DIR}"
+  if [ ! -f "${NODES_FILE}" ]; then
+    printf 'id\tlabel\tip\tpub\tport\n' > "${NODES_FILE}"
+    chmod 600 "${NODES_FILE}"
+  fi
+}
+
+cmd_init() {
+  ensure_dirs
+  local HBIN
+  HBIN="$(detect_bin omega-halo)"
+  if [ ! -f "${ROOT_KEY}" ]; then
+    "${HBIN}" root-init "${KEYS_DIR}/personal_root"
+  else
+    echo "Existing personal Owner Root found: $(cat "${ROOT_PUB}")"
+  fi
+  if [ ! -f "${DROIDS_DIR}/primary.key" ]; then
+    "${HBIN}" droid-create "${ROOT_KEY}" "${DROIDS_DIR}/primary"
+  fi
+  echo "Personal Droid Realm initialized in ${CONFIG_DIR} (strictly owner-root isolated)."
+}
+
+cmd_droid_create() {
+  ensure_dirs
+  local NAME="${1:-}" STRAND="${2:-}" HBIN
+  if [ -z "${NAME}" ]; then
+    echo "Usage: omega-halo-ctl droid-create <name> [strand_sha256_hex]" >&2
+    exit 1
+  fi
+  case "${NAME}" in
+    *[!A-Za-z0-9._-]*) echo "Invalid droid name '${NAME}'." >&2; exit 1 ;;
+  esac
+  HBIN="$(detect_bin omega-halo)"
+  [ -f "${ROOT_KEY}" ] || "${HBIN}" root-init "${KEYS_DIR}/personal_root"
+  if [ -n "${STRAND}" ]; then
+    "${HBIN}" droid-create "${ROOT_KEY}" "${DROIDS_DIR}/${NAME}" "${STRAND}"
+  else
+    "${HBIN}" droid-create "${ROOT_KEY}" "${DROIDS_DIR}/${NAME}"
+  fi
+  "${HBIN}" droid-verify "${ROOT_PUB}" "${DROIDS_DIR}/${NAME}.ompr"
+}
+
+cmd_droid_quick() {
+  ensure_dirs
+  local TS NAME
+  TS="$(date +%Y%m%d%H%M%S)"
+  NAME="droid-${TS}"
+  cmd_droid_create "${NAME}"
+}
+
+cmd_lease_info() {
+  ensure_dirs
+  local HBIN
+  HBIN="$(detect_bin omega-halo)"
+  echo "Personal Root: $(cat "${ROOT_PUB}" 2>/dev/null || echo '(run init)')"
+  echo "Personal Droids: $(find "${DROIDS_DIR}" -maxdepth 1 -name '*.ompr' | wc -l | tr -d ' ') isolated OMPR01 cert(s)"
+  echo "Base Tier Quota: 5,120 MiB/day (5 GiB/day) + 256 MiB/day per verified Turing (OMRC01 MDL > 0)"
+  echo "Express Lane: Unlocks automatically at >= 1 verified Turing (isolated Contributor Reserve)"
+  if [ -f "${LEASE_FILE}" ] && [ -f "${CONFIG_DIR}/issuer.pub" ]; then
+    "${HBIN}" lease-verify "${CONFIG_DIR}/issuer.pub" "${LEASE_FILE}" "$(date +%s)" || true
+  fi
+}
+
+cmd_dashboard() {
+  if [ "${OS}" = "Darwin" ]; then
+    open "https://interplane.io/halo/"
+  else
+    echo "https://interplane.io/halo/"
+  fi
+}
+
+cmd_add_node() {
+  ensure_dirs
+  if [ "$#" -lt 4 ]; then
+    echo "Usage: omega-halo-ctl add-node <id> <label> <ip> <server_pub_hex> [port]" >&2
+    exit 1
+  fi
+  local ID="$1" LABEL="$2" IP="$3" PUB="$4" NPORT="${5:-19430}" TMP
+  TMP="$(mktemp)"
+  awk -F'\t' -v id="${ID}" 'NR==1 || $1 != id' "${NODES_FILE}" > "${TMP}"
+  printf '%s\t%s\t%s\t%s\t%s\n' "${ID}" "${LABEL}" "${IP}" "${PUB}" "${NPORT}" >> "${TMP}"
+  chmod 600 "${TMP}"
+  mv -f "${TMP}" "${NODES_FILE}"
+  echo "Registered Halo Seed '${ID}' (${LABEL}) -> ${IP}:${NPORT}"
+}
+
+stop_proxy() {
+  if [ "${OS}" = "Darwin" ]; then
+    launchctl bootout "gui/${UID_NUM}" "${PLIST}" 2>/dev/null || true
+    rm -f "${PLIST}"
+    for WP in "${HOME}/Library/LaunchAgents"/com.omega.halo.worker.*.plist; do
+      [ -e "${WP}" ] || continue
+      launchctl bootout "gui/${UID_NUM}" "${WP}" 2>/dev/null || true
+      rm -f "${WP}"
+    done
+    pkill -x "omega-halo-pool-macos" 2>/dev/null || true
+    pkill -x "omega-halo-client-macos" 2>/dev/null || true
+  else
+    if [ -f "${PID_FILE}" ]; then
+      kill "$(cat "${PID_FILE}" 2>/dev/null || true)" 2>/dev/null || true
+      rm -f "${PID_FILE}"
+    fi
+  fi
+}
+
+cmd_system_on() {
+  if [ "${OS}" != "Darwin" ]; then
+    echo "Export SOCKS5 proxy: export ALL_PROXY=socks5h://127.0.0.1:${PORT}"
+    return 0
+  fi
+  local SVC="${1:-Wi-Fi}"
+  networksetup -setsocksfirewallproxy "${SVC}" 127.0.0.1 "${PORT}"
+  networksetup -setproxybypassdomains "${SVC}" 127.0.0.1 localhost "*.local" 192.168.1.0/24 10.0.0.0/8 169.254/16 100.64.0.0/10 "*.googleapis.com" "*.antigravity.dev"
+  networksetup -setsocksfirewallproxystate "${SVC}" on
+  echo "macOS system SOCKS5 proxy ENABLED on '${SVC}' -> 127.0.0.1:${PORT} (LAN, Tailscale & Google APIs bypassed)."
+}
+
+cmd_system_off() {
+  if [ "${OS}" != "Darwin" ]; then
+    echo "Unset proxy: unset ALL_PROXY HTTP_PROXY HTTPS_PROXY"
+    return 0
+  fi
+  networksetup -setsocksfirewallproxystate "${1:-Wi-Fi}" off
+  echo "macOS system SOCKS5 proxy DISABLED."
+}
+
+cmd_status_brief() {
+  local P_ST="OFF" A_ST="OFF" W_ST="OFF" CUR="none"
+  if nc -z 127.0.0.1 "${PORT}" >/dev/null 2>&1; then P_ST="ON"; fi
+  if [ "${OS}" = "Darwin" ]; then
+    if [ "$(networksetup -getsocksfirewallproxy "${OMEGA_HALO_NET_SERVICE:-Wi-Fi}" 2>/dev/null | awk '/^Enabled:/{print $2}')" = "Yes" ]; then
+      W_ST="ON"
+    fi
+  fi
+  CUR="$(cat "${ACTIVE_FILE}" 2>/dev/null || echo none)"
+  printf 'proxy=%s\tauto=%s\twifi=%s\tactive=%s\n' "${P_ST}" "${A_ST}" "${W_ST}" "${CUR}"
+}
+
+CMD="${1:-help}"
+shift || true
+
+case "${CMD}" in
+  init)         cmd_init "$@" ;;
+  droid-create) cmd_droid_create "$@" ;;
+  droid-quick)  cmd_droid_quick ;;
+  lease-info)   cmd_lease_info ;;
+  dashboard)    cmd_dashboard ;;
+  add-node)     cmd_add_node "$@" ;;
+  system-on)    cmd_system_on "$@" ;;
+  system-off)   cmd_system_off "$@" ;;
+  status-brief) cmd_status_brief ;;
+  off)
+    stop_proxy
+    rm -f "${ACTIVE_FILE}"
+    [ "${OS}" = "Darwin" ] && networksetup -setsocksfirewallproxystate "Wi-Fi" off 2>/dev/null || true
+    echo "Omega Halo disconnected."
+    ;;
+  selftest)
+    "$(detect_bin omega-halo)" selftest
+    ;;
+  *)
+    cat <<'EOF'
+omega-halo-ctl — Pure Seeded Omega (OM-2) Droid Central VPN & Sovereign Seed CLI
+
+  omega-halo-ctl init                                Mint private Owner Root + primary isolated Droid
+  omega-halo-ctl droid-create <name> [strand_sha256] Mint a named Personal Droid + OMPR01 realm cert
+  omega-halo-ctl lease-info                          Show Personal Realm, Turing quota & Express Lane status
+  omega-halo-ctl add-node <id> <label> <ip> <pub>    Register a Halo Seed exit node
+  omega-halo-ctl system-on [Wi-Fi]                   Route macOS apps via 127.0.0.1:1080 (LAN bypassed)
+  omega-halo-ctl system-off [Wi-Fi]                  Disable macOS system proxy
+  omega-halo-ctl dashboard                           Open live benchmark dashboard (https://interplane.io/halo/)
+  omega-halo-ctl selftest                            Run Pure-OM-2 crypto + OMPR01 + OMHL01 + Turing self-test
+  omega-halo-ctl off                                 Disconnect Omega Halo tunnel and system proxy
+EOF
+    ;;
+esac

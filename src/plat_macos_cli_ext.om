@@ -1,0 +1,83 @@
+note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note src/plat_macos_cli_ext.om
+note Pure Seeded OM-2 macOS NG Mach-O CLI extensions (_NSGetArgc, _NSGetArgv, open_wr) extending plat_macos_ng.om.
+
+text plx_s_nsargc "_NSGetArgc"
+text plx_s_nsargv "_NSGetArgv"
+text plx_s_strlen "strlen"
+text plx_s_fchmod "fchmod"
+
+fn pl_argc to long
+  b = new uchar 4 0
+  f = pl_sym plx_s_nsargc
+  if eq f ulong 0
+    ret 0
+  end
+  p = bitcast ulong libcall f pl_rg 0 128
+  if eq p ulong 0
+    ret 0
+  end
+  pl_mem_read p ulong 0 b ulong 4
+  ret long ul_get_u32 b ulong 0
+end
+
+fn pl_arg idx ulong buf edit uchar * to long
+  ac = pl_argc
+  if or lt ac 0 ge idx ulong ac
+    ret -1
+  end
+  fa = pl_sym plx_s_nsargv
+  fs = pl_sym plx_s_strlen
+  if or eq fa ulong 0 eq fs ulong 0
+    ret -1
+  end
+  pa = bitcast ulong libcall fa pl_rg 0 128
+  if eq pa ulong 0
+    ret -1
+  end
+  argvp = pl_u64_get pa ulong 0
+  if eq argvp ulong 0
+    ret -1
+  end
+  sp = pl_u64_get argvp idx
+  if eq sp ulong 0
+    ret -1
+  end
+  pl_p64 ulong 0 sp
+  sl = bitcast ulong libcall fs pl_rg 0 128
+  cap = len buf
+  cn = sl
+  if gt cn cap
+    cn = cap
+  end
+  if gt cn ulong 0
+    pl_mem_read sp ulong 0 buf cn
+  end
+  ret long cn
+end
+
+note macOS Darwin flags: O_WRONLY(1) | O_CREAT(512) | O_TRUNC(1024) = 1537
+fn pl_open_wr path view uchar * mode int to long
+  n = len path
+  if gt n 4090
+    ret -1
+  end
+  for i ulong n bound 4096
+    put pl_pbuf i get path i
+  end
+  put pl_pbuf n 0
+  pl_p64 ulong 0 ulong libptr pl_pbuf 0 4096
+  pl_p64 ulong 8 ulong 1537
+  pl_p64 ulong 16 ulong mode
+  fd = libcall get pl_fn 14 pl_rg 0 128
+  if lt fd 0
+    ret fd
+  end
+  fc = pl_sym plx_s_fchmod
+  if ne fc ulong 0
+    pl_p64 ulong 0 ulong fd
+    pl_p64 ulong 8 ulong mode
+    ign = libcall fc pl_rg 0 128
+  end
+  ret fd
+end
