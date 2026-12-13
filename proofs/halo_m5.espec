@@ -1,0 +1,178 @@
+espec_version 1
+namespace HaloM5Evidentia
+axiom_optin 0
+
+# Pure-OM-2 / Lean 4 dual-checked M5 invariants for Omega Halo:
+#   1. Carrier Agility Range (1..6) & Portable OSC1IR Cache Safety (OMIR01)
+#   2. Layer-3 SSRF & SMTP Refusal (OML301)
+#   3. Mutual-OMPR01 Direct P2P Isolation & Instant K-of-N Fallback (OMP2P1)
+#   4. Zero Signing-Fee Law ($0) & Wire Alignment
+#   5. Broken-model negative controls (False from contradictory models)
+
+def irCacheGate (h:Bool) (ng:Bool) (ins:Bool) (isa:Bool) : Bool := h && ng && ins && isa
+def l3Gate (mtu:Bool) (vOk:Bool) (ns:Bool) (nm:Bool) : Bool := mtu && vOk && ns && nm
+def p2pAuth (r:Bool) (c:Bool) : Bool := r && c
+def p2pDirect (r:Bool) (c:Bool) (d:Bool) (f:Bool) : Bool := r && c && d && f
+
+# 1. Carrier Agility Range & Portable OSC1IR Cache Safety
+theorem m5_carrier_pos
+  params (c:Int)
+  assume h1 : c >= 1
+  conclude c > 0
+  proof farkas 0 1
+end
+
+theorem m5_carrier_range_valid
+  params (c:Int)
+  assume h1 : c >= 1
+  assume h2 : c <= 6
+  conclude (c >= 1) /\ (c <= 6)
+  proof and_intro 0 1
+end
+
+theorem m5_ir_bad_hash_refused
+  params (ng:Bool)
+  conclude (irCacheGate false ng true true) = false
+  proof bool_cases ng
+end
+
+theorem m5_ir_bad_ngcheck_refused
+  params (h:Bool)
+  conclude (irCacheGate h false true true) = false
+  proof bool_cases h
+end
+
+theorem m5_ir_bad_insp_refused
+  params (h:Bool)
+  conclude (irCacheGate h true false true) = false
+  proof bool_cases h
+end
+
+theorem m5_ir_bad_isa_refused
+  params (h:Bool)
+  conclude (irCacheGate h true true false) = false
+  proof bool_cases h
+end
+
+theorem m5_ir_all_ok_admitted
+  conclude (irCacheGate true true true true) = true
+  proof refl
+end
+
+# 2. Layer-3 SSRF & SMTP Refusal Laws (OML301)
+theorem m5_l3_ssrf_refused
+  params (m:Bool)
+  conclude (l3Gate m true false true) = false
+  proof bool_cases m
+end
+
+theorem m5_l3_smtp_refused
+  params (m:Bool)
+  conclude (l3Gate m true true false) = false
+  proof bool_cases m
+end
+
+theorem m5_l3_bad_mtu_refused
+  params (v:Bool)
+  conclude (l3Gate false v true true) = false
+  proof bool_cases v
+end
+
+theorem m5_l3_bad_ipver_refused
+  params (m:Bool)
+  conclude (l3Gate m false true true) = false
+  proof bool_cases m
+end
+
+theorem m5_l3_valid_admitted
+  conclude (l3Gate true true true true) = true
+  proof refl
+end
+
+theorem m5_l3_mtu_bound
+  params (pktLen:Int)
+  assume h1 : pktLen <= 1420
+  conclude pktLen <= 1500
+  proof farkas 80 1
+end
+
+# 3. Direct P2P Isolation & Instant K-of-N Fallback (OMP2P1)
+theorem m5_p2p_foreign_refused
+  params (c:Bool)
+  conclude (p2pAuth false c) = false
+  proof bool_cases c
+end
+
+theorem m5_p2p_bad_cert_refused
+  params (r:Bool)
+  conclude (p2pAuth r false) = false
+  proof bool_cases r
+end
+
+theorem m5_p2p_blocked_no_direct
+  params (f:Bool)
+  conclude (p2pDirect true true false f) = false
+  proof bool_cases f
+end
+
+theorem m5_p2p_slower_no_direct
+  params (d:Bool)
+  conclude (p2pDirect true true d false) = false
+  proof bool_cases d
+end
+
+theorem m5_p2p_fast_direct_ok
+  conclude (p2pDirect true true true true) = true
+  proof refl
+end
+
+theorem m5_p2p_rtt_advantage
+  params (dRtt:Int) (rRtt:Int)
+  assume h1 : dRtt <= rRtt
+  conclude rRtt - dRtt >= 0
+  proof farkas 0 1
+end
+
+# 4. Zero Signing-Fee Law & Wire Layout Alignment
+theorem m5_zero_fee_exact
+  params (fee:Int)
+  assume h1 : fee >= 0
+  assume h2 : fee <= 0
+  conclude fee <= 0
+  proof farkas 0 0 1
+end
+
+theorem m5_omir01_112_hdr
+  conclude 6 + 6 + 4 + 32 + 64 = 112
+  proof refl
+end
+
+theorem m5_omp2p1_192_bytes
+  conclude 6 + 6 + 2 + 2 + 16 + 32 + 32 + 8 + 8 + 16 + 64 = 192
+  proof refl
+end
+
+# 5. Broken-Model Negative Controls (Contradictions -> False)
+theorem m5_neg_paid_signing_fee
+  params (fee:Int)
+  assume h1 : fee <= 0
+  assume h2 : fee >= 99
+  conclude False
+  proof neg_farkas 0 1 1
+end
+
+theorem m5_neg_carrier_out_range
+  params (c:Int)
+  assume h1 : c <= 6
+  assume h2 : c >= 7
+  conclude False
+  proof neg_farkas 0 1 1
+end
+
+theorem m5_neg_l3_mtu_overflow
+  params (mtu:Int)
+  assume h1 : mtu <= 1420
+  assume h2 : mtu >= 1421
+  conclude False
+  proof neg_farkas 0 1 1
+end

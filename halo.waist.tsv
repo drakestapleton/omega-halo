@@ -11,6 +11,11 @@ halo.crdt_policy	COMPUTE_IR	crdt_sovereign_policy	1	1	1	src/halo_crdt_policy.om	
 halo.crypto_policy	COMPUTE_IR	crypto_agile_zk_policy	1	1	1	src/halo_crypto_policy.om	artifacts/halo_crypto_policy.oir	ACTIVE
 halo.pq_crypto	AGILE_ENVELOPE	pq_hybrid_omdh01	1	1	1	src/halo_pq_crypto.om	bin/omega-halo-pq-a64linux	ACTIVE
 halo.zk_blind	CELL_WALL	zk_stark_fp2_omzk01	1	1	1	src/halo_zk_blind.om	bin/omega-halo-zk-a64linux	ACTIVE
+halo.carrier_policy	COMPUTE_IR	carrier_substrate_policy	1	1	1	src/halo_carrier_policy.om	artifacts/halo_carrier_policy.oir	ACTIVE
+halo.ir_cache	COMPUTE_IR	portable_osc1ir_omir01	1	1	1	src/halo_ir_cache.om	bin/omega-halo-ircache-a64linux	ACTIVE
+halo.l3_tun	AGILE_ENVELOPE	layer3_udp_tun_oml301	1	1	1	src/halo_l3_tun.om	bin/omega-halo-l3-a64linux	ACTIVE
+halo.p2p_carrier	AGILE_ENVELOPE	p2p_l2raw_omp2p1	1	1	1	src/halo_p2p_carrier.om	bin/omega-halo-p2p-a64linux	ACTIVE
+halo.targets_pack	COMPUTE_IR	zero_fee_target_emitters	1	1	1	src/halo_targets_pack.om	bin/omega-halo-targets-a64linux	ACTIVE
 halo.science_shard	COMPUTE_IR	science_verifier	1	1	1	src/halo_science_shard.om	bin/omega-halo-a64linux	ACTIVE
 halo.omsd	AGILE_ENVELOPE	seed_directory	1	1	1	src/halo_omsd.om	bin/omega-halo-omsd-a64linux	ACTIVE
 halo.enroll_server	CELL_WALL	admission_droid	1	1	1	src/halo_enroll_server.om	bin/omega-halo-enroll-a64linux	ACTIVE

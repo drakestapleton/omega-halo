@@ -1,11 +1,12 @@
 # `OM_WAIST_V1.1`: Omega Halo Globally Aligned Immortal Hourglass Waist Specification
 
-**Status:** Normative for Omega Halo Milestone 2 / 2.5 / 3 / 4 (pure Seeded Omega `OM-2`, zero C/gcc, zero Python/shell hot-path scaffolding; declarative manifest header remains `# OM_WAIST_V1` for wire/CLI backwards compatibility).  
+**Status:** Normative for Omega Halo Milestone 2 / 2.5 / 3 / 4 / 5 (pure Seeded Omega `OM-2`, zero C/gcc, zero Python/shell hot-path scaffolding; declarative manifest header remains `# OM_WAIST_V1` for wire/CLI backwards compatibility).  
 **License:** Apache-2.0 WITH LLVM-exception (see [LICENSE](../LICENSE) and [NOTICE](../NOTICE)).  
 **Canonical Policy IRs:**
 - [src/halo_enroll_policy.om](../src/halo_enroll_policy.om) -> `artifacts/halo_enroll_policy.oir` (`SHA-256 0c6db1cdbfdcae793e179e3d745f597ebc807447406ce615e15f921f9394ef68`)
 - [src/halo_crdt_policy.om](../src/halo_crdt_policy.om) -> `artifacts/halo_crdt_policy.oir` (`SHA-256 3914bb4b840510dcb0d9e52b52e482c8332dd3f033234470cce857d9b40348b5`)
 - [src/halo_crypto_policy.om](../src/halo_crypto_policy.om) -> `artifacts/halo_crypto_policy.oir` (`SHA-256 44e8207b313c20bd92a4e8c53ef0bcc1d826125b7c75e144940cae55bcced627`)
+- [src/halo_carrier_policy.om](../src/halo_carrier_policy.om) -> `artifacts/halo_carrier_policy.oir` (`SHA-256 3812880dcac0d92fff0f73aa6a57ea4da728d0d7bd29e81dccba5017df5266fe`)
 
 ## What This Unlocks
 
@@ -81,12 +82,15 @@ Every `OM_WAIST_V1.1` directory (`OMSD01`), admission frame (`OMEN01`), striped 
   | `OMWQ01` | `OMWQ01-QUORUM-V1` | `256 B` | `quorum[0..192)` |
   | `OMDH01` | `OMDH01-HASHBRIDGE-V1` | `192 B` | `bridge[0..128)` |
   | `OMZK01` | `OMZK01-BLIND-V1` | variable | `F_{p^2}` FRI + SHA3-256 Merkle + blinded epoch nullifier (`OMZK01-NULL-V1`) |
+  | `OMIR01` | `OMIR01-CACHE-V1` | `112 + ir_len B` | `hdr[0..48)` binding `ir_sha256` |
+  | `OML301` | `OML301-TUN-V1` | `40 + pkt_len B` | ChaCha20-Poly1305 AEAD over framed L3 packet |
+  | `OMP2P1` | `OMP2P1-PUNCH-V1` | `192 B` | `punch[0..128)` + mutual `OMPR01` cert |
 
   *(External mechanism & proof contracts such as `omega-immortal`'s `OMUM01`/`OMPT01`/`OMIA01`/`OMCR01`+`om-kernel`/`OMGN01` and `omega-evidentia`'s `OMEV01` retain their own canonical binary layouts and domain tags in their owning repositories; see Section 5.)*
 
 ### 1.2 Agile Algorithm & Carrier Registry
 
-| Field | Value | Meaning | Status in M4 |
+| Field | Value | Meaning | Status in M5 |
 |---|---:|---|---|
 | `hash_alg_u16` | `1` | `SHA-256` (FIPS 180-4) | **ACTIVE** |
 | `hash_alg_u16` | `2` | `SHA3-256` (FIPS 202, dual-hash bridge via `OMDH01`) | **ACTIVE (M4)** |
@@ -94,12 +98,13 @@ Every `OM_WAIST_V1.1` directory (`OMSD01`), admission frame (`OMEN01`), striped 
 | `crypto_suite_u16` | `2` | Hybrid PQ `ML-KEM-1024+X25519` + `ML-DSA-65+Ed25519` (FIPS 203/204) | **ACTIVE (M4)** |
 | `crypto_suite_u16` | `3` | Hybrid PQ + `F_{p^2}` `OMZK01` ZK-STARK blind nullifier | **ACTIVE (M4)** |
 | `carrier_id_u16` | `1` | `TCP / OMTN01` framed transport | **ACTIVE** |
-| `carrier_id_u16` | `2` | `UDP / QUIC / OML301` Layer-3 carrier | Reserved (M5) |
+| `carrier_id_u16` | `2` | `UDP / QUIC / OML301` Layer-3 carrier | **ACTIVE (M5)** |
 | `carrier_id_u16` | `3` | `K-of-N` GF(256) `OMST01` striped carrier | **ACTIVE (M3)** |
-| `carrier_id_u16` | `4` | LAN `omega-telepathy` sub-ms fabric | Reserved (M3+ opt) |
-| `carrier_id_u16` | `5` | `omega-zeroip` L2 raw Ethernet / `OMDT01` DTN queue | Reserved (M5/M7) |
+| `carrier_id_u16` | `4` | Direct P2P UDP / LAN `OMP2P1` + `omega-telepathy` | **ACTIVE (M5)** |
+| `carrier_id_u16` | `5` | `omega-zeroip` L2 Raw Ethernet (`0x88B5`) / `OMDT01` DTN | **ACTIVE (M5)** |
+| `carrier_id_u16` | `6` | Bare-Metal `aienux` `SPARK.EFI` / Pi 5 Zero-Copy NIC | **ACTIVE (M5)** |
 
-**Fail-Closed & Anti-Downgrade Gates:** For `OMSD01`, `OMEN01`, `OMWQ01`, and `halo.waist.tsv`, `hep_envelope_ok(hash_alg, crypto_suite, carrier_id)` returns `1` iff `(1, 1, 1)` (else `HEP_RC_REFUSE_ENV = 2` / exit `64`). For `OMST01` striped cells, the wire header strictly requires `(1, 1, 3)` (else exit `64`). For M4 agile transitions, `hkp_hash_alg_ok` admits `hash_alg in {1, 2}`, `hkp_suite_ok` admits `suite in {1, 2, 3}`, and `hkp_suite_upgrade_ok(old_suite, new_suite)` enforces strict non-downgrade (`new_suite >= old_suite`, refusing `2 -> 1`, `3 -> 2`, `3 -> 1` fail-closed).
+**Fail-Closed & Anti-Downgrade Gates:** For `OMSD01`, `OMEN01`, `OMWQ01`, and `halo.waist.tsv`, `hep_envelope_ok(hash_alg, crypto_suite, carrier_id)` returns `1` iff `(1, 1, 1)` (else `HEP_RC_REFUSE_ENV = 2` / exit `64`). For `OMST01` striped cells, the wire header strictly requires `(1, 1, 3)` (else exit `64`). For M4 agile transitions, `hkp_hash_alg_ok` admits `hash_alg in {1, 2}`, `hkp_suite_ok` admits `suite in {1, 2, 3}`, and `hkp_suite_upgrade_ok(old_suite, new_suite)` enforces strict non-downgrade (`new_suite >= old_suite`). For M5 universal carriers, `hcp5_carrier_ok(carrier_id)` admits `1..6` and refuses `0` or `>= 7`.
 
 ---
 
@@ -403,6 +408,74 @@ Used by `omega-halo-zk` (`src/halo_zk_blind.om`) under `crypto_suite_u16 = 3` so
   - `proven_johnson_bits: 102` (`min(128, 68 * 1.5) = 102 >= 100`)
 - **Blind Epoch Nullifier & Admission (`hkp_blind_nullifier_admit`):** `N = SHA3-256("OMZK01-NULL-V1" || droid_seed || epoch)`. Verified nullifiers are persisted atomically; replay / double-spend is refused (`rc=66`), slashed leaves (`fraud = 1`) are refused (`rc=63`), 1-bit FRI/Merkle tamper or root mismatch is refused (`rc=61`), and weak soundness parameters are refused (`rc=64`).
 
+### 4.11 `OMIR01`: Portable `OSC1IR` Capsule & Local ISA Cache (`112 B` Header + IR, Active M5)
+
+Used by `omega-halo-ircache` (`src/halo_ir_cache.om`) so verified `OSC1IR` logic travels across any CPU/OS substrate while native platform binaries act as disposable content-addressed caches (`hcp5_ir_cache_admit`):
+
+| Offset | Size | Field | Type / Value |
+|---:|---:|---|---|
+| `0` | `6` | `magic` | ASCII `"OMIR01"` |
+| `6` | `2` | `hash_alg_u16` | `u16 LE` (`1` = SHA-256, `2` = SHA3-256) |
+| `8` | `2` | `crypto_suite_u16` | `u16 LE` (`1..3`) |
+| `10` | `2` | `carrier_id_u16` | `u16 LE` (`1..6`) |
+| `12` | `4` | `ir_len_u32` | `u32 LE` byte length of attached `osc1ir_bytes` |
+| `16` | `32` | `ir_sha256` | 32-byte SHA-256 digest of `osc1ir_bytes` |
+| `48` | `64` | `ed25519_sig` | 64-byte Ed25519 signature over `"OMIR01-CACHE-V1" || 0x00 || hdr[0..48)` |
+| `112` | `ir_len` | `osc1ir_bytes` | Canonical `OSC1IR` binary payload (`ngcheck ACCEPT`) |
+
+- **Deterministic Local ISA Cache Key:** `SHA256("OMIR01-ISA-V1" || ir_sha256 || isa_name)`, producing bit-exact cache keys across `a64linux`, `x86linux`, and `a64macos`. Tamper or signature mismatch exits `61`; bad agile tags exit `64`.
+
+### 4.12 `OML301`: Dual-Mode Layer-3 Framed Carrier (`40 B` Frame Header + Ciphertext, Active M5)
+
+Used by `omega-halo-l3` (`src/halo_l3_tun.om`) for zero-root UDP-over-UDP packet tunneling (default) and optional Linux privileged `/dev/net/tun` (`TUNSETIFF 0x400454ca`, graceful `rc=77` when unprivileged):
+
+| Offset | Size | Field | Type / Value |
+|---:|---:|---|---|
+| `0` | `6` | `magic` | ASCII `"OML301"` |
+| `6` | `2` | `hash_alg_u16` | `u16 LE` (`1..2`) |
+| `8` | `2` | `crypto_suite_u16` | `u16 LE` (`1..3`) |
+| `10` | `2` | `carrier_id_u16` | `u16 LE` (`2` = UDP/QUIC/OML301) |
+| `12` | `2` | `flags_u16` | `u16 LE` frame flags |
+| `14` | `2` | `pkt_len_u16` | `u16 LE` inner L3 packet length (`<= 1420` MTU) |
+| `16` | `8` | `seq_u64` | `u64 LE` monotonic AEAD nonce sequence number |
+| `24` | `16` | `tag_poly1305` | 16-byte ChaCha20-Poly1305 AEAD tag covering header + ciphertext |
+| `40` | `pkt_len` | `encrypted_l3_pkt` | ChaCha20-encrypted IPv4/IPv6 packet |
+
+- **Fail-Closed Packet Filter (`hcp5_l3_frame_admit`):** Admits only `MTU <= 1420`, `ip_ver in {4, 6}`, non-SSRF (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.169.254` refused `rc=61`), and non-SMTP TCP/UDP ports (`25/465/587` refused `rc=61`).
+
+### 4.13 `OMP2P1`: Mutual-`OMPR01` Direct P2P Probe, `K-of-N` Fallback & L2 Raw Ethernet (`192 B`, Active M5)
+
+Used by `omega-halo-p2p` (`src/halo_p2p_carrier.om`) for UDP NAT hole-punching with automatic `K-of-N` fallback (`hcp5_p2p_select`) plus L2 Raw Ethernet framing (EtherType `0x88B5`, adapting `omega-zeroip/om/net/l2_raw.om`):
+
+| Offset | Size | Field | Type / Value |
+|---:|---:|---|---|
+| `0` | `6` | `magic` | ASCII `"OMP2P1"` |
+| `6` | `2` | `hash_alg_u16` | `u16 LE` (`1..2`) |
+| `8` | `2` | `crypto_suite_u16` | `u16 LE` (`1..3`) |
+| `10` | `2` | `carrier_id_u16` | `u16 LE` (`4` = Direct P2P/LAN, `5` = L2 `0x88B5`) |
+| `12` | `2` | `role_u16` | `u16 LE` (`1` = PUNCH_REQ, `2` = PUNCH_RESP) |
+| `14` | `2` | `rsv` | 2 reserved bytes (MUST be `0`) |
+| `16` | `16` | `nonce` | 16-byte CSPRNG probe nonce |
+| `32` | `32` | `droid_pub` | 32-byte probing Droid Ed25519 public key |
+| `64` | `32` | `root_pub` | 32-byte `OMPR01` Owner Root Ed25519 public key |
+| `96` | `8` | `epoch_u64` | `u64 LE` timestamp/epoch |
+| `104` | `8` | `rtt_us_u64` | `u64 LE` measured round-trip microseconds |
+| `112` | `16` | `rsv2` | 16 reserved bytes (MUST be `0`, 8-byte aligns sig at offset `128`) |
+| `128` | `64` | `ed25519_sig` | 64-byte Ed25519 signature over `"OMP2P1-PUNCH-V1" || 0x00 || punch[0..128)` |
+
+- **Selection Law (`hcp5_p2p_select`):** Foreign root or bad `OMPR01` cert -> `0` (`REFUSE_FOREIGN`, `rc=61`); verified same-root direct pong with `direct_rtt_ms <= relay_rtt_ms` -> `2` (`DIRECT_P2P`); blocked/unreachable or slower direct path -> `1` (`K_OF_N_FALLBACK`, instant zero-drop failover).
+- **L2 Raw Ethernet (`carrier_id = 5`, EtherType `0x88B5`):** Carries `OMP2P1` / `OML301` frames directly over IEEE 802.3 local experimental EtherType `0x88B5` with zero IP headers; 1-bit tamper refused `rc=61`.
+
+### 4.14 Strict `$0`-Signing-Fee Cross-Substrate Emitters (`hcp5_target_signing_fee_ok`, Active M5)
+
+`omega-halo-targets` (`src/halo_targets_pack.om`) enforces `signing_fee_usd == 0` (`rc=64` on any paid signing fee) across all supported substrates:
+- **Linux (`a64linux` / `x86linux`):** Static Pure-OM-2 ELFs (`$0`).
+- **macOS Apple Silicon (`a64macos`):** Pure-OM-2 Mach-O binaries + self-contained `Omega Halo.app` with ad-hoc `codesign --sign -` (`$0`, `<= 1` dylib).
+- **Windows `x86_64` PE32+ (`emit-win-pe`):** Valid minimal `PE32+ executable (x86-64)` (`MZ` + `PE\0\0` + `0x8664` + `0x20b` + `.text`, `$0` signing fee).
+- **Android Sideload (`emit-android-bundle`):** Open sideload `VpnService` ABI (`AndroidManifest.xml` + `libhalo_core_abi.tsv`) binding `OML301` to the Pure-OM-2 AArch64 core (`$0`).
+- **Bare-Metal `aienux` `SPARK.EFI` / Pi 5 Zero-Copy NIC (`emit-aienux-efi`):** Carrier `carrier_id = 6` read-only manifest output (`$0`, zero UEFI NVRAM/SPI writes).
+- **iOS Local Gateway (`omega-halo-ctl ios-gateway-info`):** Zero-App-Store-fee access via local Halo LAN / Pi 5 Wi-Fi gateway (`$0`).
+
 ---
 
 ## 5. Canonical Intelligence, Deductive Proof, Science Council & Cross-Vendor Silicon Bindings
@@ -505,9 +578,24 @@ Implements M4 agile hash/suite registries, strict anti-downgrade transitions, `O
   - `artifacts/halo_crypto_policy.oir`: `SHA-256 44e8207b313c20bd92a4e8c53ef0bcc1d826125b7c75e144940cae55bcced627` (`fns=7 blocks=73 ops=156`)
   - `artifacts/halo_crypto_oracle.oir`: `SHA-256 0bd44a7f0cc2cdd65d23fac42c42e3954c19fdb02187c6ac22057d1ec9034223` (`fns=10 blocks=250 ops=748`, `100/100` = `100.0%` binary IR mutants killed, `0` survivors).
 
-### 7.4 Mandatory Formal Proof, ZK-STARK & Hardware Audit Floor
+### 7.4 M5 Substrate-Independent & Universal Carrier Policy Core (`src/halo_carrier_policy.om`)
 
-- **Lean 4.36.0 + `OMEV01` Dual-Verification (`HaloPolicyLaw.lean`, `HaloEnrollmentLaw.lean`, `HaloSovereignM3Law.lean`, `HaloCryptoM4Law.lean`, `halo_m3.espec`, `halo_m4.espec`):**
-  - Every `OM_WAIST_V1.1` policy core MUST pass `lean -DwarningAsError=true` with `sorry_count: 0`, `native_decide_count: 0`, `#print axioms`: `axioms: [propext, Classical.choice, Quot.sound]` (or `[]`), and explicit `broken_model_controls` refuted (including replay bypass, base-cap overflow, quarantine leak, unverified Express promotion, unsupported agile tags, consumption metering violations, CRDT non-commutativity, fraud unslashing, unbonded bridge admission, under-`K` RS reconstruction, foreign/replayed wormhole admission, PQ downgrade, prime-field STARK acceptance, double-spend nullifier, slashed blind admission, unsigned hash bridge, and weak queries), plus zero-Lean `OMEV01` verification under `env -i PATH=/usr/bin:/bin`.
+Implements M5 universal carrier agility (`1..6`), `OMIR01` portable IR cache admission, `OML301` Layer-3 SSRF/SMTP/MTU filtering, `OMP2P1` mutual-`OMPR01` P2P vs `K-of-N` fallback selection, and `$0`-signing-fee enforcement (`<= 5` params/fn, `0` `omega-inspector --strict` hazards, `max_regs = 5`, `reg_warn = 0`):
+
+- **Constants:** `HCP5_CARRIER_MIN=1`, `HCP5_CARRIER_MAX=6`, `HCP5_IP_V4=4`, `HCP5_IP_V6=6`, `HCP5_P2P_REFUSE=0`, `HCP5_P2P_FALLBACK=1`, `HCP5_P2P_DIRECT=2`.
+- **Functions (`fn 0..4`):**
+  - `fn 0`: `hcp5_carrier_ok(carrier_id: ulong) -> ulong`
+  - `fn 1`: `hcp5_ir_cache_admit(ir_hash_ok: ulong, ngcheck_ok: ulong, inspector_ok: ulong, cache_isa_ok: ulong) -> ulong`
+  - `fn 2`: `hcp5_l3_frame_admit(mtu_ok: ulong, ip_ver: ulong, not_ssrf: ulong, not_smtp: ulong) -> ulong`
+  - `fn 3`: `hcp5_p2p_select(same_root: ulong, cert_ok: ulong, direct_ok: ulong, direct_rtt_ms: ulong, relay_rtt_ms: ulong) -> ulong`
+  - `fn 4`: `hcp5_target_signing_fee_ok(signing_fee_usd: ulong) -> ulong`
+- **Canonical `OSC1IR` (`ngcheck ACCEPT`):**
+  - `artifacts/halo_carrier_policy.oir`: `SHA-256 3812880dcac0d92fff0f73aa6a57ea4da728d0d7bd29e81dccba5017df5266fe` (`fns=6 blocks=51 ops=113`)
+  - `artifacts/halo_carrier_oracle.oir`: `SHA-256 1ada1362404be7e6169db3541b1e32e2d2f5e8df253995522b12083047bb5ba3` (`fns=9 blocks=183 ops=554`, `67/67` = `100.0%` binary IR mutants killed, `0` survivors).
+
+### 7.5 Mandatory Formal Proof, ZK-STARK & Hardware Audit Floor
+
+- **Lean 4.36.0 + `OMEV01` Dual-Verification (`HaloPolicyLaw.lean`, `HaloEnrollmentLaw.lean`, `HaloSovereignM3Law.lean`, `HaloCryptoM4Law.lean`, `HaloCarrierM5Law.lean`, `halo_m3.espec`, `halo_m4.espec`, `halo_m5.espec`):**
+  - Every `OM_WAIST_V1.1` policy core MUST pass `lean -DwarningAsError=true` with `sorry_count: 0`, `native_decide_count: 0`, `#print axioms`: `axioms: [propext, Classical.choice, Quot.sound]` (or `[]`), and explicit `broken_model_controls` refuted (including M1-M4 controls plus M5 unverified IR exec, L3 SSRF leak, L3 SMTP leak, P2P foreign root, P2P no-fallback, and paid signing-fee controls), plus zero-Lean `OMEV01` verification under `env -i PATH=/usr/bin:/bin`.
 - **`OMZK01` `F_{p^2}` ZK-STARK Audit Floor:** `conjectured_soundness_bits: 128` (`>= 100`, capped at 128-bit `F_{p^2}` challenge field), `proven_johnson_bits: 102` (`>= 100`), Goldilocks `F_{p^2}` (`ext_deg=2`, `blowup=8`, `queries=68`, zero grinding); static constant-time branchless secret arithmetic audited via `omega-inspector --strict` (physical EM/power side-channel lab remains `NOT_RUN`).
 - **GPU Execution Scope:** Direct GPU kernel execution inside `omega-halo` is `verdict: NOT_RUN`, `XID_DELTA=0` (cross-vendor Pure-OM-2 GPU compute dispatch is M6; M3 `OMWH01` wormholes tunnel encrypted traffic to an already-running `omega-router` endpoint).

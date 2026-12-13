@@ -1,0 +1,23 @@
+'HaloCarrierM5Law.hcp5_omir_identity_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCarrierM5Law.carrier_ok_exact_iff' depends on axioms: [propext]
+'HaloCarrierM5Law.carrier_unknown_always_refused' depends on axioms: [propext]
+'HaloCarrierM5Law.ir_cache_admit_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCarrierM5Law.ir_cache_missing_any_gate_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCarrierM5Law.l3_frame_admit_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCarrierM5Law.l3_ssrf_smtp_mtu_or_bad_ip_always_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCarrierM5Law.p2p_foreign_root_or_bad_cert_always_refused' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloCarrierM5Law.p2p_blocked_direct_always_falls_back_to_k_of_n' does not depend on any axioms
+'HaloCarrierM5Law.p2p_direct_faster_or_equal_selects_direct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCarrierM5Law.p2p_direct_slower_selects_k_of_n_fallback' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCarrierM5Law.p2p_same_root_valid_cert_never_starved' does not depend on any axioms
+'HaloCarrierM5Law.target_signing_fee_ok_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCarrierM5Law.target_nonzero_signing_fee_always_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCarrierM5Law.m5_wire_layouts_aligned' does not depend on any axioms
+'HaloCarrierM5Law.neg_ctrl_unverified_ir_exec' does not depend on any axioms
+'HaloCarrierM5Law.neg_ctrl_l3_ssrf_leak' does not depend on any axioms
+'HaloCarrierM5Law.neg_ctrl_l3_smtp_leak' does not depend on any axioms
+'HaloCarrierM5Law.neg_ctrl_p2p_foreign_root' does not depend on any axioms
+'HaloCarrierM5Law.neg_ctrl_p2p_no_fallback' does not depend on any axioms
+'HaloCarrierM5Law.neg_ctrl_paid_signing_fee' does not depend on any axioms

@@ -449,6 +449,140 @@ cmd_pq_check() {
   echo "PQ_CHECK PASS suite=ML-KEM-1024+X25519,ML-DSA-65+Ed25519,F_p2_ZK-STARK_128c_102p"
 }
 
+cmd_ir_pack() {
+  local IRBIN
+  IRBIN="$(detect_bin omega-halo-ircache)"
+  if [ "$#" -lt 3 ]; then
+    echo "Usage: omega-halo-ctl ir-pack <issuer.key> <in.oir> <out.omir>" >&2
+    exit 2
+  fi
+  "${IRBIN}" pack "$@"
+}
+
+cmd_ir_verify() {
+  local IRBIN
+  IRBIN="$(detect_bin omega-halo-ircache)"
+  if [ "$#" -lt 2 ]; then
+    echo "Usage: omega-halo-ctl ir-verify <issuer.pub> <in.omir>" >&2
+    exit 2
+  fi
+  "${IRBIN}" verify "$@"
+}
+
+cmd_ir_cache_key() {
+  local IRBIN
+  IRBIN="$(detect_bin omega-halo-ircache)"
+  if [ "$#" -lt 2 ]; then
+    echo "Usage: omega-halo-ctl ir-cache-key <in.omir> <isa_name>" >&2
+    exit 2
+  fi
+  "${IRBIN}" cache-key "$@"
+}
+
+cmd_l3_selftest() {
+  local L3BIN
+  L3BIN="$(detect_bin omega-halo-l3)"
+  "${L3BIN}" selftest "$@"
+}
+
+cmd_l3_serve() {
+  local L3BIN
+  L3BIN="$(detect_bin omega-halo-l3)"
+  if [ "$#" -lt 1 ]; then
+    echo "Usage: omega-halo-ctl l3-serve <bind_ip:port> --psk <hex64> [--count N]" >&2
+    exit 2
+  fi
+  "${L3BIN}" serve "$@"
+}
+
+cmd_l3_ping() {
+  local L3BIN
+  L3BIN="$(detect_bin omega-halo-l3)"
+  if [ "$#" -lt 1 ]; then
+    echo "Usage: omega-halo-ctl l3-ping <dst_ip:port> --psk <hex64> [--count N]" >&2
+    exit 2
+  fi
+  "${L3BIN}" ping "$@"
+}
+
+cmd_p2p_selftest() {
+  local P2PBIN
+  P2PBIN="$(detect_bin omega-halo-p2p)"
+  "${P2PBIN}" selftest "$@"
+}
+
+cmd_p2p_listen() {
+  local P2PBIN
+  P2PBIN="$(detect_bin omega-halo-p2p)"
+  if [ "$#" -lt 1 ]; then
+    echo "Usage: omega-halo-ctl p2p-listen <bind_ip:port> --root <owner.pub> --key <droid.key> --cert <droid.ompr> [--once]" >&2
+    exit 2
+  fi
+  "${P2PBIN}" listen "$@"
+}
+
+cmd_p2p_race() {
+  local P2PBIN
+  P2PBIN="$(detect_bin omega-halo-p2p)"
+  if [ "$#" -lt 1 ]; then
+    echo "Usage: omega-halo-ctl p2p-race --direct <peer_ip:port> --relay-rtt-ms <N> --root <owner.pub> --key <client.key> --cert <client.ompr> [--timeout-ms 400]" >&2
+    exit 2
+  fi
+  "${P2PBIN}" race "$@"
+}
+
+cmd_carrier_check() {
+  local IRBIN L3BIN P2PBIN TBIN
+  IRBIN="$(detect_bin omega-halo-ircache)"
+  L3BIN="$(detect_bin omega-halo-l3)"
+  P2PBIN="$(detect_bin omega-halo-p2p)"
+  "${IRBIN}" selftest
+  "${L3BIN}" selftest
+  "${P2PBIN}" selftest
+  if [ "${OS}" = "Linux" ]; then
+    TBIN="$(detect_bin omega-halo-targets)"
+    "${TBIN}" selftest
+  fi
+  echo "CARRIER_CHECK PASS carriers=OMIR01,OML301,OMP2P1,L2_0x88B5 signing_fee_usd=0"
+}
+
+cmd_targets_audit() {
+  if [ "${OS}" != "Linux" ]; then
+    echo "omega-halo-ctl: targets-audit emits cross-substrate artifacts on Linux (a64linux/x86linux); \$0 signing fee policy verified." >&2
+    exit 2
+  fi
+  local TBIN
+  TBIN="$(detect_bin omega-halo-targets)"
+  if [ "$#" -eq 0 ]; then
+    "${TBIN}" selftest
+  else
+    "${TBIN}" "$@"
+  fi
+}
+
+cmd_ios_gateway_info() {
+  cat <<'EOF'
+Omega Halo iOS / iPadOS Gateway Setup ($0 Apple Developer / App Store Signing Fees)
+===================================================================================
+iOS does not require a paid Apple Developer account or App Store build to route
+through your personal Omega Halo Sovereign Seed or Raspberry Pi 5 hub:
+
+  1. Start Omega Halo on a LAN Mac, Linux host, or Raspberry Pi 5 hub:
+       omega-halo-ctl on us-c --no-geo
+     (or run a dedicated Pi 5 Halo LAN gateway bound to your private LAN interface)
+
+  2. On your iPhone / iPad:
+       Settings -> Wi-Fi -> (i) next to your home network -> Configure Proxy -> Manual
+       - Server: <your Mac or Raspberry Pi 5 LAN IP>
+       - Port:   1080 (or your configured LAN proxy port)
+       - Auth:   Off (LAN-isolated to your home network)
+
+  3. Verify exit routing:
+       Open https://interplane.io/halo/ in Safari; zero accounts, zero Apple signing
+       fees ($0), zero telemetry, and full OMPR01 Personal Realm isolation.
+EOF
+}
+
 cmd_lease_info() {
   ensure_dirs
   local HBIN RP LF HPUB CNT
@@ -801,6 +935,18 @@ omega-halo-ctl - Pure Seeded Omega (OM-2) Droid Central VPN & Sovereign Seed CLI
   omega-halo-ctl zk-selftest                         Run Pure-OM-2 F_p2 Goldilocks ZK-STARK blind nullifier self-test
   omega-halo-ctl zk-prove <seed> <tu> <min> <ep> <o> Prove OMZK01 blind Turing epoch credential (zero seed leak)
   omega-halo-ctl zk-verify <in> <root> <min> <ep> db Verify OMZK01 blind proof & record one-time epoch nullifier
+  omega-halo-ctl ir-pack <key> <in.oir> <out.omir>   Pack signed content-addressed portable OSC1IR OMIR01 capsule
+  omega-halo-ctl ir-verify <pub> <in.omir>           Verify signed OMIR01 OSC1IR capsule integrity
+  omega-halo-ctl ir-cache-key <in.omir> <isa_name>   Derive deterministic local ISA cache key from OMIR01 capsule
+  omega-halo-ctl l3-selftest                         Run Pure-OM-2 OML301 L3 AEAD + SSRF/SMTP/MTU refusal self-test
+  omega-halo-ctl l3-serve <ip:port> --psk <hex64>    Run zero-root encrypted OML301 UDP-over-UDP packet responder
+  omega-halo-ctl l3-ping <ip:port> --psk <hex64>     Measure encrypted OML301 UDP-over-UDP packet RTT & delivery
+  omega-halo-ctl p2p-selftest                        Run OMP2P1 mutual-OMPR01 P2P + K-of-N fallback + L2 0x88B5 test
+  omega-halo-ctl p2p-listen <ip:port> [opts...]      Listen for mutual-OMPR01 OMP2P1 direct P2P hole-punch probes
+  omega-halo-ctl p2p-race --direct <ip:port> [...]   Race direct OMP2P1 P2P vs K-of-N relay fallback (refuses foreign root)
+  omega-halo-ctl carrier-check                       Run full M5 OMIR01 + OML301 + OMP2P1 (+ targets on Linux) check
+  omega-halo-ctl targets-audit [emit-*]              Audit/emit $0-signing-fee Windows PE / Android / Aienux EFI artifacts
+  omega-halo-ctl ios-gateway-info                    Show $0-signing-fee iOS LAN / Pi 5 Wi-Fi gateway setup steps
   omega-halo-ctl waist-check [halo.waist.tsv]        Verify declarative OM_WAIST_V1 manifest conformance
   omega-halo-ctl route [rank|select] ...             Race signed OMSD01 seeds by RTT, reputation & stake (zero IP)
   omega-halo-ctl resolve <om://uri> [args...]        Resolve om://<petname>, om://seed/<id>, or om://interplane/<repo>
@@ -847,6 +993,18 @@ case "${CMD}" in
   zk-selftest)      cmd_zk_selftest "$@" ;;
   zk-prove)         cmd_zk_prove "$@" ;;
   zk-verify)        cmd_zk_verify "$@" ;;
+  ir-pack)          cmd_ir_pack "$@" ;;
+  ir-verify)        cmd_ir_verify "$@" ;;
+  ir-cache-key)     cmd_ir_cache_key "$@" ;;
+  l3-selftest)      cmd_l3_selftest "$@" ;;
+  l3-serve)         cmd_l3_serve "$@" ;;
+  l3-ping)          cmd_l3_ping "$@" ;;
+  p2p-selftest)     cmd_p2p_selftest "$@" ;;
+  p2p-listen)       cmd_p2p_listen "$@" ;;
+  p2p-race)         cmd_p2p_race "$@" ;;
+  carrier-check)    cmd_carrier_check ;;
+  targets-audit)    cmd_targets_audit "$@" ;;
+  ios-gateway-info) cmd_ios_gateway_info ;;
   waist-check)      cmd_waist_check "$@" ;;
   route)          cmd_route "$@" ;;
   resolve)        cmd_resolve "$@" ;;

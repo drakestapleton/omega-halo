@@ -1,0 +1,111 @@
+# Omega Halo Milestone 5 Live Substrate-Independent Execution & Universal Carriers Receipt
+
+Date: 2026-12-13 UTC
+Repo: /home/drakestapleton/workspace/omega-halo
+License: Apache-2.0 WITH LLVM-exception (SHA-256 c4cdd93ac70fe25b664c71dff5380032ad3d6b0b4474c43ad4d0edf7c7881fb2)
+Pinned Compiler: Pure Seeded OM-2 via pinned omc/ng (zero C/gcc, zero libc, zero Python hot-path scaffolding)
+
+## 1. Global Magic Registry Closure & OM_WAIST_V1.1 Alignment
+- aien-architecture-mv Global Magic Registry commit: 3574e07390fa820376ffbbc29f03dd93debce4f5 (432c094..3574e07)
+  - Registered M5 active Halo magics:
+    - OMIR01 (OMIR01-CACHE-V1, variable, ACTIVE): Content-addressed portable OSC1IR capsule and local ISA cache binding
+    - OML301 (OML301-TUN-V1, variable, ACTIVE): Framed Layer-3 IPv4/IPv6 UDP/QUIC TUN/utun encrypted carrier over Halo
+    - OMP2P1 (OMP2P1-PUNCH-V1, 192 B, ACTIVE): Mutual-OMPR01 Direct P2P NAT hole-punch probe and K-of-N fallback
+  - magic_registry_check.om (compiled with pinned omc): PASS (rows=49, 0 collisions, duplicate negative control rc=68)
+- OM_WAIST_V1.1 manifest (halo.waist.tsv):
+  - OM_WAIST_V1 CHECK PASS organs=30 active=28 reserved=2 mechanism_slot=2 agile=1,1,1
+  - Canonical M5 Carrier Policy IR: artifacts/halo_carrier_policy.oir (SHA-256 3812880dcac0d92fff0f73aa6a57ea4da728d0d7bd29e81dccba5017df5266fe, ngcheck ACCEPT)
+  - Canonical M5 Carrier Oracle IR: artifacts/halo_carrier_oracle.oir (SHA-256 1ada1362404be7e6169db3541b1e32e2d2f5e8df253995522b12083047bb5ba3, ngcheck ACCEPT)
+
+## 2. Portable OSC1IR Capsule & 3-ISA Deterministic Local Cache Key Parity (OMIR01)
+- Binary: omega-halo-ircache-{a64linux,x86linux,macos} (src/halo_ir_cache.om + src/halo_carrier_policy.om)
+- Capsule Format: 112 B header ["OMIR01"(6) | agile(6) | ir_len_u32(4) | ir_sha256(32) | Ed25519 sig(64)] + raw OSC1IR bytes
+- Positive & Negative Controls (verified on Spark a64linux, qemu-x86_64, and Apple Silicon Darwin arm64):
+  - Pack & verify artifacts/halo_policy_core.oir (6,027 B -> 6,139 B OMIR01, ir_sha256=f23b24b910be988b15b90514325b198117eea912a04144c73db9b8a0d2585fe8): PASS
+  - 1-bit OSC1IR body tamper (offset 120): refused rc=61
+  - 1-bit Ed25519 signature tamper (offset 60): refused rc=61
+  - Invalid agile header tag: refused rc=64
+- Bit-Exact 3-ISA Cache Key Parity (SHA256("OMIR01-ISA-V1" || ir_sha256 || isa_name)):
+  - Identical across DGX Spark a64linux, qemu-x86_64 x86linux, AND native Apple Silicon a64macos:
+    - isa=a64linux -> b47fd705901148398a418edd2e48862eaa2981be3da48dab8700ab4b8af018b7
+    - isa=x86linux -> c8e1d877cca3f20db5c955b62e98e68bda560ee53a89266a50c91cc400c56059
+    - isa=a64macos -> e82ae5e37ce9d381108c4e6fe8709dd82166e6dba605dfdc1a75a7669382ac45
+
+## 3. Dual-Mode Layer-3 Encrypted UDP/TUN Carrier (OML301, Symmetric 5-Tuple Firewall/NAT Traversal)
+- Binary: omega-halo-l3-{a64linux,x86linux,macos} (src/halo_l3_tun.om, ChaCha20-Poly1305 AEAD, hcp5_l3_frame_admit)
+- Wire Layout: 40 B header/tag ["OML301"(6) | agile(6) | flags(2) | pkt_len(2) | seq_u64(8) | tag_poly1305(16)] + encrypted L3 packet
+- Policy & Negative Controls (Spark a64linux, qemu-x86_64, Apple Silicon a64macos):
+  - selftest: OML301 AEAD roundtrip PASS, IPv4+UDP+QUIC admit PASS, SSRF (169.254.169.254, 127.0.0.1, 10.0.0.1) refused rc=61, SMTP (ports 25, 465, 587) refused rc=61, MTU > 1420 refused rc=64, 1-bit tamper refused rc=61
+  - Unprivileged /dev/net/tun (Linux Spark) and utun (macOS Apple Silicon): gracefully refused rc=77 (OML301_TUN_UNPRIVILEGED_USE_ZERO_ROOT_UDP)
+- Live Encrypted UDP-over-UDP Packet Tunnel Roundtrip Measurements:
+  - Spark Loopback Native (a64linux <-> a64linux, 5 packets): 5/5 delivered, avg_rtt_us=62 (0.062 ms)
+  - Cross-ISA Loopback (a64linux server <-> qemu-x86_64 client, 3 packets): 3/3 delivered, avg_rtt_us=322 (0.322 ms)
+  - Apple Silicon Loopback (a64macos <-> a64macos, 5 packets): 5/5 delivered, avg_rtt_us=228 (min=131 us, max=423 us)
+  - Live Cross-Machine LAN (DGX Spark behind active UFW firewall with zero firewall rules opened <-> Apple Silicon MacBook over home Wi-Fi/LAN, symmetric 5-tuple UDP, 20 packets):
+    - 20/20 packets delivered (0% loss), avg_rtt_us=4209 (4.21 ms), min_rtt_us=3053 (3.05 ms), max_rtt_us=8290 (8.29 ms), mtu=64 (6.2x faster than the 26 ms fastest global WAN Halo seed)
+
+## 4. Direct P2P UDP Hole-Punching (OMP2P1), Automatic K-of-N Fallback & L2 Raw Ethernet 0x88B5
+- Binary: omega-halo-p2p-{a64linux,x86linux,macos} (src/halo_p2p_carrier.om, 192 B OMP2P1 + 192 B OMPR01 = 384 B wire datagram, symmetric 5-tuple UDP)
+- Measured Live Global Halo Relay Baseline (omega-halo-router against live 6-seed OMSD01):
+  - Fastest global seed: us-c2 = 26 ms (us-c = 27 ms, us-s = 28 ms, us-v = 29 ms, ca = 30-35 ms, us-e = 36-41 ms)
+- Live Spark (active UFW, zero rules opened) <-> MacBook LAN OMP2P1 Direct P2P Race (5 trials vs 26 ms closest global seed):
+  - Note: OMP2P1 handshake RTT includes full mutual pure-OM-2 Ed25519 signature verification (2x verify + 1x sign on responder) over Wi-Fi/LAN:
+    - Trial 1: 26,994 us (26 ms <= 26 ms) -> ROUTE_MODE=DIRECT_P2P (rc=0)
+    - Trial 2: 20,878 us (20.88 ms <= 26 ms) -> ROUTE_MODE=DIRECT_P2P (rc=0)
+    - Trial 3: 28,605 us (28.61 ms > 26 ms) -> ROUTE_MODE=K_OF_N_FALLBACK (rc=0)
+    - Trial 4: 24,641 us (24.64 ms <= 26 ms) -> ROUTE_MODE=DIRECT_P2P (rc=0)
+    - Trial 5: 31,181 us (31.18 ms > 26 ms) -> ROUTE_MODE=K_OF_N_FALLBACK (rc=0)
+  - Best handshake RTT: 20.88 ms; median: 26.99 ms; 3/5 DIRECT_P2P against the 26 ms closest global seed (and live OML301 encrypted data-plane RTT over the same LAN path is 4.21 ms avg / 3.05 ms min).
+- Live Spark <-> MacBook LAN Fallback & Adversary Negative Controls:
+  - Blocked-direct (closed UDP port over real LAN): ROUTE_MODE=K_OF_N_FALLBACK direct_rtt_us=0 relay_rtt_ms=26 (rc=0)
+  - Slower-direct policy fallback (relay_rtt_ms=1 over real LAN): ROUTE_MODE=K_OF_N_FALLBACK direct_rtt_us=30903 relay_rtt_ms=1 (rc=0)
+  - Foreign-root Mallory adversary over real LAN: BOTH Spark client and MacBook responder refused rc=61 (OMP2P1 REFUSED foreign_root_or_bad_cert rc=61 / OMP2P1 REFUSED foreign_root rc=61)
+- Local Loopback & Cross-ISA OMP2P1 + L2 EtherType 0x88B5 Codec:
+  - Native a64linux listen/race: ROUTE_MODE=DIRECT_P2P (rc=0); Cross-ISA a64linux <-> qemu-x86_64: ROUTE_MODE=DIRECT_P2P (rc=0); Apple Silicon localhost 10/10 trials PASS (median ~14.9 ms)
+  - L2 Raw Ethernet EtherType 0x88B5 (carrier_id=5): pack/unpack roundtrip PASS, 1-bit tamper refused rc=61, wrong EtherType refused rc=64
+
+## 5. $0-Signing-Fee Cross-Substrate Target Emitters (omega-halo-targets) & Honest NOT_RUN Hardware Scope
+- Binary: omega-halo-targets-{a64linux,x86linux} (src/halo_targets_pack.om, enforces hcp5_target_signing_fee_ok(0)==1, paid fee refused rc=64)
+- Verified Host & Cross-ISA Artifact Emission:
+  - Windows x86_64 PE32+ (emit-win-pe): 1,024 B stub verified by file(1) as "PE32+ executable (console) x86-64, for MS Windows", MZ header OK, signing_fee_usd=0, bit-exact identical across a64linux and qemu-x86_64
+  - Android Sideload Bundle (emit-android-bundle): emits AndroidManifest.xml (VpnService) + libhalo_core_abi.tsv (arm64-v8a, OML301), signing_fee_usd=0
+  - Aienux Bare-Metal SPARK.EFI / Pi 5 Zero-Copy NIC Manifest (emit-aienux-efi): carrier_id=6, strictly read-only file output, nvram_writes=0, signing_fee_usd=0
+  - iOS / iPadOS Zero-Fee LAN/Pi 5 Gateway (omega-halo-ctl ios-gateway-info): documents $0 Apple Developer fee LAN Wi-Fi proxy setup
+- Honest Hardware Execution Scope (Zero Hype):
+  - Physical Windows x86_64 PC execution: NOT_RUN (physical hardware absent; cross-compiled artifacts + host/QEMU gates verified)
+  - Physical Android phone sideload install & runtime: NOT_RUN (physical hardware absent; cross-compiled artifacts + host/QEMU gates verified)
+  - Bare-metal UEFI SPARK.EFI boot execution: NOT_RUN (physical hardware absent; cross-compiled artifacts + host/QEMU gates verified; zero Spark UEFI NVRAM/SPI writes)
+
+## 6. Dual Formal Proofs (Pure-OM-2 Zero-Axiom OMEV01 No-Lean + Lean 4.36.0) & Mutant Collider
+- Pure-OM-2 omega-evidentia OMEV01 (artifacts/evidentia_m5_receipt.txt, proofs/halo_m5.espec):
+  - Strict No-Lean check (env -i PATH=/usr/bin:/bin, command -v lean ABSENT):
+    - emit_rc=0 defs=4 thms=25 omev_bytes=38648 (omev01_sha256=74378fde64c5aceee796825a7491cdc9f0bb26567718816a99c04ee60ff75f65)
+    - kernel_verify_rc=0 thms=25 inds=2 axioms_mask=0x0000000000000000 used_axioms=NONE
+    - verify_dual_no_lean_rc=0 EVIDENTIA_VERIFIED_ONLY (lean_checked=0)
+    - --neg-flip-ge-gt refused rc=81 (both No-Lean and Dual-Check)
+  - Dual-Check with Lean 4.36.0: verify_dual_with_lean_rc=0 DUAL_VERIFIED (lean_checked=1)
+  - Cumulative M3 + M4 + M5 Pure-OM-2 OMEV01 zero-axiom theorems: 72/72 (24 M3 + 23 M4 + 25 M5)
+- Lean 4.36.0 Formal Suites (151/151 cumulative declarations, sorry_count: 0, native_decide_count: 0, #print axioms: axioms: [propext, Classical.choice, Quot.sound], broken_model_controls: 36/36 refuted):
+  - M1 + M2.5 proofs/HaloPolicyLaw.lean: 29/29 declarations (20 core + 9 negative controls)
+  - M2 + M2.5 proofs/HaloEnrollmentLaw.lean: 43/43 declarations (34 core + 9 negative controls)
+  - M3 proofs/HaloSovereignM3Law.lean: 32/32 declarations (26 core + 6 negative controls)
+  - M4 proofs/HaloCryptoM4Law.lean: 26/26 declarations (20 core + 6 negative controls)
+  - M5 proofs/HaloCarrierM5Law.lean: 21/21 declarations (15 core + 6 broken-model negative controls: neg_ctrl_unverified_ir_exec, neg_ctrl_l3_ssrf_leak, neg_ctrl_l3_smtp_leak, neg_ctrl_p2p_foreign_root, neg_ctrl_p2p_no_fallback, neg_ctrl_paid_signing_fee)
+- Binary OSC1IR Mutant Collider (artifacts/mutants_m5_killed.tsv):
+  - M5 halo_carrier_oracle.oir (fn 0..4): 67/67 killed (100.0%, 0 survivors)
+  - Cumulative M1 + M2 + M3 + M4 + M5: 567/579 killed (97.9%), 567/567 non-equivalent killed (100.0%)
+
+## 7. Clean Isolated-HOME macOS Apple Silicon M5 Bundle Replay & Full Verification Matrix
+- Packaged via ./scripts/package-macos-app.sh with staging repo deleted before verification
+- Executed under clean isolated env -i HOME=/tmp/halo-m5-fakehome PATH=/usr/bin:/bin (zero ~/.local/bin):
+  - BUNDLE_SHA256SUMS.txt: 15/15 OK (13 macOS companion Mach-O binaries + omega-halo-ctl + halo.waist.tsv)
+  - otool -L audit: 14/14 Mach-O binaries link <= 1 dylib (/usr/lib/libSystem.B.dylib, max_dylibs=1)
+  - codesign --verify --deep --strict: PASS ($0 Apple signing fees)
+  - OMEGA_HALO_CHECK=1: CTL_PATH resolved to bundle Contents/Resources/omega-halo-ctl; OMEGA-HALO-MENUBAR-MACOS CHECK PASS (includes 1-click "P2P / L3 Carrier Self-Check")
+  - omega-halo-{ircache,l3,p2p}-macos selftest + omega-halo-ctl carrier-check: PASS
+  - omega-halo-ctl bogus-m5-mac-cmd: refused rc=2
+- Full Spark Verification Matrix (./scripts/verify.sh --strict-all): 50/50 binaries verified (18 a64linux native + 18 x86linux qemu-x86_64 + 14 macos Mach-O + bundle), 52/52 .om files omega-inspector --strict CLEAN, 10/10 ngcheck .oir, 5/5 Lean 4 suites (151/151), 3/3 OMEV01 receipts (72/72), optional_unmet=0
+- All 6 E2E gates PASS: gate_halo_e2e.sh, gate_halo_m2_e2e.sh, gate_halo_mandate_seam.sh, gate_halo_m3_e2e.sh, gate_halo_m4_e2e.sh, gate_halo_m5_e2e.sh
+
+## 8. Honest GPU & Telemetry Scope
+- GPU Execution: verdict: NOT_RUN (pure CPU/network/carrier protocol workload in M5; XID_DELTA=0 verified via read-only sudo -n dmesg with 3,170 lines and 0 NVRM Xids; active GB10 reflex daemon completely untouched).

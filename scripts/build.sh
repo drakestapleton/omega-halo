@@ -14,6 +14,10 @@
 #   - omega-halo-host-{a64linux,x86linux}           (1-Command Sovereign Community Cell Initializer & Status)
 #   - omega-halo-pq-{a64linux,x86linux,macos}       (FIPS 202/203/204 Hybrid ML-KEM-1024+ML-DSA-65 + 192B OMDH01)
 #   - omega-halo-zk-{a64linux,x86linux,macos}       (Decentralized F_p2 Goldilocks ZK-STARK Blind Nullifier OMZK01)
+#   - omega-halo-ircache-{a64linux,x86linux,macos}  (Content-Addressed Portable OSC1IR OMIR01 Capsule & ISA Cache)
+#   - omega-halo-l3-{a64linux,x86linux,macos}       (Zero-Root UDP & Optional TUN Encrypted OML301 Layer-3 Carrier)
+#   - omega-halo-p2p-{a64linux,x86linux,macos}      (Mutual-OMPR01 OMP2P1 Direct P2P + K-of-N Fallback + L2 0x88B5)
+#   - omega-halo-targets-{a64linux,x86linux}        ($0-Signing-Fee Cross-Substrate Win PE32+/Android/Aienux Emitter)
 #   - omega-halo-menubar-macos                      (Native Apple Silicon AppKit Menu Bar App)
 set -euo pipefail
 
@@ -137,6 +141,26 @@ if [ "$TARGET" = "all" ] || [ "$TARGET" = "linux" ] || [ "$TARGET" = "ctl" ]; th
   build_linux_pair omega-halo-zk \
     "$ROOT/src/crypto/sha3.om" "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
     "$ROOT/src/halo_crypto_policy.om" "$ROOT/src/halo_zk_blind.om"
+
+  echo "Building omega-halo-ircache portable OSC1IR OMIR01 tool (a64linux + x86linux)..."
+  build_linux_pair omega-halo-ircache "${ED_CRYPTO[@]}" \
+    "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_carrier_policy.om" "$ROOT/src/halo_ir_cache.om"
+
+  echo "Building omega-halo-l3 OML301 encrypted UDP/TUN carrier (a64linux + x86linux)..."
+  build_linux_pair omega-halo-l3 \
+    "$ROOT/src/crypto/chacha.om" "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_carrier_policy.om" "$ROOT/src/halo_l3_tun.om"
+
+  echo "Building omega-halo-p2p OMP2P1 Direct P2P + L2 0x88B5 carrier (a64linux + x86linux)..."
+  build_linux_pair omega-halo-p2p "${ED_CRYPTO[@]}" \
+    "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_carrier_policy.om" "$ROOT/src/halo_p2p_carrier.om"
+
+  echo "Building omega-halo-targets \$0-fee cross-substrate emitter (a64linux + x86linux)..."
+  build_linux_pair omega-halo-targets \
+    "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_carrier_policy.om" "$ROOT/src/halo_targets_pack.om"
 fi
 
 if [ "$TARGET" = "all" ] || [ "$TARGET" = "linux" ] || [ "$TARGET" = "server" ]; then
@@ -221,6 +245,21 @@ if [ "$TARGET" = "all" ] || [ "$TARGET" = "macos" ]; then
   build_macos_bin omega-halo-zk-macos \
     "$ROOT/src/crypto/sha3.om" "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" \
     "$ROOT/src/plat_macos_cli_ext.om" "$ROOT/src/halo_crypto_policy.om" "$ROOT/src/halo_zk_blind.om"
+
+  echo "Building omega-halo-ircache-macos (a64macos Mach-O)..."
+  build_macos_bin omega-halo-ircache-macos "${ED_CRYPTO[@]}" \
+    "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" "$ROOT/src/plat_macos_cli_ext.om" \
+    "$ROOT/src/halo_carrier_policy.om" "$ROOT/src/halo_ir_cache.om"
+
+  echo "Building omega-halo-l3-macos (a64macos Mach-O)..."
+  build_macos_bin omega-halo-l3-macos \
+    "$ROOT/src/crypto/chacha.om" "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" \
+    "$ROOT/src/plat_macos_cli_ext.om" "$ROOT/src/halo_carrier_policy.om" "$ROOT/src/halo_l3_tun.om"
+
+  echo "Building omega-halo-p2p-macos (a64macos Mach-O)..."
+  build_macos_bin omega-halo-p2p-macos "${ED_CRYPTO[@]}" \
+    "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" "$ROOT/src/plat_macos_cli_ext.om" \
+    "$ROOT/src/halo_carrier_policy.om" "$ROOT/src/halo_p2p_carrier.om"
 
   echo "Building omega-halo-client-macos (a64macos Mach-O)..."
   build_macos_bin omega-halo-client-macos "${CRYPTO[@]}" \
