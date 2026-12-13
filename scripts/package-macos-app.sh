@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Package native Pure-OM-2 Apple Silicon Omega Halo.app bundle (zero signing fees, ad-hoc codesigned).
-# Bundles menu bar binary + controller script + halo.waist.tsv + all 16 macOS companion binaries
+# Bundles menu bar binary + controller script + halo.waist.tsv + all 19 macOS companion binaries
 # inside Contents/Resources/ with verified Resources/BUNDLE_SHA256SUMS.txt.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -25,6 +25,9 @@ COMPANIONS=(
   omega-halo-grid-macos
   omega-halo-infer-macos
   omega-halo-repl-macos
+  omega-halo-upgrade-macos
+  omega-halo-dtn-macos
+  omega-halo-seed-macos
 )
 
 if command -v shasum >/dev/null 2>&1; then
@@ -114,7 +117,10 @@ fi
     bin/omega-halo-p2p-macos \
     bin/omega-halo-grid-macos \
     bin/omega-halo-infer-macos \
-    bin/omega-halo-repl-macos | sort -k2 > BUNDLE_SHA256SUMS.txt
+    bin/omega-halo-repl-macos \
+    bin/omega-halo-upgrade-macos \
+    bin/omega-halo-dtn-macos \
+    bin/omega-halo-seed-macos | sort -k2 > BUNDLE_SHA256SUMS.txt
   "${SHA_CMD[@]}" -c BUNDLE_SHA256SUMS.txt
 )
 
@@ -126,4 +132,4 @@ if [ "$(uname -s)" = "Darwin" ] && command -v codesign >/dev/null 2>&1; then
     "${SHA_CMD[@]}" -c BUNDLE_SHA256SUMS.txt >/dev/null
   )
 fi
-echo "Packaged native Pure-OM-2 bundle (menubar + controller + halo.waist.tsv + 16 macOS binaries + BUNDLE_SHA256SUMS.txt): $APP"
+echo "Packaged native Pure-OM-2 bundle (menubar + controller + halo.waist.tsv + 19 macOS binaries + BUNDLE_SHA256SUMS.txt): $APP"

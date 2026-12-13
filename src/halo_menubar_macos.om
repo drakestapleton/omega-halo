@@ -155,6 +155,7 @@ text cmd_wh_spark " wormhole spark"
 text cmd_pq_chk " pq-check"
 text cmd_carrier_chk " carrier-check"
 text cmd_compute_chk " compute-check"
+text cmd_immortal_chk " immortal-check"
 text cmd_err2out " 2>&1"
 
 note --- UI labels ---
@@ -189,6 +190,7 @@ text u_m_wh "Spark Inference Wormhole"
 text u_m_pq "Verify PQ Hybrid & ZK Suite"
 text u_m_carrier "P2P / L3 Carrier Self-Check"
 text u_m_compute "Compute Grid & Spot-Audit Check"
+text u_m_immortal "Immortal Seed & Upgrade Gate"
 text u_pq_hdr "PQ Crypto & ZK Suite: "
 text u_pq_rdy "READY (ML-KEM-1024 + ML-DSA-65 + F_p2 ZK-STARK)"
 text u_pq_ok "VERIFIED (ML-KEM-1024 + ML-DSA-65 + F_p2 ZK-STARK)"
@@ -222,6 +224,7 @@ text u_al_wh "Omega Halo - Spark Inference Wormhole"
 text u_al_pq "Omega Halo - PQ Hybrid & ZK-STARK Suite"
 text u_al_carrier "Omega Halo - P2P / L3 Carrier Self-Check"
 text u_al_compute "Omega Halo - Compute Grid & Spot-Audit Check"
+text u_al_immortal "Omega Halo - Immortal Seed & Upgrade Gate"
 text u_al_err "Unable to reach endpoint through Halo proxy."
 text u_pna_val "pool:us-c,us-c2,us-s,us-v,us-e,ca"
 text u_pus_val "pool:us-c,us-c2,us-s,us-v,us-e"
@@ -1406,6 +1409,7 @@ add_txt_item mn u_m_wh ulong 16 ulong 0
 add_txt_item mn u_m_pq ulong 17 ulong 0
 add_txt_item mn u_m_carrier ulong 18 ulong 0
 add_txt_item mn u_m_compute ulong 19 ulong 0
+add_txt_item mn u_m_immortal ulong 20 ulong 0
 add_txt_item mn u_m_pna ulong 1 c1
 add_txt_item mn u_m_pus ulong 2 c2
 add_txt_item mn u_m_pall ulong 3 c3
@@ -1531,6 +1535,14 @@ ml = copy_fbuf_to_msg rd
 refresh_full_state
 update_statusbar_title
 show_alert u_al_compute ml
+ret true
+end
+if eq tag ulong 20
+rd = run_simple_action cmd_immortal_chk
+ml = copy_fbuf_to_msg rd
+refresh_full_state
+update_statusbar_title
+show_alert u_al_immortal ml
 ret true
 end
 ret false
@@ -1928,7 +1940,7 @@ mn = umsg1 umsg0 get g_cls 2 usl m_alloc usl m_initt nsstr s_emp
 x = umsg1 mn usl m_autoen ulong 0
 rebuild_menu mn
 nitems = umsg0 mn usl m_numitm
-if lt nitems ulong 22
+if lt nitems ulong 23
 w = write int 2 ck_fail ulong 0 len ck_fail
 ret int 14
 end

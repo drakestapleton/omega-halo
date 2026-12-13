@@ -1,6 +1,6 @@
 # `OM_WAIST_V1.1`: Omega Halo Globally Aligned Immortal Hourglass Waist Specification
 
-**Status:** Normative for Omega Halo Milestone 2 / 2.5 / 3 / 4 / 5 / 6 (pure Seeded Omega `OM-2`, zero C/gcc, zero Python/shell hot-path scaffolding; declarative manifest header remains `# OM_WAIST_V1` for wire/CLI backwards compatibility).  
+**Status:** Normative for Omega Halo Milestones 2 through 7 (Complete Immortal Compute Waist; pure Seeded Omega `OM-2`, zero C/gcc, zero Python/shell hot-path scaffolding; declarative manifest header remains `# OM_WAIST_V1` for wire/CLI backwards compatibility).  
 **License:** Apache-2.0 WITH LLVM-exception (see [LICENSE](../LICENSE) and [NOTICE](../NOTICE)).  
 **Canonical Policy IRs:**
 - [src/halo_enroll_policy.om](../src/halo_enroll_policy.om) -> `artifacts/halo_enroll_policy.oir` (`SHA-256 0c6db1cdbfdcae793e179e3d745f597ebc807447406ce615e15f921f9394ef68`)
@@ -8,6 +8,7 @@
 - [src/halo_crypto_policy.om](../src/halo_crypto_policy.om) -> `artifacts/halo_crypto_policy.oir` (`SHA-256 44e8207b313c20bd92a4e8c53ef0bcc1d826125b7c75e144940cae55bcced627`)
 - [src/halo_carrier_policy.om](../src/halo_carrier_policy.om) -> `artifacts/halo_carrier_policy.oir` (`SHA-256 3812880dcac0d92fff0f73aa6a57ea4da728d0d7bd29e81dccba5017df5266fe`)
 - [src/halo_compute_policy.om](../src/halo_compute_policy.om) -> `artifacts/halo_compute_policy.oir` (`SHA-256 ccadf1cc20008c7cc1d1a7e804e27d4c3dc7d50607ff4be52cc0090a00a5f9a1`)
+- [src/halo_immortal_policy.om](../src/halo_immortal_policy.om) -> `artifacts/halo_immortal_policy.oir` (`SHA-256 73f3f9f31e5afccd7b78e47e6c9e884732d35d33e109400e0c5e789d4417a07b`)
 
 ## What This Unlocks
 
@@ -88,6 +89,8 @@ Every `OM_WAIST_V1.1` directory (`OMSD01`), admission frame (`OMEN01`), striped 
   | `OMP2P1` | `OMP2P1-PUNCH-V1` | `192 B` | `punch[0..128)` + mutual `OMPR01` cert |
   | `OMSW01` | `OMSW01-GRID-V1` | `160 + payload B` | `hdr[0..96)` binding `payload_sha256` |
   | `OMIF01` | `OMIF01-INFER-V1` | `256 B` | `body[0..192)` binding stride-K `logit_merkle_root` |
+  | `OMUP01` | `OMUP01-UPGRADE-V1` | `384 B` | `body[0..320)` (veto cert uses `flags_u16 & 0x8000` + `OMUP01-VETO-V1`; seed seal uses `OMUP01-SEED-V1`) |
+  | `OMDT01` | `OMDT01-DTN-V1` | `92 + pay_len B` | ChaCha20-Poly1305 AEAD encrypted DTN bundle (`0600`, zero plaintext on disk) |
 
   *(External mechanism & proof contracts such as `omega-immortal`'s `OMUM01`/`OMPT01`/`OMIA01`/`OMCR01`+`om-kernel`/`OMGN01` and `omega-evidentia`'s `OMEV01` retain their own canonical binary layouts and domain tags in their owning repositories; see Section 5.)*
 
@@ -544,6 +547,62 @@ To eliminate redundant weight reloads and prevent inflated compute billing acros
   - *Rung 2 (Demonstrated):* CPU shared-foundation trunk layer factoring (`W_shared = F + N * K`) with bit-exact parity.
   - *Rungs 3-5 (Explicitly Open Research):* Dynamic multi-specialist routing, interference-free cross-mechanism composition, and general zero-gradient Intelligence Compiler scaling remain open scientific hypotheses strictly guarded by `OMIA01` (7D interference atlas), `OMLOOM01` certification, and Cortex-disconnected blind evaluation (`hcp6_cortex_isolation_ok`).
 
+### 4.19 `OMUP01`: Proof-Carrying Timelocked Self-Upgrade Capsule & Veto Cert (`384 B`, Active M7)
+
+Used by `omega-halo-upgrade` (`src/halo_upgrade.om`) to govern self-reproducing upgrades with strict-priority safety (`hcp7_upgrade_eval`): unconditional `COLD_GUARDIAN` / counter-proof veto dominance (`rc=63`), unconditional local `OMPR01` pin sovereignty (`rc=65`), dual math+quorum gates (`OMSC01` + `OMEV01` No-Lean + `omega-inspector` + mutant kill floor + `>= 3` distinct witnesses with `>= 15,000,000 ub` stake), and `>= 86400 s` timelock maturity before atomic `0755` `rename` hot-swap:
+
+| Offset | Size | Field | Type / Value |
+|---:|---:|---|---|
+| `0` | `6` | `magic` | ASCII `"OMUP01"` |
+| `6` | `2` | `hash_alg_u16` | `u16 LE` (`1..2`) |
+| `8` | `2` | `crypto_suite_u16` | `u16 LE` (`1..3`) |
+| `10` | `2` | `carrier_id_u16` | `u16 LE` (`1..6`) |
+| `12` | `2` | `wit_cnt_u16` | `u16 LE` (`>= 3` distinct witnesses) |
+| `14` | `2` | `flags_u16` | `u16 LE`: `0` = upgrade capsule; `0x8000` = counter-proof veto cert; `0x8001` = `COLD_GUARDIAN` veto cert |
+| `16` | `8` | `proposed_s_u64` | `u64 LE` proposal timestamp (Unix seconds) |
+| `24` | `8` | `timelock_s_u64` | `u64 LE` timelock duration (`>= 86400 s`) |
+| `32` | `8` | `quorum_stake_ub_u64` | `u64 LE` staked witness Turings (`>= 15,000,000 ub`) |
+| `40` | `32` | `bin_sha256` | 32-byte SHA-256 of candidate binary |
+| `72` | `32` | `omsc_sha256` | 32-byte SHA-256 of `OMSC01` reproducible build capsule |
+| `104` | `32` | `omev_sha256` | 32-byte SHA-256 of No-Lean `OMEV01` proof bundle |
+| `136` | `32` | `ir_sha256` | 32-byte SHA-256 of canonical `OSC1IR` policy artifact |
+| `168` | `32` | `wit1_pub` | 32-byte Ed25519 public key of Witness 1 (quorum signer) |
+| `200` | `32` | `wit2_pub` | 32-byte Ed25519 public key of Witness 2 (distinct) |
+| `232` | `32` | `wit3_pub` | 32-byte Ed25519 public key of Witness 3 (distinct) |
+| `264` | `32` | `cold_pub` | 32-byte offline `COLD_GUARDIAN` Ed25519 public key |
+| `296` | `24` | `rsv` | 24 reserved bytes (MUST be `0`, 8-byte aligns sig at offset `320`) |
+| `320` | `64` | `ed25519_sig` | 64-byte Ed25519 sig over `"OMUP01-UPGRADE-V1" \|\| 0x00 \|\| body[0..320)` (or `"OMUP01-VETO-V1"` when `flags_u16 & 0x8000 != 0`) |
+
+- **Veto Dominance (`flags_u16 = 0x8000 | is_cold`):** Reuses the registered `OMUP01` magic (zero unregistered `OM*` magics) with domain `"OMUP01-VETO-V1"` binding `bin_sha256`; a valid `COLD_GUARDIAN` veto (matching `cold_pub`) OR any validly signed counter-proof veto halts `apply` with `rc=63` leaving `<target_bin>` completely untouched.
+
+### 4.20 `OMDT01`: Encrypted Store-and-Forward DTN Bundle (`92 B` Header + Ciphertext, Active M7)
+
+Used by `omega-halo-dtn` (`src/halo_dtn_sync.om`) for opportunistic air-gapped CRDT/lattice sync with `0600` file permissions and **zero plaintext bytes on disk** (`hcp7_dtn_bundle_admit`):
+
+| Offset | Size | Field | Type / Value |
+|---:|---:|---|---|
+| `0` | `6` | `magic` | ASCII `"OMDT01"` |
+| `6` | `2` | `hash_alg_u16` | `u16 LE` (`1..2`) |
+| `8` | `2` | `crypto_suite_u16` | `u16 LE` (`1..3`) |
+| `10` | `2` | `carrier_id_u16` | `u16 LE` (`5` = DTN/L2 or `1..6`) |
+| `12` | `2` | `hop_u16` | `u16 LE` current hop count (`<= max_hops`) |
+| `14` | `2` | `max_hops_u16` | `u16 LE` maximum hop ceiling (`1..16`) |
+| `16` | `8` | `expires_s_u64` | `u64 LE` bundle expiration timestamp |
+| `24` | `4` | `pay_len_u32` | `u32 LE` ciphertext payload length |
+| `28` | `4` | `rsv` | 4 reserved bytes (MUST be `0`) |
+| `32` | `32` | `bundle_id_sha256` | 32-byte deterministic bundle digest |
+| `64` | `12` | `nonce12` | 12-byte ChaCha20-Poly1305 AEAD nonce |
+| `76` | `16` | `tag16` | 16-byte Poly1305 AEAD authentication tag |
+| `92` | `pay_len` | `ciphertext` | ChaCha20-encrypted lattice/CRDT payload |
+
+- **Fail-Closed Drain Codes:** `0` bit-exact decrypt + admit; `61` AEAD/1-bit tamper failure; `62` expired TTL (`now_s > expires_s`); `64` invalid hop count (`max_hops == 0 || max_hops > 16 || hop > max_hops`).
+
+### 4.21 Air-Gapped Zero-Lean (`LEAN_SEVERANCE`) Immortal Seed Manifest (`hcp7_no_lean_bootstrap_ok`, Active M7)
+
+Used by `omega-halo-seed` (`src/halo_seed_boot.om`) to seal and verify a complete self-reproducing seed directory (`immortal_seed.tsv` with `<role>\t<sha256_hex>\t<rel_path>`, roles `omc`, `omev_kernel`, `ompt01`, `source`, `espec`, Ed25519-signed over `"OMUP01-SEED-V1"`):
+
+- **Zero External Dependencies (`net_deps == 0`):** Refuses any `http://`, `https://`, `..`, or absolute path with `rc=64`; verifies every declared file SHA-256 (`rc=61` on any 1-bit tamper); proves full fresh compilation from `.om` source via `omc` + `OMEV01` zero-axiom verification via `evidentia_kernel` + `OMPT01` blind verification under strict `env -i PATH=/usr/bin:/bin` (`command -v lean` ABSENT, `0%` dependence on GCP, GitHub, ICANN DNS, or external Lean).
+
 ---
 
 ## 5. Canonical Intelligence, Deductive Proof, Science Council & Cross-Vendor Silicon Bindings
@@ -682,9 +741,28 @@ Implements M6 `OMSW01` job kinds, personal-default privacy routing, ADR 0047 `OM
   - `artifacts/halo_compute_policy.oir`: `SHA-256 ccadf1cc20008c7cc1d1a7e804e27d4c3dc7d50607ff4be52cc0090a00a5f9a1` (`fns=11 blocks=98 ops=304`)
   - `artifacts/halo_compute_oracle.oir`: `SHA-256 0de77d01d1f2241f5d26a04e6d63897537616e24c15510ba1d8547628844409a` (`fns=16 blocks=370 ops=1291`, `171/171` = `100.0%` binary IR mutants killed, `0` survivors).
 
-### 7.6 Mandatory Formal Proof, ZK-STARK & Hardware Audit Floor
+### 7.6 M7 Self-Reproducing Zero-Lean Immortality Policy Core (`src/halo_immortal_policy.om`)
 
-- **Lean 4.36.0 + `OMEV01` Dual-Verification (`HaloPolicyLaw.lean`, `HaloEnrollmentLaw.lean`, `HaloSovereignM3Law.lean`, `HaloCryptoM4Law.lean`, `HaloCarrierM5Law.lean`, `HaloComputeM6Law.lean`, `halo_m3..m6.espec`):**
-  - Every `OM_WAIST_V1.1` policy core MUST pass `lean -DwarningAsError=true` with `sorry_count: 0`, `native_decide_count: 0`, `#print axioms`: `axioms: [propext, Classical.choice, Quot.sound]` (or `[]`), and explicit `broken_model_controls` refuted (including M1-M5 controls plus M6 zero-Turing compute, unconsented public prompt, Turing inflation, cheating worker keeping stake, cheating worker draining requester, and Cortex raw-weight leak controls), plus zero-Lean `OMEV01` verification under `env -i PATH=/usr/bin:/bin`.
+Implements M7 proof-carrying upgrade dual-gates (`OMUP01`), unconditional `COLD_GUARDIAN`/counter-proof veto dominance, unconditional local `OMPR01` pin sovereignty, encrypted `OMDT01` DTN hop/TTL bounds, and air-gapped zero-Lean zero-cloud seed bootstrap (`<= 6` params/fn, `0` `omega-inspector --strict` hazards, `max_regs = 6`, `reg_warn = 0`):
+
+- **Globals:** `global hcp7_up ulong 6` (`[0]=omsc_ok, [1]=omev_nolean_ok, [2]=insp_ok, [3]=mutant_ok, [4]=wit_cnt, [5]=wit_stake_ub`); `global hcp7_veto ulong 5` (`[0]=now_s, [1]=prop_s, [2]=tlock_s, [3]=cold_veto, [4]=cproof_veto`).
+- **Constants:** `HCP7_MIN_WIT=3`, `HCP7_MIN_STAKE_UB=15000000`, `HCP7_MIN_TLOCK_S=86400`, `HCP7_DTN_MAX_HOPS=16`, `HCP7_RC_ADMIT=0`, `HCP7_RC_REFUSE_MATH=1`, `HCP7_RC_REFUSE_QUORUM=2`, `HCP7_RC_REFUSE_TLOCK=3`, `HCP7_RC_VETOED=4`, `HCP7_RC_PINNED=5`.
+- **Functions (`fn 0..7`):**
+  - `fn 0`: `hcp7_set_gates(omsc_ok: ulong, omev_nolean_ok: ulong, insp_ok: ulong, mutant_ok: ulong, wit_cnt: ulong, wit_stake_ub: ulong) -> void`
+  - `fn 1`: `hcp7_set_veto(now_s: ulong, prop_s: ulong, tlock_s: ulong, cold_veto: ulong, cproof_veto: ulong) -> void`
+  - `fn 2`: `hcp7_math_floor_ok(omsc_ok: ulong, omev_nolean_ok: ulong, insp_ok: ulong, mutant_ok: ulong) -> ulong`
+  - `fn 3`: `hcp7_quorum_ok(wit_cnt: ulong, wit_stake_ub: ulong) -> ulong`
+  - `fn 4`: `hcp7_timelock_mature(now_s: ulong, prop_s: ulong, tlock_s: ulong) -> ulong`
+  - `fn 5`: `hcp7_upgrade_eval(local_pin: ulong, local_owner_ok: ulong) -> ulong`
+  - `fn 6`: `hcp7_dtn_bundle_admit(aead_ok: ulong, hop_cnt: ulong, max_hops: ulong, now_s: ulong, expires_s: ulong) -> ulong`
+  - `fn 7`: `hcp7_no_lean_bootstrap_ok(omc_hash_ok: ulong, omev_ok: ulong, ompt_ok: ulong, net_deps: ulong) -> ulong`
+- **Canonical `OSC1IR` (`ngcheck ACCEPT`):**
+  - `artifacts/halo_immortal_policy.oir`: `SHA-256 73f3f9f31e5afccd7b78e47e6c9e884732d35d33e109400e0c5e789d4417a07b` (`fns=9 blocks=81 ops=271`)
+  - `artifacts/halo_immortal_oracle.oir`: `SHA-256 2b91e179bb1edca9aca1e6b9ebcb8bf3d0c5acf7f5e2b2f49da21b6bb1fdab82` (`fns=12 blocks=243 ops=928`, `119/120` killed = `100.0%` non-equivalent killed; sole survivor `fn 4 m_5_c0.oir` is mathematically equivalent `lt`/`le` unsigned-underflow guard).
+
+### 7.7 Mandatory Formal Proof, ZK-STARK & Hardware Audit Floor
+
+- **Lean 4.36.0 + `OMEV01` Dual-Verification (`HaloPolicyLaw.lean`, `HaloEnrollmentLaw.lean`, `HaloSovereignM3Law.lean`, `HaloCryptoM4Law.lean`, `HaloCarrierM5Law.lean`, `HaloComputeM6Law.lean`, `HaloImmortalM7Law.lean`, `halo_m3..m7.espec`):**
+  - Every `OM_WAIST_V1.1` policy core MUST pass `lean -DwarningAsError=true` with `sorry_count: 0`, `native_decide_count: 0`, `#print axioms`: `axioms: [propext, Classical.choice, Quot.sound]` (or `[]`), and explicit `broken_model_controls` refuted across all 7 milestones (including M7 veto override, pin override, immature timelock, skipped `OMEV01` proof, plaintext/expired DTN, and cloud-dependent bootstrap controls), plus strict zero-Lean `OMEV01` verification under `env -i PATH=/usr/bin:/bin`.
 - **`OMZK01` `F_{p^2}` ZK-STARK Audit Floor:** `conjectured_soundness_bits: 128` (`>= 100`, capped at 128-bit `F_{p^2}` challenge field), `proven_johnson_bits: 102` (`>= 100`), Goldilocks `F_{p^2}` (`ext_deg=2`, `blowup=8`, `queries=68`, zero grinding); static constant-time branchless secret arithmetic audited via `omega-inspector --strict` (physical EM/power side-channel lab remains `NOT_RUN`).
-- **GPU Execution Scope:** Direct GPU kernel execution inside `omega-halo` is `verdict: NOT_RUN`, `XID_DELTA=0` (M6 live spot-audit runs deterministically on Spark loopback `omega-router` CPU `omega-llm-15.8m-om2` without disturbing active GPU daemons; remote cross-vendor H100/MI300X/GB10-35B GPU slots are `NOT_RUN` inside Halo M6).
+- **GPU Execution Scope:** Direct GPU kernel execution inside `omega-halo` is `verdict: NOT_RUN`, `XID_DELTA=0` (M6 live spot-audit runs deterministically on Spark loopback `omega-router` CPU `omega-llm-15.8m-om2` without disturbing active GPU daemons; remote cross-vendor H100/MI300X/GB10-35B GPU slots are `NOT_RUN` inside Halo).

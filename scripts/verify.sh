@@ -110,6 +110,7 @@ STRICT_FILES=(
   src/halo_crypto_policy.om
   src/halo_carrier_policy.om
   src/halo_compute_policy.om
+  src/halo_immortal_policy.om
   src/halo_science_shard.om
   src/halo_omsd.om
   src/halo_enroll_server.om
@@ -133,6 +134,9 @@ STRICT_FILES=(
   src/halo_compute_grid.om
   src/halo_infer_audit.om
   src/halo_cortex_repl.om
+  src/halo_upgrade.om
+  src/halo_dtn_sync.om
+  src/halo_seed_boot.om
   src/dns_linux.om
   src/exit_pool_core.om
   src/exit_pool_linux.om
@@ -154,6 +158,7 @@ STRICT_FILES=(
   tests/halo_crypto_oracle.om
   tests/halo_carrier_oracle.om
   tests/halo_compute_oracle.om
+  tests/halo_immortal_oracle.om
 )
 # Legacy transport/crypto modules validated with standard CLEAN gate (0 hard errors)
 LEGACY_FILES=(
@@ -192,7 +197,7 @@ add_matrix_row "inspector:all_om(${OM_COUNT})" "REQUIRED" "src/+tests/" "-" "PAS
 echo "INSPECTOR PASS (100% of ${OM_COUNT} src/ and tests/ .om files verified)"
 
 echo "=== 4. Lean 4.36.0 Formal Proof Gate, OMEV01 Dual Receipt & OSC1IR Check (fail-closed) ==="
-for lf in proofs/HaloPolicyLaw.lean proofs/HaloEnrollmentLaw.lean proofs/HaloSovereignM3Law.lean proofs/HaloCryptoM4Law.lean proofs/HaloCarrierM5Law.lean proofs/HaloComputeM6Law.lean; do
+for lf in proofs/HaloPolicyLaw.lean proofs/HaloEnrollmentLaw.lean proofs/HaloSovereignM3Law.lean proofs/HaloCryptoM4Law.lean proofs/HaloCarrierM5Law.lean proofs/HaloComputeM6Law.lean proofs/HaloImmortalM7Law.lean; do
   [ -f "$lf" ] || { echo "FAIL: missing Lean proof file $lf" >&2; exit 1; }
   AX_OUT="$(timeout --kill-after=10s 120s "$LEAN_EXEC" -DwarningAsError=true "$lf" 2>&1)"
   printf '%s\n' "$AX_OUT" | grep -Eq 'sorryAx|ofReduceBool|trustCompiler|native_decide' && { echo "FAIL: forbidden axiom in Lean output ($lf)" >&2; exit 1; }
@@ -204,7 +209,8 @@ for omev_pair in \
   "proofs/halo_m3.espec:artifacts/evidentia_m3_receipt.txt" \
   "proofs/halo_m4.espec:artifacts/evidentia_m4_receipt.txt" \
   "proofs/halo_m5.espec:artifacts/evidentia_m5_receipt.txt" \
-  "proofs/halo_m6.espec:artifacts/evidentia_m6_receipt.txt"; do
+  "proofs/halo_m6.espec:artifacts/evidentia_m6_receipt.txt" \
+  "proofs/halo_m7.espec:artifacts/evidentia_m7_receipt.txt"; do
   espec="${omev_pair%%:*}"
   rcpt="${omev_pair#*:}"
   [ -f "$espec" ] || { echo "FAIL: missing OMEV01 spec $espec" >&2; exit 1; }
@@ -225,12 +231,14 @@ for oir in \
   artifacts/halo_crypto_policy.oir \
   artifacts/halo_carrier_policy.oir \
   artifacts/halo_compute_policy.oir \
+  artifacts/halo_immortal_policy.oir \
   artifacts/halo_policy_oracle.oir \
   artifacts/halo_enroll_oracle.oir \
   artifacts/halo_crdt_oracle.oir \
   artifacts/halo_crypto_oracle.oir \
   artifacts/halo_carrier_oracle.oir \
-  artifacts/halo_compute_oracle.oir; do
+  artifacts/halo_compute_oracle.oir \
+  artifacts/halo_immortal_oracle.oir; do
   [ -f "$oir" ] || { echo "FAIL: missing OSC1IR artifact $oir" >&2; exit 1; }
   timeout --kill-after=10s 60s "$NGCHECK_BIN" < "$oir"
   add_matrix_row "ngcheck:$(basename "$oir")" "REQUIRED" "$oir" "$(sha256_of "$oir")" "PASS"
@@ -298,6 +306,15 @@ EXPECTED_BINS=(
   "omega-halo-repl-a64linux:src/halo_cortex_repl.om"
   "omega-halo-repl-x86linux:src/halo_cortex_repl.om"
   "omega-halo-repl-macos:src/halo_cortex_repl.om"
+  "omega-halo-upgrade-a64linux:src/halo_upgrade.om"
+  "omega-halo-upgrade-x86linux:src/halo_upgrade.om"
+  "omega-halo-upgrade-macos:src/halo_upgrade.om"
+  "omega-halo-dtn-a64linux:src/halo_dtn_sync.om"
+  "omega-halo-dtn-x86linux:src/halo_dtn_sync.om"
+  "omega-halo-dtn-macos:src/halo_dtn_sync.om"
+  "omega-halo-seed-a64linux:src/halo_seed_boot.om"
+  "omega-halo-seed-x86linux:src/halo_seed_boot.om"
+  "omega-halo-seed-macos:src/halo_seed_boot.om"
   "omega-halo-menubar-macos:src/halo_menubar_macos.om"
 )
 
@@ -399,6 +416,15 @@ run_linux_bin_suite() {
 
   timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-repl-${arch_tag}" selftest
   add_matrix_row "bin/omega-halo-repl-${arch_tag}" "$class_lbl" "src/halo_cortex_repl.om" "$(sha256_of "bin/omega-halo-repl-${arch_tag}")" "PASS${note_sfx}"
+
+  timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-upgrade-${arch_tag}" selftest
+  add_matrix_row "bin/omega-halo-upgrade-${arch_tag}" "$class_lbl" "src/halo_upgrade.om" "$(sha256_of "bin/omega-halo-upgrade-${arch_tag}")" "PASS${note_sfx}"
+
+  timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-dtn-${arch_tag}" selftest
+  add_matrix_row "bin/omega-halo-dtn-${arch_tag}" "$class_lbl" "src/halo_dtn_sync.om" "$(sha256_of "bin/omega-halo-dtn-${arch_tag}")" "PASS${note_sfx}"
+
+  timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-seed-${arch_tag}" selftest
+  add_matrix_row "bin/omega-halo-seed-${arch_tag}" "$class_lbl" "src/halo_seed_boot.om" "$(sha256_of "bin/omega-halo-seed-${arch_tag}")" "PASS${note_sfx}"
 }
 
 TMP_APP_DIR="$(mktemp -d /tmp/omega-halo-app-verify.XXXXXX)"
@@ -530,6 +556,15 @@ elif [ "$OS" = "Darwin" ] && [ "$ARCH" = "arm64" ]; then
 
   ./bin/omega-halo-repl-macos selftest
   add_matrix_row "bin/omega-halo-repl-macos" "REQUIRED" "src/halo_cortex_repl.om" "$(sha256_of bin/omega-halo-repl-macos)" "PASS(native)"
+
+  ./bin/omega-halo-upgrade-macos selftest
+  add_matrix_row "bin/omega-halo-upgrade-macos" "REQUIRED" "src/halo_upgrade.om" "$(sha256_of bin/omega-halo-upgrade-macos)" "PASS(native)"
+
+  ./bin/omega-halo-dtn-macos selftest
+  add_matrix_row "bin/omega-halo-dtn-macos" "REQUIRED" "src/halo_dtn_sync.om" "$(sha256_of bin/omega-halo-dtn-macos)" "PASS(native)"
+
+  ./bin/omega-halo-seed-macos selftest
+  add_matrix_row "bin/omega-halo-seed-macos" "REQUIRED" "src/halo_seed_boot.om" "$(sha256_of bin/omega-halo-seed-macos)" "PASS(native)"
 
   OMEGA_HALO_CHECK=1 ./bin/omega-halo-menubar-macos
   add_matrix_row "bin/omega-halo-menubar-macos" "REQUIRED" "src/halo_menubar_macos.om" "$(sha256_of bin/omega-halo-menubar-macos)" "PASS(native)"

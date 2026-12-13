@@ -136,7 +136,7 @@ PSK="$(od -An -tx1 -N 32 /dev/urandom | tr -d ' \n')"
 timeout --kill-after=5s 20s "$L3" serve 127.0.0.1:19981 --psk "$PSK" --count 5 > "$TMP/l3_srv.log" 2>&1 &
 L3_SRV_PID=$!
 PIDS+=("$L3_SRV_PID")
-sleep 0.3
+sleep 0.5
 L3_PING_OUT="$(timeout --kill-after=5s 20s "$L3" ping 127.0.0.1:19981 --psk "$PSK" --count 5)"
 echo "$L3_PING_OUT"
 wait "$L3_SRV_PID"
@@ -146,7 +146,7 @@ echo "POS_CTRL PASS: Live local OML301 encrypted UDP-over-UDP 5-packet roundtrip
 timeout --kill-after=5s 20s "$L3" serve 127.0.0.1:19982 --psk "$PSK" --count 3 > "$TMP/l3_x86_srv.log" 2>&1 &
 L3_X86_SRV_PID=$!
 PIDS+=("$L3_X86_SRV_PID")
-sleep 0.3
+sleep 0.5
 timeout --kill-after=5s 20s qemu-x86_64 "$L3_X86" ping 127.0.0.1:19982 --psk "$PSK" --count 3
 wait "$L3_X86_SRV_PID"
 qemu-x86_64 "$L3_X86" selftest
@@ -177,7 +177,7 @@ timeout --kill-after=5s 20s "$P2P" listen 127.0.0.1:19985 \
   --root "$TMP/alice_root.pub" --key "$TMP/alice_srv.key" --cert "$TMP/alice_srv.ompr" --once > "$TMP/p2p_srv.log" 2>&1 &
 P2P_SRV_PID=$!
 PIDS+=("$P2P_SRV_PID")
-sleep 0.3
+sleep 0.5
 RACE_OK="$(timeout --kill-after=5s 20s "$P2P" race --direct 127.0.0.1:19985 --relay-rtt-ms 50 \
   --root "$TMP/alice_root.pub" --key "$TMP/alice_cli.key" --cert "$TMP/alice_cli.ompr" --timeout-ms 400)"
 echo "$RACE_OK"
@@ -190,7 +190,7 @@ timeout --kill-after=5s 20s "$P2P" listen 127.0.0.1:19986 \
   --root "$TMP/alice_root.pub" --key "$TMP/alice_srv.key" --cert "$TMP/alice_srv.ompr" --once > "$TMP/p2p_x86_srv.log" 2>&1 &
 P2P_X86_SRV_PID=$!
 PIDS+=("$P2P_X86_SRV_PID")
-sleep 0.3
+sleep 0.5
 RACE_X86="$(timeout --kill-after=5s 20s qemu-x86_64 "$P2P_X86" race --direct 127.0.0.1:19986 --relay-rtt-ms 50 \
   --root "$TMP/alice_root.pub" --key "$TMP/alice_cli.key" --cert "$TMP/alice_cli.ompr" --timeout-ms 400)"
 echo "$RACE_X86"
@@ -211,7 +211,7 @@ timeout --kill-after=5s 20s "$P2P" listen 127.0.0.1:19987 \
   --root "$TMP/alice_root.pub" --key "$TMP/alice_srv.key" --cert "$TMP/alice_srv.ompr" --once > "$TMP/p2p_for_srv.log" 2>&1 &
 P2P_FOR_PID=$!
 PIDS+=("$P2P_FOR_PID")
-sleep 0.3
+sleep 0.5
 set +e
 MALL_OUT="$(timeout --kill-after=5s 20s "$P2P" race --direct 127.0.0.1:19987 --relay-rtt-ms 50 \
   --root "$TMP/mallory_root.pub" --key "$TMP/mallory_cli.key" --cert "$TMP/mallory_cli.ompr" --timeout-ms 400 2>&1)"

@@ -20,6 +20,10 @@ halo.compute_policy	COMPUTE_IR	compute_grid_policy	1	1	1	src/halo_compute_policy
 halo.compute_grid	CELL_WALL	verifiable_compute_omsw01	1	1	1	src/halo_compute_grid.om	bin/omega-halo-grid-a64linux	ACTIVE
 halo.infer_audit	COMPUTE_IR	infer_spotaudit_omif01	1	1	1	src/halo_infer_audit.om	bin/omega-halo-infer-a64linux	ACTIVE
 halo.cortex_repl	COMPUTE_IR	cortex_blind_repl_ompt01	1	1	1	src/halo_cortex_repl.om	bin/omega-halo-repl-a64linux	ACTIVE
+halo.immortal_policy	COMPUTE_IR	immortal_upgrade_dtn_policy	1	1	1	src/halo_immortal_policy.om	artifacts/halo_immortal_policy.oir	ACTIVE
+halo.upgrade	CELL_WALL	proof_upgrade_veto_omup01	1	1	1	src/halo_upgrade.om	bin/omega-halo-upgrade-a64linux	ACTIVE
+halo.dtn_sync	CONFLUENT_MEM	encrypted_dtn_sync_omdt01	1	1	1	src/halo_dtn_sync.om	bin/omega-halo-dtn-a64linux	ACTIVE
+halo.seed_boot	COMPUTE_IR	nolean_seed_bootstrap	1	1	1	src/halo_seed_boot.om	bin/omega-halo-seed-a64linux	ACTIVE
 halo.science_shard	COMPUTE_IR	science_verifier	1	1	1	src/halo_science_shard.om	bin/omega-halo-a64linux	ACTIVE
 halo.omsd	AGILE_ENVELOPE	seed_directory	1	1	1	src/halo_omsd.om	bin/omega-halo-omsd-a64linux	ACTIVE
 halo.enroll_server	CELL_WALL	admission_droid	1	1	1	src/halo_enroll_server.om	bin/omega-halo-enroll-a64linux	ACTIVE

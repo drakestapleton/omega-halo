@@ -572,3 +572,31 @@ ret -77
 end
 ret 0
 end
+
+note Atomic POSIX rename(src, dst) via omc Linux renames syscall; returns 0 on success
+fn pl_rename src view uchar * dst view uchar * to long
+pkt = new uchar 4096 0
+sl = len src
+dl = len dst
+if or eq sl 0 eq dl 0
+ret -22
+end
+tot = add 6 add sl dl
+if gt tot 4090
+ret -36
+end
+put pkt 0 2
+put pkt 1 0
+put pkt 2 uchar and sl 255
+put pkt 3 uchar and shr sl 8 255
+for i ulong sl bound 2048
+put pkt add 4 i get src i
+end
+o2 = add 4 sl
+put pkt o2 uchar and dl 255
+put pkt add o2 1 uchar and shr dl 8 255
+for i ulong dl bound 2048
+put pkt add add o2 2 i get dst i
+end
+ret renames pkt 0 tot 0
+end

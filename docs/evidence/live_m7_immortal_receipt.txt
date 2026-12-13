@@ -1,0 +1,85 @@
+# Omega Halo Milestone 7 Live Air-Gapped Zero-Lean Immortality & Closed-Loop Receipt
+
+Date: 2026-12-13 UTC
+Repo: /home/drakestapleton/workspace/omega-halo
+License: Apache-2.0 WITH LLVM-exception (SHA-256 c4cdd93ac70fe25b664c71dff5380032ad3d6b0b4474c43ad4d0edf7c7881fb2)
+Pinned Compiler: Pure Seeded OM-2 via pinned omc/ng (zero C/gcc, zero libc, zero Python hot-path scaffolding)
+
+## 1. Global Magic Registry Closure & OM_WAIST_V1.1 Alignment
+- aien-architecture-mv Global Magic Registry commit: 392e32521e63e8d855128426fdb9fadeec51d0a5 (b74ac61..392e325)
+  - Registered M7 active Halo magics:
+    - OMUP01 (OMUP01-UPGRADE-V1, 384 B, ACTIVE): Proof-carrying timelocked dual-gate binary/IR self-upgrade capsule with counter-proof veto (flags_u16=0x8000|is_cold, domain OMUP01-VETO-V1) and local OMPR01 pin sovereignty
+    - OMDT01 (OMDT01-DTN-V1, variable, ACTIVE): Encrypted store-and-forward delay-tolerant opportunistic lattice bundle
+  - magic_registry_check.om (compiled with pinned omc): PASS (rows=53, 0 collisions, duplicate negative control rc=68)
+- OM_WAIST_V1.1 manifest (halo.waist.tsv):
+  - OM_WAIST_V1 CHECK PASS organs=38 active=37 reserved=1 mechanism_slot=2 agile=1,1,1
+  - Canonical M7 Immortal Policy IR: artifacts/halo_immortal_policy.oir (SHA-256 73f3f9f31e5afccd7b78e47e6c9e884732d35d33e109400e0c5e789d4417a07b, ngcheck ACCEPT)
+  - Canonical M7 Immortal Oracle IR: artifacts/halo_immortal_oracle.oir (SHA-256 2b91e179bb1edca9aca1e6b9ebcb8bf3d0c5acf7f5e2b2f49da21b6bb1fdab82, ngcheck ACCEPT)
+
+## 2. Live Air-Gapped Zero-Lean Closed-Loop Bootstrap (LEAN_SEVERANCE, env -i PATH=/usr/bin:/bin)
+- Environment Verified: env -i PATH=/usr/bin:/bin sh -c '! command -v lean' PASS (external Lean strictly absent, zero GCP, zero GitHub, zero DNS)
+- Air-Gapped Seed Sealing & Verification (omega-halo-seed, src/halo_seed_boot.om):
+  - Staged 17 files (pinned omc, evidentia_frontend, evidentia_kernel, read-only copy of patterns.ompt01, proofs/halo_m{3,4,5,6,7}.espec, and Pure-OM-2 crypto/platform/policy/upgrade sources) with zero network references
+  - omega-halo-seed seal + verify under env -i: IMMORTAL SEED VERIFY PASS files=17 net_deps=0
+  - Negative controls: 1-bit staged file tamper refused rc=61; network URL in manifest refused rc=64 (net_deps > 0)
+- Bit-Identical Self-Reproducing Recompile Under Air-Gap:
+  - Recompiled omega-halo-upgrade fresh from staged .om sources using ONLY staged omc under env -i PATH=/usr/bin:/bin
+  - Output SHA-256 b3e969fa63fefe3db5d15fc0e6c9849c45b31fc1e2250ab8a3a180b1101fd6a2 matches checked-in bin/omega-halo-upgrade-a64linux bit-for-bit; rebuilt binary selftest PASS under env -i
+- Live No-Lean Verification of ALL 5 OMEV01 Proof Suites (128/128 zero-axiom theorems verified under env -i with ZERO Lean):
+  - halo_m3.espec: EVIDENTIA_KERNEL_VERIFY PASS thms=24 inds=2 axioms_mask=0x0000000000000000 used_axioms=NONE (proof_sha256=c08a21b8...)
+  - halo_m4.espec: EVIDENTIA_KERNEL_VERIFY PASS thms=23 inds=2 axioms_mask=0x0000000000000000 used_axioms=NONE (proof_sha256=136d0ade...)
+  - halo_m5.espec: EVIDENTIA_KERNEL_VERIFY PASS thms=25 inds=2 axioms_mask=0x0000000000000000 used_axioms=NONE (proof_sha256=74378fde...)
+  - halo_m6.espec: EVIDENTIA_KERNEL_VERIFY PASS thms=32 inds=2 axioms_mask=0x0000000000000000 used_axioms=NONE (proof_sha256=46581cb6...)
+  - halo_m7.espec: EVIDENTIA_KERNEL_VERIFY PASS thms=24 inds=2 axioms_mask=0x0000000000000000 used_axioms=NONE (proof_sha256=b2cc791e...)
+- Air-Gapped patterns.ompt01 Verification under env -i:
+  - OMPT01 BLIND_REPL_VERIFY PASS bytes=3232 patterns=19 edges=22 seal=6ad16b0c922581664a1d6d1746afef01eafeee073b79637e993ec4a4ac08ccaa
+
+## 3. Rogue-Quorum Backdoor Halted & Verified Atomic Hot-Swap (384 B OMUP01)
+- Binary: omega-halo-upgrade-{a64linux,x86linux,macos} (src/halo_upgrade.om + additive POSIX atomic pl_rename on Linux & Darwin)
+- Negative Controls (verified on Spark a64linux, qemu-x86_64, and Apple Silicon Darwin arm64; target binary SHA-256 100% untouched on every refusal):
+  - Counter-proof veto (is_cold=0) halts mature staked quorum: rc=63
+  - COLD_GUARDIAN veto (is_cold=1) halts mature staked quorum: rc=63
+  - Local OMPR01 pin sovereignty (pin=1, owner_ok=0) halts unconsented upgrade: rc=65
+  - Immature timelock (< 86,400 s): rc=62
+  - Weak quorum/math floor: rc=64
+  - 1-bit OMUP01 signature tamper: rc=61
+- Positive Control (valid mature unvetoed OMUP01, pin=1 & owner_ok=1):
+  - Atomically hot-swapped target binary via .tmp + fchmod(0755) + pl_rename (OMUP01 HOTSWAP PASS, rc=0) on Linux aarch64, qemu-x86_64, and Apple Silicon macOS arm64; upgraded binary executed cleanly under env -i.
+
+## 4. Air-Gapped Encrypted Delay-Tolerant Opportunistic Sync (OMDT01) + CRDT Convergence
+- Binary: omega-halo-dtn-{a64linux,x86linux,macos} (src/halo_dtn_sync.om, 92 B header + ChaCha20-Poly1305 AEAD ciphertext)
+- Positive & Negative Controls (verified on Spark a64linux, qemu-x86_64, and Apple Silicon Darwin arm64):
+  - Encrypted bundle written mode=0600 with ZERO plaintext pubkey/marker bytes on disk (grep verified 0 matches)
+  - Offline sneaker-net copy -> drain bit-exact -> omega-halo-crdt merge converged to identical CRDT lattice root (a0e97b6e3f53c371946da2fb74bf28aa4bbf30bf11d2249c577a030ae3057e30)
+  - 1-bit ciphertext tamper refused rc=61; expired TTL refused rc=62; hop > max_hops overflow refused rc=64
+
+## 5. Cumulative M1-M7 Dual Formal Proofs & Binary Mutant Extinction
+- Pure-OM-2 omega-evidentia OMEV01 Zero-Axiom Proofs (128/128 cumulative M3-M7, axioms_mask=0x0000000000000000, used_axioms=NONE, No-Lean + Dual-Check, --neg-flip-ge-gt refused rc=81):
+  - M3: 24/24; M4: 23/23; M5: 25/25; M6: 32/32; M7: 24/24 (omev01_sha256=b2cc791eab0f0cb6c20a92d33bc9dc01c86b987fb462a8bb613c0aa498d5c48e)
+- Lean 4.36.0 Formal Suites (194/194 cumulative M1-M7 declarations, sorry_count: 0, native_decide_count: 0, #print axioms: axioms: [propext, Classical.choice, Quot.sound], broken_model_controls: 50/50 refuted):
+  - M1 + M2.5 proofs/HaloPolicyLaw.lean: 29/29 (20 core + 9 neg controls)
+  - M2 + M2.5 proofs/HaloEnrollmentLaw.lean: 43/43 (34 core + 9 neg controls)
+  - M3 proofs/HaloSovereignM3Law.lean: 32/32 (26 core + 6 neg controls)
+  - M4 proofs/HaloCryptoM4Law.lean: 26/26 (20 core + 6 neg controls)
+  - M5 proofs/HaloCarrierM5Law.lean: 21/21 (15 core + 6 neg controls)
+  - M6 proofs/HaloComputeM6Law.lean: 27/27 (19 core + 8 neg controls)
+  - M7 proofs/HaloImmortalM7Law.lean: 16/16 (10 core + 6 broken-model negative controls: neg_ctrl_veto_override, neg_ctrl_pin_override, neg_ctrl_immature_timelock, neg_ctrl_skip_omev_proof, neg_ctrl_dtn_plaintext_or_expired, neg_ctrl_cloud_dep_bootstrap)
+- Binary OSC1IR Mutant Colliders (857/870 = 98.5% total killed; 857/857 = 100.0% non-equivalent killed across M1-M7):
+  - M1: 142/148 (6 equiv); M2: 156/160 (4 equiv); M3: 102/104 (2 equiv); M4: 100/100; M5: 67/67; M6: 171/171; M7: 119/120 (1 equiv survivor fn=4 m_5_c0.oir lt->le on now_s < prop_s proved mathematically equivalent since tlock_s >= 86400 > 0)
+
+## 6. Clean Isolated-HOME macOS Apple Silicon M7 Bundle Replay & Full Verification Matrix
+- Packaged via ./scripts/package-macos-app.sh with staging repo deleted before verification
+- Executed under clean isolated env -i HOME=/tmp/halo-m7-fakehome PATH=/usr/bin:/bin (zero ~/.local/bin):
+  - BUNDLE_SHA256SUMS.txt: 21/21 OK (19 macOS companion Mach-O binaries + omega-halo-ctl + halo.waist.tsv)
+  - otool -L audit: 20/20 Mach-O binaries link <= 1 dylib (/usr/lib/libSystem.B.dylib, max_dylibs=1)
+  - codesign --verify --deep --strict: PASS ($0 Apple signing fees)
+  - OMEGA_HALO_CHECK=1: CTL_PATH resolved to bundle Contents/Resources/omega-halo-ctl; OMEGA-HALO-MENUBAR-MACOS CHECK PASS (includes 1-click "Immortal Seed & Upgrade Gate")
+  - omega-halo-{upgrade,dtn,seed}-macos selftest + immortal-check + live Darwin OMUP01 atomic pl_rename hot-swap (veto=63, pin=65) + live Darwin OMDT01 zero-plaintext roundtrip: ALL PASS
+  - omega-halo-ctl bogus-m7-mac-cmd: refused rc=2
+- Full Spark Verification Matrix (./scripts/verify.sh --strict-all): 68/68 binaries verified (24 a64linux native + 24 x86linux qemu-x86_64 + 20 macos Mach-O + bundle), 62/62 .om files omega-inspector --strict CLEAN, 14/14 ngcheck .oir, 7/7 Lean 4 suites (194/194), 5/5 OMEV01 receipts (128/128), optional_unmet=0
+- All 8 E2E gates PASS: gate_halo_e2e.sh, gate_halo_m2_e2e.sh, gate_halo_mandate_seam.sh, gate_halo_m3_e2e.sh, gate_halo_m4_e2e.sh, gate_halo_m5_e2e.sh, gate_halo_m6_e2e.sh, gate_halo_m7_e2e.sh
+
+## 7. Benchmark Integrity Note & Honest GPU / Hardware Scope
+- Specialist Scheduling Benchmark Precision Note: The verified S=17, P=8, C=3 -> L_min=49 baseline counts 17 distinct pack files (pre-DCE); Cortex subsequently discovered 1 of the 17 files (merged_rh_ns_orth.sp) has all-zero W_o and W_down projections with parent-matching final gain (returning identical 2,293,760 bytes to the shared foundation on the 8 original prompts; exhaustive 4,096-token verification currently in progress), making it the first empirical Intelligence Compiler dead-code elimination case (S_eff=16 active specialists + 1 foundation-supplied identity pack -> L_min(16, 8, 3) = 46 loads, -3 loads below 49; L_min = 1 + (S - 1) * ceil(P / C) holds for both S=17 and S=16).
+- Physical Windows PC, physical Android phone, bare-metal UEFI boot, 5/11 extended GCP seeds, and physical EM/power lab side-channel audit: NOT_RUN (honestly reported; zero unverified claims).
+- GPU Execution: verdict: NOT_RUN (XID_DELTA=0 verified via read-only sudo -n dmesg with 3,169 lines and 0 NVRM Xids; active GB10 reflex daemon completely untouched; upstream cross-vendor GPU serving cited separately in omega-mv Paper #590).

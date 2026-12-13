@@ -1,0 +1,16 @@
+'HaloImmortalM7Law.hcp7_omir_identity_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloImmortalM7Law.veto_unconditionally_dominates_upgrade' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloImmortalM7Law.local_ompr01_pin_sovereignty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloImmortalM7Law.math_floor_ok_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloImmortalM7Law.quorum_ok_exact_iff' depends on axioms: [propext]
+'HaloImmortalM7Law.timelock_mature_exact_iff' depends on axioms: [propext]
+'HaloImmortalM7Law.dual_gate_upgrade_admit_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloImmortalM7Law.dtn_bundle_admit_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloImmortalM7Law.no_lean_bootstrap_ok_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloImmortalM7Law.m7_wire_layouts_aligned' does not depend on any axioms
+'HaloImmortalM7Law.neg_ctrl_veto_override' does not depend on any axioms
+'HaloImmortalM7Law.neg_ctrl_pin_override' does not depend on any axioms
+'HaloImmortalM7Law.neg_ctrl_immature_timelock' does not depend on any axioms
+'HaloImmortalM7Law.neg_ctrl_skip_omev_proof' does not depend on any axioms
+'HaloImmortalM7Law.neg_ctrl_dtn_plaintext_or_expired' does not depend on any axioms
+'HaloImmortalM7Law.neg_ctrl_cloud_dep_bootstrap' does not depend on any axioms

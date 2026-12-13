@@ -8,6 +8,9 @@ text plx_s_strlen "strlen"
 text plx_s_fchmod "fchmod"
 text plx_s_clkns "clock_gettime_nsec_np"
 text plx_s_gsn "getsockname"
+text plx_s_rename "rename"
+
+global plx_pbuf2 uchar 4096
 
 fn pl_argc to long
   b = new uchar 4 0
@@ -264,4 +267,28 @@ end
 
 fn pl_tun_check to long
   ret -77
+end
+
+note Atomic POSIX rename(src, dst) via Darwin libSystem dlsym("rename"); returns 0 on success
+fn pl_rename src view uchar * dst view uchar * to long
+  sl = len src
+  dl = len dst
+  if or eq sl 0 or eq dl 0 or gt sl 4090 gt dl 4090
+    ret -22
+  end
+  f = pl_sym plx_s_rename
+  if eq f ulong 0
+    ret -38
+  end
+  for i ulong sl bound 4096
+    put pl_pbuf i get src i
+  end
+  put pl_pbuf sl 0
+  for i ulong dl bound 4096
+    put plx_pbuf2 i get dst i
+  end
+  put plx_pbuf2 dl 0
+  pl_p64 ulong 0 ulong libptr pl_pbuf 0 4096
+  pl_p64 ulong 8 ulong libptr plx_pbuf2 0 4096
+  ret libcall f pl_rg 0 128
 end

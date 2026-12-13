@@ -21,6 +21,9 @@
 #   - omega-halo-grid-{a64linux,x86linux,macos}     (Verifiable Compute OMSW01 Dispatch, Conservation Settle & Scheduler)
 #   - omega-halo-infer-{a64linux,x86linux,macos}    (Deterministic Inference OMIF01 Checkpoint & 1-Strike Spot-Audit)
 #   - omega-halo-repl-{a64linux,x86linux,macos}     (Cortex-Disconnected Blind OMPT01 Mechanism Seal Verifier)
+#   - omega-halo-upgrade-{a64linux,x86linux,macos}  (Timelocked Dual-Gate OMUP01 Upgrade, Veto & Pin Sovereignty)
+#   - omega-halo-dtn-{a64linux,x86linux,macos}      (Encrypted Store-and-Forward 0600 OMDT01 DTN Sync Carrier)
+#   - omega-halo-seed-{a64linux,x86linux,macos}     (Air-Gapped Zero-Lean Immortal Seed Sealer & Verifier)
 #   - omega-halo-menubar-macos                      (Native Apple Silicon AppKit Menu Bar App)
 set -euo pipefail
 
@@ -179,6 +182,21 @@ if [ "$TARGET" = "all" ] || [ "$TARGET" = "linux" ] || [ "$TARGET" = "ctl" ]; th
   build_linux_pair omega-halo-repl \
     "$ROOT/src/crypto/sha256.om" "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
     "$ROOT/src/halo_compute_policy.om" "$ROOT/src/halo_cortex_repl.om"
+
+  echo "Building omega-halo-upgrade OMUP01 timelocked upgrade & veto tool (a64linux + x86linux)..."
+  build_linux_pair omega-halo-upgrade "${ED_CRYPTO[@]}" \
+    "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_immortal_policy.om" "$ROOT/src/halo_upgrade.om"
+
+  echo "Building omega-halo-dtn OMDT01 encrypted DTN sync tool (a64linux + x86linux)..."
+  build_linux_pair omega-halo-dtn \
+    "$ROOT/src/crypto/sha256.om" "$ROOT/src/crypto/chacha.om" "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_immortal_policy.om" "$ROOT/src/halo_dtn_sync.om"
+
+  echo "Building omega-halo-seed zero-Lean immortal seed verifier (a64linux + x86linux)..."
+  build_linux_pair omega-halo-seed "${ED_CRYPTO[@]}" \
+    "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_immortal_policy.om" "$ROOT/src/halo_seed_boot.om"
 fi
 
 if [ "$TARGET" = "all" ] || [ "$TARGET" = "linux" ] || [ "$TARGET" = "server" ]; then
@@ -293,6 +311,21 @@ if [ "$TARGET" = "all" ] || [ "$TARGET" = "macos" ]; then
   build_macos_bin omega-halo-repl-macos \
     "$ROOT/src/crypto/sha256.om" "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" \
     "$ROOT/src/plat_macos_cli_ext.om" "$ROOT/src/halo_compute_policy.om" "$ROOT/src/halo_cortex_repl.om"
+
+  echo "Building omega-halo-upgrade-macos (a64macos Mach-O)..."
+  build_macos_bin omega-halo-upgrade-macos "${ED_CRYPTO[@]}" \
+    "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" "$ROOT/src/plat_macos_cli_ext.om" \
+    "$ROOT/src/halo_immortal_policy.om" "$ROOT/src/halo_upgrade.om"
+
+  echo "Building omega-halo-dtn-macos (a64macos Mach-O)..."
+  build_macos_bin omega-halo-dtn-macos \
+    "$ROOT/src/crypto/sha256.om" "$ROOT/src/crypto/chacha.om" "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" \
+    "$ROOT/src/plat_macos_cli_ext.om" "$ROOT/src/halo_immortal_policy.om" "$ROOT/src/halo_dtn_sync.om"
+
+  echo "Building omega-halo-seed-macos (a64macos Mach-O)..."
+  build_macos_bin omega-halo-seed-macos "${ED_CRYPTO[@]}" \
+    "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" "$ROOT/src/plat_macos_cli_ext.om" \
+    "$ROOT/src/halo_immortal_policy.om" "$ROOT/src/halo_seed_boot.om"
 
   echo "Building omega-halo-client-macos (a64macos Mach-O)..."
   build_macos_bin omega-halo-client-macos "${CRYPTO[@]}" \

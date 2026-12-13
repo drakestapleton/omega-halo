@@ -682,6 +682,105 @@ cmd_compute_check() {
   echo "COMPUTE_CHECK PASS contracts=OMSW01,OMIF01,OMPT01_BLIND_REPL adr47=strict conservation=exact slash=1strike"
 }
 
+cmd_upgrade_selftest() {
+  local UBIN
+  UBIN="$(detect_bin omega-halo-upgrade)"
+  "${UBIN}" selftest "$@"
+}
+
+cmd_upgrade_mint() {
+  local UBIN
+  UBIN="$(detect_bin omega-halo-upgrade)"
+  if [ "$#" -lt 12 ]; then
+    echo "Usage: omega-halo-ctl upgrade-mint <w1.key> <w2_pub_hex> <w3_pub_hex> <cold_pub_hex> <prop_s> <tlock_s> <stake_ub> <cand_bin> <omsc_hex> <omev_hex> <ir_hex> <out.omup>" >&2
+    exit 2
+  fi
+  "${UBIN}" mint "$@"
+}
+
+cmd_upgrade_veto() {
+  local UBIN
+  UBIN="$(detect_bin omega-halo-upgrade)"
+  if [ "$#" -lt 5 ]; then
+    echo "Usage: omega-halo-ctl upgrade-veto <veto.key> <is_cold_0_or_1> <bin_sha256_hex> <reason_u64> <out.veto>" >&2
+    exit 2
+  fi
+  "${UBIN}" veto-mint "$@"
+}
+
+cmd_upgrade_apply() {
+  local UBIN
+  UBIN="$(detect_bin omega-halo-upgrade)"
+  if [ "$#" -lt 7 ]; then
+    echo "Usage: omega-halo-ctl upgrade-apply <in.omup> <cand_bin> <target_bin> <now_s> <pin_0_or_1> <owner_ok_0_or_1> <veto_file_or_none>" >&2
+    exit 2
+  fi
+  "${UBIN}" apply "$@"
+}
+
+cmd_dtn_selftest() {
+  local DBIN
+  DBIN="$(detect_bin omega-halo-dtn)"
+  "${DBIN}" selftest "$@"
+}
+
+cmd_dtn_enqueue() {
+  local DBIN
+  DBIN="$(detect_bin omega-halo-dtn)"
+  if [ "$#" -lt 6 ]; then
+    echo "Usage: omega-halo-ctl dtn-enqueue <bundle_file> <psk_hex64> <hop> <max_hops> <expires_s> <in_payload>" >&2
+    exit 2
+  fi
+  "${DBIN}" enqueue "$@"
+}
+
+cmd_dtn_drain() {
+  local DBIN
+  DBIN="$(detect_bin omega-halo-dtn)"
+  if [ "$#" -lt 4 ]; then
+    echo "Usage: omega-halo-ctl dtn-drain <bundle_file> <psk_hex64> <now_s> <out_payload>" >&2
+    exit 2
+  fi
+  "${DBIN}" drain "$@"
+}
+
+cmd_seed_selftest() {
+  local SBIN
+  SBIN="$(detect_bin omega-halo-seed)"
+  "${SBIN}" selftest "$@"
+}
+
+cmd_seed_seal() {
+  local SBIN
+  SBIN="$(detect_bin omega-halo-seed)"
+  if [ "$#" -lt 4 ]; then
+    echo "Usage: omega-halo-ctl seed-seal <owner.key> <root_dir> <manifest.tsv> <out.sig>" >&2
+    exit 2
+  fi
+  "${SBIN}" seal "$@"
+}
+
+cmd_seed_verify() {
+  local SBIN
+  SBIN="$(detect_bin omega-halo-seed)"
+  if [ "$#" -lt 4 ]; then
+    echo "Usage: omega-halo-ctl seed-verify <owner.pub> <root_dir> <manifest.tsv> <in.sig>" >&2
+    exit 2
+  fi
+  "${SBIN}" verify "$@"
+}
+
+cmd_immortal_check() {
+  local UBIN DBIN SBIN
+  UBIN="$(detect_bin omega-halo-upgrade)"
+  DBIN="$(detect_bin omega-halo-dtn)"
+  SBIN="$(detect_bin omega-halo-seed)"
+  "${UBIN}" selftest
+  "${DBIN}" selftest
+  "${SBIN}" selftest
+  echo "IMMORTAL_CHECK PASS contracts=OMUP01,OMDT01,ZERO_LEAN_SEED veto=dominant pin=sovereign net_deps=0"
+}
+
 cmd_lease_info() {
   ensure_dirs
   local HBIN RP LF HPUB CNT
@@ -1057,6 +1156,17 @@ omega-halo-ctl - Pure Seeded Omega (OM-2) Droid Central VPN & Sovereign Seed CLI
   omega-halo-ctl repl-selftest                       Run Cortex-disconnected blind OMPT01 replication self-test
   omega-halo-ctl repl-verify-ompt01 <file.ompt01>    Read-only blind verification of weight-free OMPT01 capsule seal
   omega-halo-ctl compute-check                       Run full M6 OMSW01 + OMIF01 + OMPT01 Compute Grid & Spot-Audit check
+  omega-halo-ctl upgrade-selftest                    Run Pure-OM-2 OMUP01 timelocked upgrade + veto + pin self-test
+  omega-halo-ctl upgrade-mint <args...>              Mint signed 384B OMUP01 dual-gate proof-carrying upgrade capsule
+  omega-halo-ctl upgrade-veto <args...>              Mint signed 384B OMUP01 counter-proof or COLD_GUARDIAN veto cert
+  omega-halo-ctl upgrade-apply <args...>             Verify & atomically apply OMUP01 upgrade (veto/pin fail-closed)
+  omega-halo-ctl dtn-selftest                        Run Pure-OM-2 OMDT01 encrypted DTN store-and-forward self-test
+  omega-halo-ctl dtn-enqueue <args...>               Encrypt & enqueue 0600 OMDT01 DTN bundle (zero plaintext on disk)
+  omega-halo-ctl dtn-drain <args...>                 Verify AEAD/TTL/hops & decrypt OMDT01 DTN bundle
+  omega-halo-ctl seed-selftest                       Run Pure-OM-2 air-gapped zero-Lean immortal seed self-test
+  omega-halo-ctl seed-seal <args...>                 Hash & Ed25519-sign zero-network immortal seed manifest
+  omega-halo-ctl seed-verify <args...>               Verify air-gapped zero-Lean immortal seed manifest & all file hashes
+  omega-halo-ctl immortal-check                      Run full M7 OMUP01 + OMDT01 + Zero-Lean Seed immortality check
   omega-halo-ctl waist-check [halo.waist.tsv]        Verify declarative OM_WAIST_V1 manifest conformance
   omega-halo-ctl route [rank|select] ...             Race signed OMSD01 seeds by RTT, reputation & stake (zero IP)
   omega-halo-ctl resolve <om://uri> [args...]        Resolve om://<petname>, om://seed/<id>, or om://interplane/<repo>
@@ -1125,8 +1235,19 @@ case "${CMD}" in
   infer-audit)       cmd_infer_audit "$@" ;;
   repl-selftest)     cmd_repl_selftest "$@" ;;
   repl-verify-ompt01) cmd_repl_verify_ompt01 "$@" ;;
-  compute-check)     cmd_compute_check ;;
-  waist-check)       cmd_waist_check "$@" ;;
+  compute-check)      cmd_compute_check ;;
+  upgrade-selftest)   cmd_upgrade_selftest "$@" ;;
+  upgrade-mint)       cmd_upgrade_mint "$@" ;;
+  upgrade-veto)       cmd_upgrade_veto "$@" ;;
+  upgrade-apply)      cmd_upgrade_apply "$@" ;;
+  dtn-selftest)       cmd_dtn_selftest "$@" ;;
+  dtn-enqueue)        cmd_dtn_enqueue "$@" ;;
+  dtn-drain)          cmd_dtn_drain "$@" ;;
+  seed-selftest)      cmd_seed_selftest "$@" ;;
+  seed-seal)          cmd_seed_seal "$@" ;;
+  seed-verify)        cmd_seed_verify "$@" ;;
+  immortal-check)     cmd_immortal_check ;;
+  waist-check)        cmd_waist_check "$@" ;;
   route)          cmd_route "$@" ;;
   resolve)        cmd_resolve "$@" ;;
   petname-set)    cmd_petname_set "$@" ;;
