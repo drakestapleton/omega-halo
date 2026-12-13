@@ -16,6 +16,10 @@ halo.ir_cache	COMPUTE_IR	portable_osc1ir_omir01	1	1	1	src/halo_ir_cache.om	bin/o
 halo.l3_tun	AGILE_ENVELOPE	layer3_udp_tun_oml301	1	1	1	src/halo_l3_tun.om	bin/omega-halo-l3-a64linux	ACTIVE
 halo.p2p_carrier	AGILE_ENVELOPE	p2p_l2raw_omp2p1	1	1	1	src/halo_p2p_carrier.om	bin/omega-halo-p2p-a64linux	ACTIVE
 halo.targets_pack	COMPUTE_IR	zero_fee_target_emitters	1	1	1	src/halo_targets_pack.om	bin/omega-halo-targets-a64linux	ACTIVE
+halo.compute_policy	COMPUTE_IR	compute_grid_policy	1	1	1	src/halo_compute_policy.om	artifacts/halo_compute_policy.oir	ACTIVE
+halo.compute_grid	CELL_WALL	verifiable_compute_omsw01	1	1	1	src/halo_compute_grid.om	bin/omega-halo-grid-a64linux	ACTIVE
+halo.infer_audit	COMPUTE_IR	infer_spotaudit_omif01	1	1	1	src/halo_infer_audit.om	bin/omega-halo-infer-a64linux	ACTIVE
+halo.cortex_repl	COMPUTE_IR	cortex_blind_repl_ompt01	1	1	1	src/halo_cortex_repl.om	bin/omega-halo-repl-a64linux	ACTIVE
 halo.science_shard	COMPUTE_IR	science_verifier	1	1	1	src/halo_science_shard.om	bin/omega-halo-a64linux	ACTIVE
 halo.omsd	AGILE_ENVELOPE	seed_directory	1	1	1	src/halo_omsd.om	bin/omega-halo-omsd-a64linux	ACTIVE
 halo.enroll_server	CELL_WALL	admission_droid	1	1	1	src/halo_enroll_server.om	bin/omega-halo-enroll-a64linux	ACTIVE
@@ -33,4 +37,4 @@ halo.ctl	CELL_WALL	cli_engine	1	1	1	src/halo_ctl.om	bin/omega-halo-a64linux	ACTI
 halo.menubar_macos	AGILE_ENVELOPE	macos_hud	1	1	1	src/halo_menubar_macos.om	bin/omega-halo-menubar-macos	ACTIVE
 halo.proof_evidentia	COMPUTE_IR	omev01_dual_proof	1	1	1	docs/WAIST_V1.md	omega-evidentia:OMEV01	ACTIVE
 halo.mechanism_omum01	MECHANISM_SLOT	omum01_cxneur01_ref	1	1	1	docs/WAIST_V1.md	omega-immortal:OMUM01	RESERVED
-halo.mechanism_ompt01	MECHANISM_SLOT	ompt01_periodic_ref	1	1	1	docs/WAIST_V1.md	omega-immortal:OMPT01	RESERVED
+halo.mechanism_ompt01	MECHANISM_SLOT	ompt01_periodic_ref	1	1	1	docs/WAIST_V1.md	omega-immortal:OMPT01	ACTIVE

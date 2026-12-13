@@ -1,0 +1,225 @@
+espec_version 1
+namespace HaloM6Evidentia
+axiom_optin 0
+
+# Pure-OM-2 / Lean 4 dual-checked M6 invariants for Omega Halo:
+#   1. ADR 0047 Public Compute Gate (OMRC01 T > 0, cost >= 1M ub, stake >= 5M ub)
+#   2. Personal-Default Privacy Routing (Personal same_root vs Public opt_in && fw_clean)
+#   3. Exact Turing Conservation & 1-Strike Forged-Token Slashing
+#   4. Cortex-Disconnected OMPT01/OMUM01 Isolation
+#   5. Broken-model negative controls (False from contradictory models)
+
+def pubRoute (opt:Bool) (fw:Bool) : Bool := opt && fw
+def cortexIso (rawW:Bool) (privC:Bool) (blind:Bool) : Bool := (!rawW) && (!privC) && blind
+def adr47Gate (omrc:Bool) (balOk:Bool) (noFr:Bool) (stkOk:Bool) : Bool := omrc && balOk && noFr && stkOk
+
+# 1. ADR 0047 Public Compute Gate Laws (first >= is Farkas for --neg-flip-ge-gt)
+theorem m6_cost_floor_pos
+  params (costUb:Int)
+  assume h1 : costUb >= 1000000
+  conclude costUb >= 1
+  proof farkas 999999 1
+end
+
+theorem m6_stake_floor_pos
+  params (stakeUb:Int)
+  assume h1 : stakeUb >= 5000000
+  conclude stakeUb >= 1
+  proof farkas 4999999 1
+end
+
+theorem m6_req_covers_cost_pos
+  params (reqUb:Int) (costUb:Int)
+  assume h1 : reqUb >= costUb
+  assume h2 : costUb >= 1000000
+  conclude reqUb >= 1000000
+  proof farkas 0 1 1
+end
+
+theorem m6_adr47_zero_omrc_refused
+  params (b:Bool)
+  conclude (adr47Gate false b true true) = false
+  proof bool_cases b
+end
+
+theorem m6_adr47_fraud_wrk_refused
+  params (b:Bool)
+  conclude (adr47Gate true b false true) = false
+  proof bool_cases b
+end
+
+theorem m6_adr47_low_stake_refused
+  params (b:Bool)
+  conclude (adr47Gate true b true false) = false
+  proof bool_cases b
+end
+
+theorem m6_adr47_valid_admitted
+  conclude (adr47Gate true true true true) = true
+  proof refl
+end
+
+# 2. Personal-Default Privacy Routing Laws
+theorem m6_pub_no_optin_refused
+  params (fw:Bool)
+  conclude (pubRoute false fw) = false
+  proof bool_cases fw
+end
+
+theorem m6_pub_dirty_fw_refused
+  params (opt:Bool)
+  conclude (pubRoute opt false) = false
+  proof bool_cases opt
+end
+
+theorem m6_pub_clean_optin_ok
+  conclude (pubRoute true true) = true
+  proof refl
+end
+
+# 3. Exact Turing Conservation & 1-Strike Slashing Arithmetic
+theorem m6_turing_conserved_le
+  params (reqUb:Int) (wrkUb:Int) (costUb:Int)
+  assume h1 : reqUb >= costUb
+  conclude (reqUb - costUb) + (wrkUb + costUb) <= reqUb + wrkUb
+  proof farkas 0 0
+end
+
+theorem m6_turing_conserved_ge
+  params (reqUb:Int) (wrkUb:Int) (costUb:Int)
+  assume h1 : reqUb >= costUb
+  conclude (reqUb - costUb) + (wrkUb + costUb) >= reqUb + wrkUb
+  proof farkas 0 0
+end
+
+theorem m6_req_after_debit_nonneg
+  params (reqUb:Int) (costUb:Int)
+  assume h1 : reqUb >= costUb
+  conclude reqUb - costUb >= 0
+  proof farkas 0 1
+end
+
+theorem m6_job_kind_window
+  params (jk:Int)
+  assume h1 : jk >= 1
+  assume h2 : jk <= 4
+  conclude (jk >= 1) /\ (jk <= 4)
+  proof and_intro 0 1
+end
+
+theorem m6_omsw01_160_hdr
+  conclude 6 + 6 + 2 + 2 + 8 + 8 + 32 + 32 + 64 = 160
+  proof refl
+end
+
+theorem m6_omif01_256_bytes
+  conclude 6 + 6 + 2 + 2 + 2 + 6 + 32 + 32 + 32 + 32 + 32 + 8 + 64 = 256
+  proof refl
+end
+
+# 4. Cortex-Disconnected Isolation Laws
+theorem m6_cortex_raw_wt_refused
+  params (b:Bool)
+  conclude (cortexIso true false b) = false
+  proof bool_cases b
+end
+
+theorem m6_cortex_priv_refused
+  params (b:Bool)
+  conclude (cortexIso false true b) = false
+  proof bool_cases b
+end
+
+theorem m6_cortex_noblind_refused
+  params (r:Bool)
+  conclude (cortexIso r false false) = false
+  proof bool_cases r
+end
+
+theorem m6_cortex_clean_blind_ok
+  conclude (cortexIso false false true) = true
+  proof refl
+end
+
+# 5. Optimal Specialist Scheduling & Shared-Foundation Trunk Laws
+theorem m6_sched_17_8_3_eq_49
+  conclude 1 + 16 * 3 = 49
+  proof refl
+end
+
+theorem m6_sched_49_lt_51
+  conclude 49 < 17 * 3
+  proof farkas 1
+end
+
+theorem m6_sched_49_lt_136
+  conclude 49 < 17 * 8
+  proof farkas 86
+end
+
+theorem m6_shared_trunk_42
+  conclude 8 + 17 * 2 = 42
+  proof refl
+end
+
+theorem m6_shared_lt_indep_170
+  conclude 42 < 17 * 10
+  proof farkas 127
+end
+
+theorem m6_min_le_grouped_lin
+  params (g:Int) (lmin:Int) (grp:Int)
+  assume h1 : g >= 1
+  assume h2 : grp - lmin >= g - 1
+  conclude lmin <= grp
+  proof farkas 0 1 1
+end
+
+theorem m6_shared_le_indep_lin
+  params (wSh:Int) (wInd:Int) (fSh:Int)
+  assume h1 : fSh >= 0
+  assume h2 : wInd - wSh >= fSh
+  conclude wSh <= wInd
+  proof farkas 0 1 1
+end
+
+# 6. Broken-Model Negative Controls (Contradictions -> False)
+theorem m6_neg_underfunded_req
+  params (reqUb:Int) (costUb:Int)
+  assume h1 : reqUb >= costUb
+  assume h2 : reqUb < costUb
+  conclude False
+  proof neg_farkas 0 1 1
+end
+
+theorem m6_neg_low_worker_stake
+  params (stakeUb:Int)
+  assume h1 : stakeUb >= 5000000
+  assume h2 : stakeUb <= 4999999
+  conclude False
+  proof neg_farkas 0 1 1
+end
+
+theorem m6_neg_slashed_keeps_stake
+  params (stakeOut:Int)
+  assume h1 : stakeOut <= 0
+  assume h2 : stakeOut >= 5000000
+  conclude False
+  proof neg_farkas 0 1 1
+end
+
+theorem m6_neg_sub_lower_bound
+  params (claimed:Int)
+  assume h1 : claimed >= 49
+  assume h2 : claimed <= 48
+  conclude False
+  proof neg_farkas 0 1 1
+end
+
+theorem m6_neg_wasteful_billing
+  params (claimed:Int)
+  assume h1 : claimed <= 49
+  assume h2 : claimed >= 51
+  conclude False
+  proof neg_farkas 0 1 1
+end

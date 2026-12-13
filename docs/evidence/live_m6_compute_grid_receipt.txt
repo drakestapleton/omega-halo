@@ -1,0 +1,96 @@
+# Omega Halo Milestone 6 Live Verifiable Compute Grid, Inference Spot-Audit & Cortex-Disconnected Replication Receipt
+
+Date: 2026-12-13 UTC
+Repo: /home/drakestapleton/workspace/omega-halo
+License: Apache-2.0 WITH LLVM-exception (SHA-256 c4cdd93ac70fe25b664c71dff5380032ad3d6b0b4474c43ad4d0edf7c7881fb2)
+Pinned Compiler: Pure Seeded OM-2 via pinned omc/ng (zero C/gcc, zero libc, zero Python hot-path scaffolding)
+
+## 1. Global Magic Registry Closure & OM_WAIST_V1.1 Alignment
+- aien-architecture-mv Global Magic Registry commit: b74ac61c3ab1817d0788230971ce3562d41307c9 (3574e07..b74ac61)
+  - Registered M6 active Halo magics:
+    - OMSW01 (OMSW01-GRID-V1, variable, ACTIVE): Verifiable Turing-settled portable IR compute and oh-infer dispatch envelope
+    - OMIF01 (OMIF01-INFER-V1, 256 B, ACTIVE): Deterministic inference logit/token checkpoint receipt for spot-audit slashing
+  - magic_registry_check.om (compiled with pinned omc): PASS (rows=51, 0 collisions, duplicate negative control rc=68)
+- OM_WAIST_V1.1 manifest (halo.waist.tsv):
+  - OM_WAIST_V1 CHECK PASS organs=34 active=33 reserved=1 mechanism_slot=2 agile=1,1,1
+  - Canonical M6 Compute Policy IR: artifacts/halo_compute_policy.oir (SHA-256 ccadf1cc20008c7cc1d1a7e804e27d4c3dc7d50607ff4be52cc0090a00a5f9a1, ngcheck ACCEPT)
+  - Canonical M6 Compute Oracle IR: artifacts/halo_compute_oracle.oir (SHA-256 0de77d01d1f2241f5d26a04e6d63897537616e24c15510ba1d8547628844409a, ngcheck ACCEPT)
+
+## 2. Live Pure-OM-2 Inference Spot-Audit E2E on Spark 127.0.0.1:18090 (Zero GPU Disruption)
+- Endpoint: http://127.0.0.1:18090/v1/chat/completions (engine=omega-router, mode=b8-mux, model=omega-llm-15.8m-om2, owned_by=omega-cpu, temperature=0, max_tokens=32)
+- Independent Deterministic Completions:
+  - Trial 1: 1.306 s (cold Pure-OM-2 CPU worker start), 32 completion tokens, 34 bytes, SHA-256 270f2481d33cd3748241e50afcdbb8b8c39f1d038b17f6c9b5d99d4103e9913a
+  - Trial 2: 0.787 s (warm, 40.7 tok/s), 32 completion tokens, 34 bytes, SHA-256 270f2481d33cd3748241e50afcdbb8b8c39f1d038b17f6c9b5d99d4103e9913a
+  - Bit-exact determinism across independent runs: PASS (cmp -s identical)
+- Positive Control (OMSW01 Dispatch + 256 B OMIF01 Commit + Spot-Audit PASS + Exact Turing Conservation):
+  - omega-halo-grid dispatch (job_kind=4, scope=1, opt_in=1, fw_clean=1, cost_ub=2000000): OMSW01 DISPATCH OK payload_sha256=774c142570b7c3acfaa154a1925427e39219973888e7aae304ee68fc3f83900d
+  - omega-halo-infer commit (backend=1, stride=4, chunks=9): 256 B OMIF01, logit_merkle_root=886c12f182ede45e133d4d758a806a73dfc0a30229847682d3c62add5462055b
+  - omega-halo-infer audit (against independent Trial 2 output): OMIF01 AUDIT PASS (rc=0)
+  - omega-halo-grid settle (spot_match=1, req_in=10000000, wrk_in=3000000, stake=5000000): OMSW01 SETTLED req_out=8000000 wrk_out=5000000 stake_out=5000000 conserved=1 (8M + 5M == 13M, zero inflation)
+- Negative Control (Simulated Cheating Cheap-Model Worker, 1-Byte/Token Flip -> 1-Strike 176 B OMQT01 -> CRDT Lattice Collapse):
+  - omega-halo-infer audit against 1-byte-mutated output: rc=63, OMIF01 AUDIT MISMATCH SLASHED worker=07f0ae26 omqt01=176
+  - omega-halo-grid settle (spot_match=0): rc=63, OMSW01 SLASHED req_refund=10000000 wrk_out=3000000 stake_out=0 omqt01=176
+  - omega-halo-crdt slash + merge (pre-slash peer 07f0ae26... with 8,000,000 ub Turing / 5,000,000 ub stake):
+    - Post-slash & post-merge against pre-slash high-Turing state: turing_ub=0, fraud=1, stake_ub=0 (irreversible 1-strike fraud dominance, CRDT sha256=cb41d2118a2784e9f765b0d14431552a95dca4ee59629dac137a4171916c1b69)
+- Additional Policy Negative Controls (verified on a64linux & qemu-x86_64):
+  - ADR 0047 zero-Turing compute admission (has_omrc_turing=0): refused rc=64
+  - Unconsented public prompt (scope=1, opt_in=0) & dirty Personal Data Firewall (fw_clean=0): refused rc=61
+  - Sub-floor cost (< 1,000,000 ub) & invalid job_kind: refused non-zero
+  - 1-bit OMSW01 payload/signature tamper & 1-bit OMIF01 signature tamper: refused rc=61
+
+## 3. Optimal Alternating Specialist Scheduling & Shared-Foundation Layer Work
+- Formulae implemented in src/halo_compute_policy.om (fn 7..9) & omega-halo-grid plan-schedule:
+  - Optimal alternating lower bound: L_min = 1 + (S - 1) * ceil(P / C) (strictly beats naive grouped S * ceil(P / C) and independent S * P)
+  - Shared-foundation layer work: W_shared = F + N * K (strictly beats independent N * (F + K))
+- Verified Bit-Exact Across All 3 ISAs (DGX Spark a64linux, qemu-x86_64, and Apple Silicon a64macos):
+  - omega-halo-grid plan-schedule 17 8 3 8 2:
+    - OMSW01 SCHEDULE l_min=49 grouped=51 indep=136 actual_loads=49 pairs=136 w_shared=42 w_indep=170 optimal=1
+  - Negative controls: S=0, P=0, C=0, S=70000 all refused rc=64; sub-lower-bound (< 49) and wasteful billing (> 49) refuted in Lean 4 and OMEV01.
+- Honest 5-Rung Research Boundary (docs/WAIST_V1.md Section 4.18):
+  - Rungs 1-3 (optimal specialist scheduling lower bound, deterministic shared-foundation layer work & CPU spot-audit bit-exact parity, Cortex-disconnected OMPT01 verification) are demonstrated and verified.
+  - Rungs 4-5 (dynamic interference-free multi-specialist composition and general intelligence compiler) remain explicitly open research guarded by OMIA01 and OMLOOM01 (not claimed solved).
+
+## 4. Cortex-Disconnected Blind Mechanism Verification (OMPT01, Strictly Read-Only)
+- Binary: omega-halo-repl-{a64linux,x86linux,macos} (src/halo_cortex_repl.om + hcp6_cortex_isolation_ok)
+- Live Strictly Read-Only Check on ~/workspace/omega-immortal/docs/evidence/patterns.ompt01 (verified bit-exact on Spark a64linux, qemu-x86_64, and Apple Silicon a64macos; source file SHA-256 unchanged):
+  - OMPT01 BLIND_REPL_VERIFY PASS bytes=3232 patterns=19 edges=22 seal=6ad16b0c922581664a1d6d1746afef01eafeee073b79637e993ec4a4ac08ccaa
+- Negative Controls:
+  - Copy-to-tmp 1-bit tamper refused rc=61
+  - Raw-weight leak & private-cell violation (Astra 6.3 / OMPR01 untouched) refused rc=63
+
+## 5. Dual Formal Proofs (Pure-OM-2 Zero-Axiom OMEV01 No-Lean + Lean 4.36.0) & Mutant Collider
+- Pure-OM-2 omega-evidentia OMEV01 (artifacts/evidentia_m6_receipt.txt, proofs/halo_m6.espec):
+  - Strict No-Lean check (env -i PATH=/usr/bin:/bin, command -v lean ABSENT):
+    - emit_rc=0 defs=3 thms=32 omev_bytes=40472 (omev01_sha256=46581cb65ca296ee3b810656aa1866e4e5a1dd4f58580b38a5270c2bfc0167e4)
+    - kernel_verify_rc=0 thms=32 inds=2 axioms_mask=0x0000000000000000 used_axioms=NONE
+    - verify_dual_no_lean_rc=0 EVIDENTIA_VERIFIED_ONLY (lean_checked=0)
+    - --neg-flip-ge-gt refused rc=81 (both No-Lean and Dual-Check)
+  - Dual-Check with Lean 4.36.0: verify_dual_with_lean_rc=0 DUAL_VERIFIED (lean_checked=1)
+  - Cumulative M3 + M4 + M5 + M6 Pure-OM-2 OMEV01 zero-axiom theorems: 104/104 (24 M3 + 23 M4 + 25 M5 + 32 M6)
+- Lean 4.36.0 Formal Suites (178/178 cumulative declarations, sorry_count: 0, native_decide_count: 0, #print axioms: axioms: [propext, Classical.choice, Quot.sound], broken_model_controls: 44/44 refuted):
+  - M1 + M2.5 proofs/HaloPolicyLaw.lean: 29/29 declarations (20 core + 9 negative controls)
+  - M2 + M2.5 proofs/HaloEnrollmentLaw.lean: 43/43 declarations (34 core + 9 negative controls)
+  - M3 proofs/HaloSovereignM3Law.lean: 32/32 declarations (26 core + 6 negative controls)
+  - M4 proofs/HaloCryptoM4Law.lean: 26/26 declarations (20 core + 6 negative controls)
+  - M5 proofs/HaloCarrierM5Law.lean: 21/21 declarations (15 core + 6 negative controls)
+  - M6 proofs/HaloComputeM6Law.lean: 27/27 declarations (19 core + 8 broken-model negative controls: neg_ctrl_zero_turing_compute, neg_ctrl_unconsented_public_prompt, neg_ctrl_turing_inflation, neg_ctrl_cheat_keeps_stake, neg_ctrl_cheat_drains_requester, neg_ctrl_cortex_raw_weight_leak, neg_ctrl_sub_lower_bound_accept, neg_ctrl_wasteful_billing_accept)
+- Binary OSC1IR Mutant Collider (artifacts/mutants_m6_killed.tsv):
+  - M6 halo_compute_oracle.oir (fn 0..9): 171/171 killed (100.0%, 0 survivors)
+  - Cumulative M1 + M2 + M3 + M4 + M5 + M6: 738/750 killed (98.4%), 738/738 non-equivalent killed (100.0%)
+
+## 6. Clean Isolated-HOME macOS Apple Silicon M6 Bundle Replay & Full Verification Matrix
+- Packaged via ./scripts/package-macos-app.sh with staging repo deleted before verification
+- Executed under clean isolated env -i HOME=/tmp/halo-m6-fakehome PATH=/usr/bin:/bin (zero ~/.local/bin):
+  - BUNDLE_SHA256SUMS.txt: 18/18 OK (16 macOS companion Mach-O binaries + omega-halo-ctl + halo.waist.tsv)
+  - otool -L audit: 17/17 Mach-O binaries link <= 1 dylib (/usr/lib/libSystem.B.dylib, max_dylibs=1)
+  - codesign --verify --deep --strict: PASS ($0 Apple signing fees)
+  - OMEGA_HALO_CHECK=1: CTL_PATH resolved to bundle Contents/Resources/omega-halo-ctl; OMEGA-HALO-MENUBAR-MACOS CHECK PASS (includes 1-click "Compute Grid & Spot-Audit Check")
+  - omega-halo-{grid,infer,repl}-macos selftest, plan-schedule 17 8 3 8 2, verify-ompt01 patterns.ompt01, and omega-halo-ctl compute-check: ALL PASS
+  - omega-halo-ctl bogus-m6-mac-cmd: refused rc=2
+- Full Spark Verification Matrix (./scripts/verify.sh --strict-all): 59/59 binaries verified (21 a64linux native + 21 x86linux qemu-x86_64 + 17 macos Mach-O + bundle), 57/57 .om files omega-inspector --strict CLEAN, 12/12 ngcheck .oir, 6/6 Lean 4 suites (178/178), 4/4 OMEV01 receipts (104/104), optional_unmet=0
+- All 7 E2E gates PASS: gate_halo_e2e.sh, gate_halo_m2_e2e.sh, gate_halo_mandate_seam.sh, gate_halo_m3_e2e.sh, gate_halo_m4_e2e.sh, gate_halo_m5_e2e.sh, gate_halo_m6_e2e.sh
+
+## 7. Honest GPU & Cross-Vendor Hardware Scope (Zero Conflation)
+- Cross-Vendor Remote GPU Inference Slots inside Halo M6 (NVIDIA Hopper H100 sm_90 omega-serve-nv, AMD Instinct MI300X/MI325X omega-serve-amd, and DGX Spark GB10 35B q36-35b over Halo OMSW01):
+  - verdict: NOT_RUN (XID_DELTA=0 verified via read-only sudo -n dmesg with 3,170 lines and 0 NVRM Xids; active GB10 reflex daemon completely untouched; live M6 spot-audit ran Pure-OM-2 CPU omega-llm-15.8m-om2 on Spark 127.0.0.1:18090).
+  - Upstream cross-vendor Pure-OM-2 GPU serving results exist separately in omega-mv Paper #590 and are explicitly cited as separate upstream work rather than claimed as live Halo M6 GPU execution.

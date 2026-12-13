@@ -18,6 +18,9 @@
 #   - omega-halo-l3-{a64linux,x86linux,macos}       (Zero-Root UDP & Optional TUN Encrypted OML301 Layer-3 Carrier)
 #   - omega-halo-p2p-{a64linux,x86linux,macos}      (Mutual-OMPR01 OMP2P1 Direct P2P + K-of-N Fallback + L2 0x88B5)
 #   - omega-halo-targets-{a64linux,x86linux}        ($0-Signing-Fee Cross-Substrate Win PE32+/Android/Aienux Emitter)
+#   - omega-halo-grid-{a64linux,x86linux,macos}     (Verifiable Compute OMSW01 Dispatch, Conservation Settle & Scheduler)
+#   - omega-halo-infer-{a64linux,x86linux,macos}    (Deterministic Inference OMIF01 Checkpoint & 1-Strike Spot-Audit)
+#   - omega-halo-repl-{a64linux,x86linux,macos}     (Cortex-Disconnected Blind OMPT01 Mechanism Seal Verifier)
 #   - omega-halo-menubar-macos                      (Native Apple Silicon AppKit Menu Bar App)
 set -euo pipefail
 
@@ -161,6 +164,21 @@ if [ "$TARGET" = "all" ] || [ "$TARGET" = "linux" ] || [ "$TARGET" = "ctl" ]; th
   build_linux_pair omega-halo-targets \
     "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
     "$ROOT/src/halo_carrier_policy.om" "$ROOT/src/halo_targets_pack.om"
+
+  echo "Building omega-halo-grid OMSW01 compute & scheduler tool (a64linux + x86linux)..."
+  build_linux_pair omega-halo-grid "${ED_CRYPTO[@]}" \
+    "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_compute_policy.om" "$ROOT/src/halo_compute_grid.om"
+
+  echo "Building omega-halo-infer OMIF01 deterministic spot-audit tool (a64linux + x86linux)..."
+  build_linux_pair omega-halo-infer "${ED_CRYPTO[@]}" \
+    "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_compute_policy.om" "$ROOT/src/halo_infer_audit.om"
+
+  echo "Building omega-halo-repl blind OMPT01 verifier (a64linux + x86linux)..."
+  build_linux_pair omega-halo-repl \
+    "$ROOT/src/crypto/sha256.om" "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_compute_policy.om" "$ROOT/src/halo_cortex_repl.om"
 fi
 
 if [ "$TARGET" = "all" ] || [ "$TARGET" = "linux" ] || [ "$TARGET" = "server" ]; then
@@ -260,6 +278,21 @@ if [ "$TARGET" = "all" ] || [ "$TARGET" = "macos" ]; then
   build_macos_bin omega-halo-p2p-macos "${ED_CRYPTO[@]}" \
     "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" "$ROOT/src/plat_macos_cli_ext.om" \
     "$ROOT/src/halo_carrier_policy.om" "$ROOT/src/halo_p2p_carrier.om"
+
+  echo "Building omega-halo-grid-macos (a64macos Mach-O)..."
+  build_macos_bin omega-halo-grid-macos "${ED_CRYPTO[@]}" \
+    "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" "$ROOT/src/plat_macos_cli_ext.om" \
+    "$ROOT/src/halo_compute_policy.om" "$ROOT/src/halo_compute_grid.om"
+
+  echo "Building omega-halo-infer-macos (a64macos Mach-O)..."
+  build_macos_bin omega-halo-infer-macos "${ED_CRYPTO[@]}" \
+    "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" "$ROOT/src/plat_macos_cli_ext.om" \
+    "$ROOT/src/halo_compute_policy.om" "$ROOT/src/halo_infer_audit.om"
+
+  echo "Building omega-halo-repl-macos (a64macos Mach-O)..."
+  build_macos_bin omega-halo-repl-macos \
+    "$ROOT/src/crypto/sha256.om" "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" \
+    "$ROOT/src/plat_macos_cli_ext.om" "$ROOT/src/halo_compute_policy.om" "$ROOT/src/halo_cortex_repl.om"
 
   echo "Building omega-halo-client-macos (a64macos Mach-O)..."
   build_macos_bin omega-halo-client-macos "${CRYPTO[@]}" \

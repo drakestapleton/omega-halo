@@ -583,6 +583,105 @@ through your personal Omega Halo Sovereign Seed or Raspberry Pi 5 hub:
 EOF
 }
 
+cmd_grid_selftest() {
+  local GBIN
+  GBIN="$(detect_bin omega-halo-grid)"
+  "${GBIN}" selftest "$@"
+}
+
+cmd_grid_dispatch() {
+  local GBIN
+  GBIN="$(detect_bin omega-halo-grid)"
+  if [ "$#" -lt 9 ]; then
+    echo "Usage: omega-halo-ctl grid-dispatch <req.key> <job_kind> <scope> <opt_in> <fw_clean> <cost_ub> <epoch_s> <payload_file> <out.omsw>" >&2
+    exit 2
+  fi
+  "${GBIN}" dispatch "$@"
+}
+
+cmd_grid_verify() {
+  local GBIN
+  GBIN="$(detect_bin omega-halo-grid)"
+  if [ "$#" -lt 2 ]; then
+    echo "Usage: omega-halo-ctl grid-verify <in.omsw> <payload_file>" >&2
+    exit 2
+  fi
+  "${GBIN}" verify "$@"
+}
+
+cmd_grid_settle() {
+  local GBIN
+  GBIN="$(detect_bin omega-halo-grid)"
+  if [ "$#" -lt 8 ]; then
+    echo "Usage: omega-halo-ctl grid-settle <in.omsw> <in.omif> <spot_match> <req_ub> <wrk_ub> <wrk_stake> <auditor.key> <out_slash.omqt>" >&2
+    exit 2
+  fi
+  "${GBIN}" settle "$@"
+}
+
+cmd_grid_plan_schedule() {
+  local GBIN
+  GBIN="$(detect_bin omega-halo-grid)"
+  if [ "$#" -lt 5 ]; then
+    echo "Usage: omega-halo-ctl grid-plan-schedule <S> <P> <C> <F_shared> <K_spec>" >&2
+    exit 2
+  fi
+  "${GBIN}" plan-schedule "$@"
+}
+
+cmd_infer_selftest() {
+  local IBIN
+  IBIN="$(detect_bin omega-halo-infer)"
+  "${IBIN}" selftest "$@"
+}
+
+cmd_infer_commit() {
+  local IBIN
+  IBIN="$(detect_bin omega-halo-infer)"
+  if [ "$#" -lt 8 ]; then
+    echo "Usage: omega-halo-ctl infer-commit <worker.key> <backend_id> <model_id> <prompt_file> <output_file> <stride> <epoch_s> <out.omif>" >&2
+    exit 2
+  fi
+  "${IBIN}" commit "$@"
+}
+
+cmd_infer_audit() {
+  local IBIN
+  IBIN="$(detect_bin omega-halo-infer)"
+  if [ "$#" -lt 5 ]; then
+    echo "Usage: omega-halo-ctl infer-audit <in.omif> <prompt_file> <ref_output_file> <auditor.key> <out_slash.omqt>" >&2
+    exit 2
+  fi
+  "${IBIN}" audit "$@"
+}
+
+cmd_repl_selftest() {
+  local RBIN
+  RBIN="$(detect_bin omega-halo-repl)"
+  "${RBIN}" selftest "$@"
+}
+
+cmd_repl_verify_ompt01() {
+  local RBIN
+  RBIN="$(detect_bin omega-halo-repl)"
+  if [ "$#" -lt 1 ]; then
+    echo "Usage: omega-halo-ctl repl-verify-ompt01 <file.ompt01>" >&2
+    exit 2
+  fi
+  "${RBIN}" verify-ompt01 "$@"
+}
+
+cmd_compute_check() {
+  local GBIN IBIN RBIN
+  GBIN="$(detect_bin omega-halo-grid)"
+  IBIN="$(detect_bin omega-halo-infer)"
+  RBIN="$(detect_bin omega-halo-repl)"
+  "${GBIN}" selftest
+  "${IBIN}" selftest
+  "${RBIN}" selftest
+  echo "COMPUTE_CHECK PASS contracts=OMSW01,OMIF01,OMPT01_BLIND_REPL adr47=strict conservation=exact slash=1strike"
+}
+
 cmd_lease_info() {
   ensure_dirs
   local HBIN RP LF HPUB CNT
@@ -947,6 +1046,17 @@ omega-halo-ctl - Pure Seeded Omega (OM-2) Droid Central VPN & Sovereign Seed CLI
   omega-halo-ctl carrier-check                       Run full M5 OMIR01 + OML301 + OMP2P1 (+ targets on Linux) check
   omega-halo-ctl targets-audit [emit-*]              Audit/emit $0-signing-fee Windows PE / Android / Aienux EFI artifacts
   omega-halo-ctl ios-gateway-info                    Show $0-signing-fee iOS LAN / Pi 5 Wi-Fi gateway setup steps
+  omega-halo-ctl grid-selftest                       Run Pure-OM-2 OMSW01 ADR 0047 compute & conservation self-test
+  omega-halo-ctl grid-dispatch <args...>             Dispatch signed 160B OMSW01 verifiable compute job envelope
+  omega-halo-ctl grid-verify <in.omsw> <payload>     Verify signed OMSW01 envelope & payload SHA-256
+  omega-halo-ctl grid-settle <args...>               Settle OMSW01+OMIF01 with exact Turing conservation or 1-strike OMQT01 slash
+  omega-halo-ctl grid-plan-schedule <S P C F K>      Compute optimal alternating specialist schedule L_min & shared-trunk work
+  omega-halo-ctl infer-selftest                      Run Pure-OM-2 OMIF01 deterministic inference spot-audit self-test
+  omega-halo-ctl infer-commit <args...>              Mint signed 256B OMIF01 deterministic inference checkpoint receipt
+  omega-halo-ctl infer-audit <args...>               Spot-audit OMIF01 against reference output (emits 176B OMQT01 on mismatch)
+  omega-halo-ctl repl-selftest                       Run Cortex-disconnected blind OMPT01 replication self-test
+  omega-halo-ctl repl-verify-ompt01 <file.ompt01>    Read-only blind verification of weight-free OMPT01 capsule seal
+  omega-halo-ctl compute-check                       Run full M6 OMSW01 + OMIF01 + OMPT01 Compute Grid & Spot-Audit check
   omega-halo-ctl waist-check [halo.waist.tsv]        Verify declarative OM_WAIST_V1 manifest conformance
   omega-halo-ctl route [rank|select] ...             Race signed OMSD01 seeds by RTT, reputation & stake (zero IP)
   omega-halo-ctl resolve <om://uri> [args...]        Resolve om://<petname>, om://seed/<id>, or om://interplane/<repo>
@@ -1003,9 +1113,20 @@ case "${CMD}" in
   p2p-listen)       cmd_p2p_listen "$@" ;;
   p2p-race)         cmd_p2p_race "$@" ;;
   carrier-check)    cmd_carrier_check ;;
-  targets-audit)    cmd_targets_audit "$@" ;;
-  ios-gateway-info) cmd_ios_gateway_info ;;
-  waist-check)      cmd_waist_check "$@" ;;
+  targets-audit)     cmd_targets_audit "$@" ;;
+  ios-gateway-info)  cmd_ios_gateway_info ;;
+  grid-selftest)     cmd_grid_selftest "$@" ;;
+  grid-dispatch)     cmd_grid_dispatch "$@" ;;
+  grid-verify)       cmd_grid_verify "$@" ;;
+  grid-settle)        cmd_grid_settle "$@" ;;
+  grid-plan-schedule) cmd_grid_plan_schedule "$@" ;;
+  infer-selftest)    cmd_infer_selftest "$@" ;;
+  infer-commit)      cmd_infer_commit "$@" ;;
+  infer-audit)       cmd_infer_audit "$@" ;;
+  repl-selftest)     cmd_repl_selftest "$@" ;;
+  repl-verify-ompt01) cmd_repl_verify_ompt01 "$@" ;;
+  compute-check)     cmd_compute_check ;;
+  waist-check)       cmd_waist_check "$@" ;;
   route)          cmd_route "$@" ;;
   resolve)        cmd_resolve "$@" ;;
   petname-set)    cmd_petname_set "$@" ;;

@@ -1,0 +1,35 @@
+'HaloComputeM6Law.hcp6_omir_identity_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloComputeM6Law.job_kind_ok_exact_iff' depends on axioms: [propext]
+'HaloComputeM6Law.adr47_compute_admit_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloComputeM6Law.adr47_zero_turing_or_bad_worker_always_refused' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloComputeM6Law.personal_route_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloComputeM6Law.public_route_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloComputeM6Law.invalid_scope_always_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloComputeM6Law.settle_spot_audit_exact_turing_conservation' depends on axioms: [propext, Quot.sound]
+'HaloComputeM6Law.settle_spot_audit_always_conserves_total_turings' depends on axioms: [propext, Quot.sound]
+'HaloComputeM6Law.forged_token_one_strike_slash_and_full_refund' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloComputeM6Law.unverified_or_unadmitted_settle_refused_preserving_state' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloComputeM6Law.cortex_isolation_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloComputeM6Law.cortex_isolation_violation_always_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloComputeM6Law.m6_wire_layouts_aligned' does not depend on any axioms
+'HaloComputeM6Law.min_loads_17_8_3' does not depend on any axioms
+'HaloComputeM6Law.min_loads_le_grouped' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloComputeM6Law.shared_trunk_le_independent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloComputeM6Law.schedule_budget_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloComputeM6Law.schedule_budget_refuses_sub_bound_or_wasteful' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloComputeM6Law.neg_ctrl_zero_turing_compute' does not depend on any axioms
+'HaloComputeM6Law.neg_ctrl_unconsented_public_prompt' does not depend on any axioms
+'HaloComputeM6Law.neg_ctrl_turing_inflation' does not depend on any axioms
+'HaloComputeM6Law.neg_ctrl_cheat_keeps_stake' does not depend on any axioms
+'HaloComputeM6Law.neg_ctrl_cheat_drains_requester' does not depend on any axioms
+'HaloComputeM6Law.neg_ctrl_cortex_raw_weight_leak' does not depend on any axioms
+'HaloComputeM6Law.neg_ctrl_sub_lower_bound_accept' does not depend on any axioms
+'HaloComputeM6Law.neg_ctrl_wasteful_billing_accept' does not depend on any axioms

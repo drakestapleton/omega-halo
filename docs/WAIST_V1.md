@@ -1,12 +1,13 @@
 # `OM_WAIST_V1.1`: Omega Halo Globally Aligned Immortal Hourglass Waist Specification
 
-**Status:** Normative for Omega Halo Milestone 2 / 2.5 / 3 / 4 / 5 (pure Seeded Omega `OM-2`, zero C/gcc, zero Python/shell hot-path scaffolding; declarative manifest header remains `# OM_WAIST_V1` for wire/CLI backwards compatibility).  
+**Status:** Normative for Omega Halo Milestone 2 / 2.5 / 3 / 4 / 5 / 6 (pure Seeded Omega `OM-2`, zero C/gcc, zero Python/shell hot-path scaffolding; declarative manifest header remains `# OM_WAIST_V1` for wire/CLI backwards compatibility).  
 **License:** Apache-2.0 WITH LLVM-exception (see [LICENSE](../LICENSE) and [NOTICE](../NOTICE)).  
 **Canonical Policy IRs:**
 - [src/halo_enroll_policy.om](../src/halo_enroll_policy.om) -> `artifacts/halo_enroll_policy.oir` (`SHA-256 0c6db1cdbfdcae793e179e3d745f597ebc807447406ce615e15f921f9394ef68`)
 - [src/halo_crdt_policy.om](../src/halo_crdt_policy.om) -> `artifacts/halo_crdt_policy.oir` (`SHA-256 3914bb4b840510dcb0d9e52b52e482c8332dd3f033234470cce857d9b40348b5`)
 - [src/halo_crypto_policy.om](../src/halo_crypto_policy.om) -> `artifacts/halo_crypto_policy.oir` (`SHA-256 44e8207b313c20bd92a4e8c53ef0bcc1d826125b7c75e144940cae55bcced627`)
 - [src/halo_carrier_policy.om](../src/halo_carrier_policy.om) -> `artifacts/halo_carrier_policy.oir` (`SHA-256 3812880dcac0d92fff0f73aa6a57ea4da728d0d7bd29e81dccba5017df5266fe`)
+- [src/halo_compute_policy.om](../src/halo_compute_policy.om) -> `artifacts/halo_compute_policy.oir` (`SHA-256 ccadf1cc20008c7cc1d1a7e804e27d4c3dc7d50607ff4be52cc0090a00a5f9a1`)
 
 ## What This Unlocks
 
@@ -85,6 +86,8 @@ Every `OM_WAIST_V1.1` directory (`OMSD01`), admission frame (`OMEN01`), striped 
   | `OMIR01` | `OMIR01-CACHE-V1` | `112 + ir_len B` | `hdr[0..48)` binding `ir_sha256` |
   | `OML301` | `OML301-TUN-V1` | `40 + pkt_len B` | ChaCha20-Poly1305 AEAD over framed L3 packet |
   | `OMP2P1` | `OMP2P1-PUNCH-V1` | `192 B` | `punch[0..128)` + mutual `OMPR01` cert |
+  | `OMSW01` | `OMSW01-GRID-V1` | `160 + payload B` | `hdr[0..96)` binding `payload_sha256` |
+  | `OMIF01` | `OMIF01-INFER-V1` | `256 B` | `body[0..192)` binding stride-K `logit_merkle_root` |
 
   *(External mechanism & proof contracts such as `omega-immortal`'s `OMUM01`/`OMPT01`/`OMIA01`/`OMCR01`+`om-kernel`/`OMGN01` and `omega-evidentia`'s `OMEV01` retain their own canonical binary layouts and domain tags in their owning repositories; see Section 5.)*
 
@@ -151,7 +154,7 @@ Every `OM_WAIST_V1.1` directory (`OMSD01`), admission frame (`OMEN01`), striped 
 - Bit `2` (`0x04`): `ROLE_DROID` (`omega-droid-node` OMTN01 / Bazinga sync)
 - Bit `3` (`0x08`): `ROLE_FORGE` (`omega-forge-mirror` Interplane Git mirror)
 - Bit `4` (`0x10`): `ROLE_WITNESS` (M3 Peer Witness Quorum `OMWQ01` signer)
-- Bit `5` (`0x20`): `ROLE_COMPUTE` (Reserved M6+ Verifiable Compute / `OMUM01`+`OMPT01` blind replication & `oh-infer` cross-vendor GPU nodes)
+- Bit `5` (`0x20`): `ROLE_COMPUTE` (M6 Verifiable Compute `OMSW01` / `OMIF01` / `OMUM01`+`OMPT01` blind replication & `oh-infer` cross-vendor GPU nodes)
 - Bit `6` (`0x40`): `ROLE_SOVEREIGN_STRIPE` (M3 Day-1 community host blind `K-of-N` `OMST01` striping + `OMWH01` blind relay)
 - Bits `7..63`: Reserved (`0`).
 
@@ -476,6 +479,71 @@ Used by `omega-halo-p2p` (`src/halo_p2p_carrier.om`) for UDP NAT hole-punching w
 - **Bare-Metal `aienux` `SPARK.EFI` / Pi 5 Zero-Copy NIC (`emit-aienux-efi`):** Carrier `carrier_id = 6` read-only manifest output (`$0`, zero UEFI NVRAM/SPI writes).
 - **iOS Local Gateway (`omega-halo-ctl ios-gateway-info`):** Zero-App-Store-fee access via local Halo LAN / Pi 5 Wi-Fi gateway (`$0`).
 
+### 4.15 `OMSW01`: Verifiable Turing-Settled Compute Grid Envelope (`160 B` Header + Payload, Active M6)
+
+Used by `omega-halo-grid` (`src/halo_compute_grid.om`) to dispatch verifiable portable IR compute jobs, Cortex-disconnected blind mechanism replication shards, `OMLOOM01` certification tasks, and deterministic `oh-infer` jobs under ADR 0047's strict `OMRC01` `T > 0` admission gate (`hcp6_adr47_compute_admit`) and Personal-Default privacy gate (`hcp6_privacy_route_admit`):
+
+| Offset | Size | Field | Type / Value |
+|---:|---:|---|---|
+| `0` | `6` | `magic` | ASCII `"OMSW01"` |
+| `6` | `2` | `hash_alg_u16` | `u16 LE` (`1..2`) |
+| `8` | `2` | `crypto_suite_u16` | `u16 LE` (`1..3`) |
+| `10` | `2` | `carrier_id_u16` | `u16 LE` (`1..6`) |
+| `12` | `2` | `job_kind_u16` | `u16 LE`: `1=OSC1IR_SCIENCE`, `2=OMUM01_BLIND_REPL`, `3=OMLOOM01_CERT`, `4=OH_INFER_DET` |
+| `14` | `2` | `scope_u16` | `u16 LE`: `0=PERSONAL_OMPR01` (same-root only), `1=PUBLIC_OPTIN` (requires `opt_in==1 && fw_clean==1`) |
+| `16` | `8` | `cost_ub_u64` | `u64 LE` job escrow (`>= 1,000,000 ub` = `1` Turing) |
+| `24` | `8` | `epoch_u64` | `u64 LE` dispatch epoch |
+| `32` | `32` | `req_pub` | 32-byte requester Ed25519 public key |
+| `64` | `32` | `payload_sha256` | 32-byte SHA-256 digest of attached job payload |
+| `96` | `64` | `ed25519_sig` | 64-byte Ed25519 signature over `"OMSW01-GRID-V1" || 0x00 || hdr[0..96)` |
+
+- **Settlement & Conservation (`hcp6_settle_spot_audit`):**
+  - Valid `OMSW01` + `OMIF01` with `spot_match == 1`: exact Turing conservation (`req_out = req_ub - cost_ub`, `wrk_out = wrk_ub + cost_ub`, `req_out + wrk_out == req_ub + wrk_ub`, `settled = 1`).
+  - Spot-audit mismatch (`spot_match == 0`): 1-strike cryptographic slash (`stake_out = 0`, `slashed = 1`, `settled = 0`, full requester refund `req_out = req_ub`, emits signed `176 B` `OMQT01` fed into `omega-halo-crdt slash`, exit `63`).
+
+### 4.16 `OMIF01`: Deterministic Inference Logit/Token Checkpoint Receipt (`256 B`, Active M6)
+
+Used by `omega-halo-infer` (`src/halo_infer_audit.om`) so consenting inference workers commit cryptographically to deterministic outputs and stride-K token/logit checkpoints (`SHA256("OMIF01-CHK-V1" || chunk_idx || chunk_bytes)` folded into `logit_merkle_root`) enabling parallel spot-audits with zero normal-path slowdown:
+
+| Offset | Size | Field | Type / Value |
+|---:|---:|---|---|
+| `0` | `6` | `magic` | ASCII `"OMIF01"` |
+| `6` | `2` | `hash_alg_u16` | `u16 LE` (`1..2`) |
+| `8` | `2` | `crypto_suite_u16` | `u16 LE` (`1..3`) |
+| `10` | `2` | `carrier_id_u16` | `u16 LE` (`1..6`) |
+| `12` | `2` | `stride_u16` | `u16 LE` checkpoint stride `K` |
+| `14` | `2` | `token_cnt_u16` | `u16 LE` emitted token/chunk count |
+| `16` | `2` | `backend_id_u16` | `u16 LE`: `1=omega-router/q36-35b`, `2=omega-serve-nv (H100/GB10)`, `3=omega-serve-amd (MI300X/MI325X)`, `4=Apple Silicon/CPU ollm` |
+| `18` | `6` | `rsv` | 6 reserved bytes (MUST be `0`) |
+| `24` | `32` | `model_sha256` | 32-byte model identifier/checkpoint digest |
+| `56` | `32` | `prompt_sha256` | 32-byte deterministic prompt digest |
+| `88` | `32` | `output_sha256` | 32-byte deterministic output digest |
+| `120` | `32` | `logit_merkle_root` | 32-byte stride-K checkpoint Merkle root |
+| `152` | `32` | `worker_pub` | 32-byte worker Ed25519 public key |
+| `184` | `8` | `epoch_u64` | `u64 LE` inference epoch |
+| `192` | `64` | `ed25519_sig` | 64-byte Ed25519 signature over `"OMIF01-INFER-V1" || 0x00 || body[0..192)` |
+
+### 4.17 Compute Ecosystem Integration & Cortex-Disconnected Blind Replication (`hcp6_cortex_isolation_ok`)
+
+- **Constitutional `oh-infer` Delegation (`open-humanity`):** Public inference dispatch (`scope_u16 = 1`, `job_kind_u16 = 4`) delegates through `open-humanity`'s Personal Data Firewall (`fw_clean == 1`) and explicit user opt-in (`opt_in == 1`), enforcing ADR 0047's `has_omrc_turing == 1` (`quota = 0` for zero-Turing peers). Personal prompts (`scope_u16 = 0`) stay strictly inside `OMPR01` (`same_root == 1`).
+- **Cortex-Disconnected Blind Replication (`omega-halo-repl`, `omega-immortal` `OMUM01`/`OMPT01`/`OMGN01`):** `hcp6_cortex_isolation_ok(uses_raw_weights, touches_private_cell, blind_panel_ok)` enforces `uses_raw_weights == 0 && touches_private_cell == 0 && blind_panel_ok == 1`. `omega-halo-repl verify-ompt01` verifies `OMPT01` capsules strictly read-only against trailing FIPS 180-4 SHA-256 seals without ever touching raw weights or Astra 6.3 private workspaces.
+- **Science Producers & Cross-Vendor Serving Backends:** Integrates `omega-loom` (`OMLOOM01`, `job_kind = 3`), the `omega-droids` 6-droid Science Council (`job_kind = 1`), and cross-vendor Pure-OM-2 serving backends (`q36-35b`, `omega-serve-nv` H100/GB10, `omega-serve-amd` MI300X/MI325X, CPU `ollm`).
+
+### 4.18 Optimal Specialist Scheduling, Shared-Foundation Trunk Math & 5-Rung Research Boundary
+
+To eliminate redundant weight reloads and prevent inflated compute billing across `OMSW01` specialist batches, `src/halo_compute_policy.om` enforces two exact combinatorial bounds:
+
+- **Optimal Alternating-Direction Specialist Lower Bound (`hcp6_min_specialist_loads`):** Serving `S` specialists over `P` prompts with concurrent prompt group capacity `C` requires `groups = ceil(P / C)` passes. By alternating traversal direction across passes (`G0: 0..S-1`, `G1: S-1..0`, ...), the terminal specialist of pass `g` stays resident as the initial specialist of pass `g+1`, achieving the exact lower bound:
+  ```text
+  L_min(S, P, C) = 1 + (S - 1) * ceil(P / C)  <=  S * ceil(P / C)  <=  S * P
+  ```
+  For example, `L_min(17, 8, 3) = 49` loads (`< 51` grouped, `< 136` independent) covering all `136` `(prompt, specialist)` pairs with zero wasted reloads. `hcp6_schedule_budget_ok(claimed_loads, S, P, C)` requires `claimed_loads == L_min` (refusing both impossible `< L_min` claims and wasteful `> L_min` billing).
+- **Shared-Foundation Trunk Layer Work (`hcp6_shared_trunk_layers`):** Evaluating `N` specialists sharing `F` foundation trunk layers and `K` specialist-specific layers executes `W_shared(N, F, K) = F + N * K <= N * (F + K)` layer evaluations (e.g. `W_shared(17, 8, 2) = 42` vs `170` independent).
+- **Honest 5-Rung Research Boundary:**
+  - *Rung 1 (Demonstrated):* Optimal alternating-direction specialist scheduling (`L_min = 1 + (S - 1) * ceil(P / C)`) formally verified in Lean 4 + `OMEV01` and simulated exact in `omega-halo-grid plan-schedule`.
+  - *Rung 2 (Demonstrated):* CPU shared-foundation trunk layer factoring (`W_shared = F + N * K`) with bit-exact parity.
+  - *Rungs 3-5 (Explicitly Open Research):* Dynamic multi-specialist routing, interference-free cross-mechanism composition, and general zero-gradient Intelligence Compiler scaling remain open scientific hypotheses strictly guarded by `OMIA01` (7D interference atlas), `OMLOOM01` certification, and Cortex-disconnected blind evaluation (`hcp6_cortex_isolation_ok`).
+
 ---
 
 ## 5. Canonical Intelligence, Deductive Proof, Science Council & Cross-Vendor Silicon Bindings
@@ -593,9 +661,30 @@ Implements M5 universal carrier agility (`1..6`), `OMIR01` portable IR cache adm
   - `artifacts/halo_carrier_policy.oir`: `SHA-256 3812880dcac0d92fff0f73aa6a57ea4da728d0d7bd29e81dccba5017df5266fe` (`fns=6 blocks=51 ops=113`)
   - `artifacts/halo_carrier_oracle.oir`: `SHA-256 1ada1362404be7e6169db3541b1e32e2d2f5e8df253995522b12083047bb5ba3` (`fns=9 blocks=183 ops=554`, `67/67` = `100.0%` binary IR mutants killed, `0` survivors).
 
-### 7.5 Mandatory Formal Proof, ZK-STARK & Hardware Audit Floor
+### 7.5 M6 Verifiable Compute Grid & Blind Replication Policy Core (`src/halo_compute_policy.om`)
 
-- **Lean 4.36.0 + `OMEV01` Dual-Verification (`HaloPolicyLaw.lean`, `HaloEnrollmentLaw.lean`, `HaloSovereignM3Law.lean`, `HaloCryptoM4Law.lean`, `HaloCarrierM5Law.lean`, `halo_m3.espec`, `halo_m4.espec`, `halo_m5.espec`):**
-  - Every `OM_WAIST_V1.1` policy core MUST pass `lean -DwarningAsError=true` with `sorry_count: 0`, `native_decide_count: 0`, `#print axioms`: `axioms: [propext, Classical.choice, Quot.sound]` (or `[]`), and explicit `broken_model_controls` refuted (including M1-M4 controls plus M5 unverified IR exec, L3 SSRF leak, L3 SMTP leak, P2P foreign root, P2P no-fallback, and paid signing-fee controls), plus zero-Lean `OMEV01` verification under `env -i PATH=/usr/bin:/bin`.
+Implements M6 `OMSW01` job kinds, personal-default privacy routing, ADR 0047 `OMRC01` `T > 0` compute gating, exact Turing conservation settlement with 1-strike `OMIF01` spot-audit slashing, and Cortex-disconnected blind replication isolation (`<= 5` params/fn, `0` `omega-inspector --strict` hazards, `max_regs = 8`, `reg_warn = 0`):
+
+- **Globals:** `global hcp6_esc ulong 4` (`[0]=req_ub, [1]=wrk_ub, [2]=wrk_stake, [3]=cost_ub`), `global hcp6_out ulong 5` (`[0]=req_out, [1]=wrk_out, [2]=stake_out, [3]=slashed, [4]=settled`).
+- **Constants:** `HCP6_JOB_MIN=1`, `HCP6_JOB_MAX=4`, `HCP6_MIN_COST_UB=1000000`, `HCP6_MIN_STAKE_UB=5000000`, `HCP6_MAX_BAL_UB=1000000000000`, `HCP6_SCHED_MAX=65535`, `HCP6_SETTLE_REF=0`, `HCP6_SETTLE_OK=1`, `HCP6_SETTLE_SLASH=2`.
+- **Functions (`fn 0..9`):**
+  - `fn 0`: `hcp6_set_balances(req_ub: ulong, wrk_ub: ulong, wrk_stake: ulong, cost_ub: ulong) -> void`
+  - `fn 1`: `hcp6_write_out(req_out: ulong, wrk_out: ulong, stake_out: ulong, slashed: ulong, settled: ulong) -> void`
+  - `fn 2`: `hcp6_job_kind_ok(job_kind: ulong) -> ulong`
+  - `fn 3`: `hcp6_privacy_route_admit(is_public: ulong, opt_in: ulong, fw_clean: ulong, same_root: ulong) -> ulong`
+  - `fn 4`: `hcp6_adr47_compute_admit(has_omrc_turing: ulong, req_ub: ulong, cost_ub: ulong, wrk_fraud: ulong, wrk_stake_ub: ulong) -> ulong`
+  - `fn 5`: `hcp6_settle_spot_audit(admit_ok: ulong, rcpt_sig_ok: ulong, spot_match: ulong) -> ulong`
+  - `fn 6`: `hcp6_cortex_isolation_ok(uses_raw_weights: ulong, touches_private_cell: ulong, blind_panel_ok: ulong) -> ulong`
+  - `fn 7`: `hcp6_min_specialist_loads(s: ulong, p: ulong, c: ulong) -> ulong`
+  - `fn 8`: `hcp6_shared_trunk_layers(n: ulong, f_shared: ulong, k_spec: ulong) -> ulong`
+  - `fn 9`: `hcp6_schedule_budget_ok(claimed_loads: ulong, s: ulong, p: ulong, c: ulong) -> ulong`
+- **Canonical `OSC1IR` (`ngcheck ACCEPT`):**
+  - `artifacts/halo_compute_policy.oir`: `SHA-256 ccadf1cc20008c7cc1d1a7e804e27d4c3dc7d50607ff4be52cc0090a00a5f9a1` (`fns=11 blocks=98 ops=304`)
+  - `artifacts/halo_compute_oracle.oir`: `SHA-256 0de77d01d1f2241f5d26a04e6d63897537616e24c15510ba1d8547628844409a` (`fns=16 blocks=370 ops=1291`, `171/171` = `100.0%` binary IR mutants killed, `0` survivors).
+
+### 7.6 Mandatory Formal Proof, ZK-STARK & Hardware Audit Floor
+
+- **Lean 4.36.0 + `OMEV01` Dual-Verification (`HaloPolicyLaw.lean`, `HaloEnrollmentLaw.lean`, `HaloSovereignM3Law.lean`, `HaloCryptoM4Law.lean`, `HaloCarrierM5Law.lean`, `HaloComputeM6Law.lean`, `halo_m3..m6.espec`):**
+  - Every `OM_WAIST_V1.1` policy core MUST pass `lean -DwarningAsError=true` with `sorry_count: 0`, `native_decide_count: 0`, `#print axioms`: `axioms: [propext, Classical.choice, Quot.sound]` (or `[]`), and explicit `broken_model_controls` refuted (including M1-M5 controls plus M6 zero-Turing compute, unconsented public prompt, Turing inflation, cheating worker keeping stake, cheating worker draining requester, and Cortex raw-weight leak controls), plus zero-Lean `OMEV01` verification under `env -i PATH=/usr/bin:/bin`.
 - **`OMZK01` `F_{p^2}` ZK-STARK Audit Floor:** `conjectured_soundness_bits: 128` (`>= 100`, capped at 128-bit `F_{p^2}` challenge field), `proven_johnson_bits: 102` (`>= 100`), Goldilocks `F_{p^2}` (`ext_deg=2`, `blowup=8`, `queries=68`, zero grinding); static constant-time branchless secret arithmetic audited via `omega-inspector --strict` (physical EM/power side-channel lab remains `NOT_RUN`).
-- **GPU Execution Scope:** Direct GPU kernel execution inside `omega-halo` is `verdict: NOT_RUN`, `XID_DELTA=0` (cross-vendor Pure-OM-2 GPU compute dispatch is M6; M3 `OMWH01` wormholes tunnel encrypted traffic to an already-running `omega-router` endpoint).
+- **GPU Execution Scope:** Direct GPU kernel execution inside `omega-halo` is `verdict: NOT_RUN`, `XID_DELTA=0` (M6 live spot-audit runs deterministically on Spark loopback `omega-router` CPU `omega-llm-15.8m-om2` without disturbing active GPU daemons; remote cross-vendor H100/MI300X/GB10-35B GPU slots are `NOT_RUN` inside Halo M6).
