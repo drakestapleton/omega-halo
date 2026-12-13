@@ -1,0 +1,10 @@
+# Omega Halo E2E Deterministic Tamper Fix Receipt
+
+Date: 2026-12-13
+Host: DGX Spark (Linux aarch64)
+Fix: Replace fixed-byte tamper overwrites (`\xff`, `\x01`, `\xaa`) in `tests/gate_halo_e2e.sh` (offsets 12, 103, 110 in OMPR01 and offset 90 in OMHLV1) with `flip_byte()` (XOR `0xff` over the current byte), eliminating the 1/256 random flake when a random key/signature byte already matches the constant.
+
+Verification:
+1. Exhaustive 256/256 `flip_byte` unit check (`0x00..0xff` -> `v ^ 0xff`): PASS (256/256)
+2. `./scripts/verify.sh`: ALL PASS (`optional_unmet=0`, LICENSE SHA-256 `c4cdd93ac70fe25b664c71dff5380032ad3d6b0b4474c43ad4d0edf7c7881fb2`, 31/31 `.om` CLEAN, Lean 4 0 sorry / 0 native_decide, 4/4 ngcheck, a64linux native + x86linux qemu-x86_64 + Omega Halo.app bundle SHA-256)
+3. `./tests/gate_halo_e2e.sh`: ALL PASS (native selftests, 192B OMPR01 positive + foreign + deterministic byte-12/103/110 tamper rc=61, OMHLV1 positive + expired rc=62 + quarantined rc=63 + deterministic byte-90 tamper rc=61 + legacy OMHL01 rc=61, 0.0.0.0 bind refusal rc=12, live OMTN01-MUX owner/contributor/base/quarantine/SMTP/SSRF/hot-reload)

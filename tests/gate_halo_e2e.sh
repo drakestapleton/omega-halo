@@ -16,6 +16,16 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Deterministically invert 1 byte at offset so tamper is guaranteed 256/256 times
+# even when the original random byte happens to equal a fixed constant (e.g. 0xff).
+flip_byte() {
+  local file="$1" off="$2" old_hex new_dec
+  old_hex="$(od -An -tx1 -j "$off" -N 1 "$file" | tr -d ' \n')"
+  [ -n "$old_hex" ] || { echo "FAIL: flip_byte could not read offset $off of $file" >&2; exit 1; }
+  new_dec=$(( 0x$old_hex ^ 0xff ))
+  printf "\\$(printf '%03o' "$new_dec")" | dd of="$file" bs=1 seek="$off" count=1 conv=notrunc 2>/dev/null
+}
+
 echo "=== 1. Native Selftests ==="
 "$HALO" selftest
 "$EXIT_BIN" selftest
@@ -41,7 +51,7 @@ set -e
 echo "NEG_CTRL PASS: foreign root refused rc=$RC_FOREIGN"
 
 cp "$TMP/alice_droid.ompr" "$TMP/alice_droid_tamper.ompr"
-printf '\xff' | dd of="$TMP/alice_droid_tamper.ompr" bs=1 seek=12 count=1 conv=notrunc 2>/dev/null
+flip_byte "$TMP/alice_droid_tamper.ompr" 12
 set +e
 "$HALO" droid-verify "$TMP/alice_root.pub" "$TMP/alice_droid_tamper.ompr"
 RC_TAMP=$?
@@ -50,7 +60,7 @@ set -e
 echo "NEG_CTRL PASS: 1-bit OMPR01 tamper refused rc=$RC_TAMP"
 
 cp "$TMP/alice_droid.ompr" "$TMP/alice_droid_strand_tamper.ompr"
-printf '\xff' | dd of="$TMP/alice_droid_strand_tamper.ompr" bs=1 seek=103 count=1 conv=notrunc 2>/dev/null
+flip_byte "$TMP/alice_droid_strand_tamper.ompr" 103
 set +e
 "$HALO" droid-verify "$TMP/alice_root.pub" "$TMP/alice_droid_strand_tamper.ompr"
 RC_STAMP=$?
@@ -59,7 +69,7 @@ set -e
 echo "NEG_CTRL PASS: OMPR01 strand_h[31] (byte 103) tamper refused rc=$RC_STAMP"
 
 cp "$TMP/alice_droid.ompr" "$TMP/alice_droid_res_tamper.ompr"
-printf '\x01' | dd of="$TMP/alice_droid_res_tamper.ompr" bs=1 seek=110 count=1 conv=notrunc 2>/dev/null
+flip_byte "$TMP/alice_droid_res_tamper.ompr" 110
 set +e
 "$HALO" droid-verify "$TMP/alice_root.pub" "$TMP/alice_droid_res_tamper.ompr"
 RC_RTAMP=$?
@@ -90,7 +100,7 @@ set -e
 echo "NEG_CTRL PASS: waste-quarantined OMHLV1 refused rc=$RC_QT"
 
 cp "$TMP/good.omhl" "$TMP/good_tamper.omhl"
-printf '\xaa' | dd of="$TMP/good_tamper.omhl" bs=1 seek=90 count=1 conv=notrunc 2>/dev/null
+flip_byte "$TMP/good_tamper.omhl" 90
 set +e
 "$HALO" lease-verify "$TMP/issuer.pub" "$TMP/good_tamper.omhl" 1500
 RC_LTAMP=$?
