@@ -212,6 +212,154 @@ cmd_waist_check() {
   "${HBIN}" waist-check "${MANIFEST}"
 }
 
+cmd_resolve() {
+  ensure_dirs
+  if [ "$#" -lt 1 ]; then
+    echo "Usage: omega-halo-ctl resolve <om://uri> [seeds.omsd hot.pub petnames.tsv]" >&2
+    exit 2
+  fi
+  local URI="$1"
+  shift
+  local HBIN PETS SEEDS HPUB
+  HBIN="$(detect_bin omega-halo)"
+  PETS="${CONFIG_DIR}/petnames.tsv"
+  if [ "$#" -ge 3 ]; then
+    "${HBIN}" resolve "${URI}" "$1" "$2" "$3"
+    return $?
+  fi
+  case "${URI}" in
+    om://seed/*|om://interplane/*)
+      SEEDS="${1:-$(default_seeds_path)}"
+      HPUB="${2:-$(active_hot_pub_path)}"
+      if [ -z "${SEEDS}" ] || [ -z "${HPUB}" ]; then
+        echo "Missing signed seeds.omsd or hot.pub for '${URI}'." >&2
+        exit 2
+      fi
+      "${HBIN}" resolve "${URI}" "${SEEDS}" "${HPUB}"
+      ;;
+    *)
+      if [ "$#" -ge 1 ]; then
+        PETS="$1"
+      fi
+      "${HBIN}" resolve "${URI}" "${PETS}"
+      ;;
+  esac
+}
+
+cmd_petname_set() {
+  ensure_dirs
+  local HBIN
+  HBIN="$(detect_bin omega-halo)"
+  if [ "$#" -eq 3 ]; then
+    "${HBIN}" petname-set "${CONFIG_DIR}/petnames.tsv" "$1" "$2" "$3"
+  elif [ "$#" -eq 4 ]; then
+    "${HBIN}" petname-set "$1" "$2" "$3" "$4"
+  else
+    echo "Usage: omega-halo-ctl petname-set [petnames.tsv] <name> <pub_hex_or_file> <region>" >&2
+    exit 2
+  fi
+}
+
+cmd_route() {
+  ensure_dirs
+  local RBIN SEEDS HPUB
+  RBIN="$(detect_bin omega-halo-router)"
+  if [ "$#" -eq 0 ]; then
+    SEEDS="$(default_seeds_path)"
+    HPUB="$(active_hot_pub_path)"
+    if [ -z "${SEEDS}" ] || [ -z "${HPUB}" ]; then
+      echo "Missing signed seeds.omsd or hot.pub in ${CONFIG_DIR}. Run 'omega-halo-ctl route rank <seeds.omsd> <hot.pub>'." >&2
+      exit 2
+    fi
+    "${RBIN}" rank "${SEEDS}" "${HPUB}" --top 6 --role exit
+    return $?
+  fi
+  "${RBIN}" "$@"
+}
+
+cmd_host() {
+  local HBIN
+  HBIN="$(detect_bin omega-halo-host)"
+  if [ "$#" -eq 0 ]; then
+    echo "Usage: omega-halo-ctl host <init|status|selftest> ..." >&2
+    exit 2
+  fi
+  "${HBIN}" "$@"
+}
+
+cmd_stripe() {
+  local SBIN
+  SBIN="$(detect_bin omega-halo-stripe)"
+  if [ "$#" -eq 0 ]; then
+    echo "Usage: omega-halo-ctl stripe <encode|decode|selftest> ..." >&2
+    exit 2
+  fi
+  "${SBIN}" "$@"
+}
+
+cmd_crdt() {
+  local CBIN
+  CBIN="$(detect_bin omega-halo-crdt)"
+  if [ "$#" -eq 0 ]; then
+    echo "Usage: omega-halo-ctl crdt <merge|slash|witness-mint|witness-verify|root|selftest> ..." >&2
+    exit 2
+  fi
+  "${CBIN}" "$@"
+}
+
+cmd_wormhole() {
+  ensure_dirs
+  local WBIN HBIN
+  WBIN="$(detect_bin omega-halo-wormhole)"
+  if [ "$#" -eq 0 ]; then
+    echo "Usage: omega-halo-ctl wormhole <relay|expose|dial|spark|selftest> ..." >&2
+    exit 2
+  fi
+  if [ "$1" = "spark" ]; then
+    shift
+    HBIN="$(detect_bin omega-halo)"
+    local PETS="${CONFIG_DIR}/petnames.tsv"
+    if [ ! -f "${PETS}" ]; then
+      echo "Spark Wormhole not configured yet. Register om://spark.drake first:" >&2
+      echo "  omega-halo-ctl petname-set spark.drake <spark_droid_pub_hex> <relay_region>" >&2
+      exit 3
+    fi
+    local RES_OUT PEER_PUB REG RELAY_ADDR WPORT
+    RES_OUT="$("${HBIN}" resolve "om://spark.drake" "${PETS}")"
+    PEER_PUB="$(printf '%s\n' "${RES_OUT}" | sed -n 's/.*droid_pub=\([0-9a-fA-F]*\).*/\1/p')"
+    REG="$(printf '%s\n' "${RES_OUT}" | sed -n 's/.*relay_region=\([^ ]*\).*/\1/p')"
+    RELAY_ADDR="${OMEGA_HALO_WORMHOLE_RELAY:-}"
+    WPORT="${OMEGA_HALO_WORMHOLE_PORT:-18090}"
+    if [ -z "${RELAY_ADDR}" ] && [ -f "${NODES_FILE}" ] && [ -n "${REG}" ]; then
+      local RIP
+      RIP="$(awk -F'\t' -v id="${REG}" 'NR>1 && $1==id { print $3; exit }' "${NODES_FILE}")"
+      if [ -n "${RIP}" ]; then
+        RELAY_ADDR="${RIP}:${OMEGA_HALO_WORMHOLE_RELAY_PORT:-19433}"
+      fi
+    fi
+    local KEY_P CERT_P ROOT_P
+    KEY_P="$(active_droid_key_path)"
+    CERT_P="${KEY_P%.key}.ompr"
+    ROOT_P="${CONFIG_DIR}/personal_root.pub"
+    [ -f "${ROOT_P}" ] || ROOT_P="${ROOT_PUB}"
+    if [ -z "${PEER_PUB}" ] || [ -z "${RELAY_ADDR}" ] || [ -z "${KEY_P}" ] || [ ! -f "${CERT_P}" ] || [ ! -f "${ROOT_P}" ]; then
+      echo "Resolved om://spark.drake (region=${REG:-unset}, pub=${PEER_PUB:0:16}...) but missing relay/OMPR01 cert." >&2
+      echo "Set OMEGA_HALO_WORMHOLE_RELAY=<ip:19433> or register relay node '${REG:-us-c}' and personal OMPR01 cert." >&2
+      exit 3
+    fi
+    nohup "${WBIN}" dial "127.0.0.1:${WPORT}" \
+      --relay "${RELAY_ADDR}" \
+      --peer-pub "${PEER_PUB}" \
+      --root "${ROOT_P}" \
+      --key "${KEY_P}" \
+      --cert "${CERT_P}" "$@" > "${CONFIG_DIR}/wormhole_spark.log" 2>&1 </dev/null &
+    printf '%s\n' "$!" > "${CONFIG_DIR}/wormhole_spark.pid"
+    echo "Spark Inference Wormhole (om://spark.drake, region=${REG}) active on 127.0.0.1:${WPORT} (pid=$!)"
+    return 0
+  fi
+  "${WBIN}" "$@"
+}
+
 cmd_lease_info() {
   ensure_dirs
   local HBIN RP LF HPUB CNT
@@ -551,8 +699,15 @@ omega-halo-ctl — Pure Seeded Omega (OM-2) Droid Central VPN & Sovereign Seed C
   omega-halo-ctl earn [seeds.omsd] [hot.pub]         Solve a bonus science shard to earn Turings & Express Lane
   omega-halo-ctl status [seeds.omsd] [hot.pub]       Show zero-PII Halo network stats & local lease status
   omega-halo-ctl omsd-verify <hot.pub> <seeds.omsd>  Verify signed OMSD01 Sovereign Seed directory
-  omega-halo-ctl receipt-verify <exit.pub> <r.omcr>  Verify signed 176B OMCR01 consumption receipt
+  omega-halo-ctl receipt-verify <exit.pub> <r.omcr>  Verify signed 176B OMHC01 consumption receipt
   omega-halo-ctl waist-check [halo.waist.tsv]        Verify declarative OM_WAIST_V1 manifest conformance
+  omega-halo-ctl route [rank|select] ...             Race signed OMSD01 seeds by RTT, reputation & stake (zero IP)
+  omega-halo-ctl resolve <om://uri> [args...]        Resolve om://<petname>, om://seed/<id>, or om://interplane/<repo>
+  omega-halo-ctl petname-set <name> <pub> <region>   Bind a local zero-IP om:// petname in petnames.tsv
+  omega-halo-ctl host <init|status|selftest> ...     Initialize or inspect a 1-command Sovereign Community Cell
+  omega-halo-ctl stripe <encode|decode|selftest> ... Systematic K-of-N GF(256) OMST01 Reed-Solomon cell codec
+  omega-halo-ctl crdt <merge|slash|witness-*|root>   Confluent CRDT lattice merge, 1-strike slash & OMWQ01 quorum
+  omega-halo-ctl wormhole <relay|expose|dial|spark>  Personal OMPR01 blind-relay OMWH01 wormhole (zero SSH)
   omega-halo-ctl droid-create <name> [strand_sha256] Mint a named Personal Droid + OMPR01 realm cert
   omega-halo-ctl lease-info                          Show Personal Realm, Turing quota & verify active OMHLV1 lease
   omega-halo-ctl add-node <id> <label> <ip> <pub>    Register a Halo Seed exit node
@@ -566,7 +721,7 @@ omega-halo-ctl — Pure Seeded Omega (OM-2) Droid Central VPN & Sovereign Seed C
   omega-halo-ctl system-off [Wi-Fi]                  Disable macOS system proxy (macOS only)
   omega-halo-ctl chrome                              Launch Chrome routed through Halo proxy (macOS only)
   omega-halo-ctl dashboard                           Open live benchmark dashboard (https://interplane.io/halo/)
-  omega-halo-ctl selftest                            Run Pure-OM-2 crypto + OMPR01 + OMHLV1 + OMCR01 + Turing self-test
+  omega-halo-ctl selftest                            Run Pure-OM-2 crypto + OMPR01 + OMHLV1 + OMHC01 + Turing self-test
   omega-halo-ctl off                                 Disconnect Omega Halo tunnel and system proxy
 EOF
 }
@@ -582,6 +737,13 @@ case "${CMD}" in
   omsd-verify)    cmd_omsd_verify "$@" ;;
   receipt-verify) cmd_receipt_verify "$@" ;;
   waist-check)    cmd_waist_check "$@" ;;
+  route)          cmd_route "$@" ;;
+  resolve)        cmd_resolve "$@" ;;
+  petname-set)    cmd_petname_set "$@" ;;
+  host)           cmd_host "$@" ;;
+  stripe)         cmd_stripe "$@" ;;
+  crdt)           cmd_crdt "$@" ;;
+  wormhole)       cmd_wormhole "$@" ;;
   droid-create)   cmd_droid_create "$@" ;;
   droid-quick)    cmd_droid_quick ;;
   lease-info)     cmd_lease_info ;;

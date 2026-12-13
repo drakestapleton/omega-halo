@@ -1,0 +1,103 @@
+# Omega Halo Milestone 3 Live Sovereign Fabric, Dual Proof & Wormhole Receipt
+
+Date: 2026-12-13 UTC
+Repo: /home/drakestapleton/workspace/omega-halo
+License: Apache-2.0 WITH LLVM-exception (SHA-256 c4cdd93ac70fe25b664c71dff5380032ad3d6b0b4474c43ad4d0edf7c7881fb2)
+Pinned Compiler: ~/omega-mv/seed/out/omc (Pure Seeded OM-2, zero C/gcc, zero Python hot-path scaffolding)
+
+## 1. Global Architecture & Magic Registry Closure (Zero Collisions)
+- aien-architecture-mv Global Magic Registry commit: 65069f7006d14331b0f139e01fe9db6fc8ce72a6
+  - OMCR01 -> OMHC01 collision with omega-immortal: RESOLVED
+  - Active M3 Halo wire magics registered: OMHC01 (176 B), OMST01 (64+shard_len B), OMWH01 (blind-relay wormhole), OMWQ01 (256 B)
+  - magic_registry_check.om: PASS (rows=36, duplicate negative control rc=68)
+- Binary emitter audit (omega-halo-exit-a64linux, omega-halo-exit-x86linux):
+  - strings count matching "OMCR01": 0 / 0
+  - Emits exclusively "OMHC01" / "OMHC01-RCPT-V1" (verified on 6-byte receipt header in gate_halo_mandate_seam.sh)
+- OM_WAIST_V1.1 manifest (halo.waist.tsv):
+  - OM_WAIST_V1 CHECK PASS organs=22 active=20 reserved=2 mechanism_slot=2 agile=1,1,1
+  - Canonical CRDT policy IR: artifacts/halo_crdt_policy.oir (SHA-256 3914bb4b840510dcb0d9e52b52e482c8332dd3f033234470cce857d9b40348b5, ngcheck ACCEPT)
+  - Canonical CRDT oracle IR: artifacts/halo_crdt_oracle.oir (SHA-256 338dc6513ba5b9d6d51ef1b061a585ba77799244c85641932742ded20e7f9085, ngcheck ACCEPT)
+
+## 2. Dual Formal Proofs (Pure-OM-2 Zero-Axiom OMEV01 No-Lean + Lean 4.36.0) & Mutant Collider
+- Pure-OM-2 omega-evidentia OMEV01 (artifacts/evidentia_m3_receipt.txt, proofs/halo_m3.espec):
+  - No-Lean environment check (env -i PATH=/usr/bin:/bin, command -v lean ABSENT):
+    - emit_rc=0 defs=4 thms=24 omev_bytes=36504
+    - kernel_verify_rc=0 thms=24 inds=2 axioms_mask=0x0000000000000000 used_axioms=NONE
+    - verify_dual_no_lean_rc=0 EVIDENTIA_VERIFIED_ONLY (lean_checked=0)
+    - --neg-flip-ge-gt negative control: refused rc=81 (both No-Lean and Dual-Check)
+  - Dual-Check with Lean 4.36.0: verify_dual_with_lean_rc=0 DUAL_VERIFIED (lean_checked=1)
+  - OMEV01 proof SHA-256: c08a21b8cabf35a0cc71914fcf4e35b01db69d54dbb0a6c557db13af2ef56727
+- Lean 4.36.0 Formal Suites (104/104 cumulative declarations, sorry_count: 0, native_decide_count: 0, #print axioms: axioms: [propext, Classical.choice, Quot.sound], broken_model_controls: 24/24 refuted):
+  - M1 + M2.5 proofs/HaloPolicyLaw.lean: 29/29 declarations (20 core + 9 broken-model negative controls)
+  - M2 + M2.5 proofs/HaloEnrollmentLaw.lean: 43/43 declarations (34 core + 9 broken-model negative controls)
+  - M3 proofs/HaloSovereignM3Law.lean: 32/32 declarations (26 core + 6 broken-model negative controls: neg_ctrl_crdt_noncomm, neg_ctrl_fraud_unslash, neg_ctrl_unbonded_bridge, neg_ctrl_under_k_reconstruct, neg_ctrl_foreign_wormhole, neg_ctrl_replay_wormhole)
+- Binary OSC1IR Mutant Collider (artifacts/mutants_m3_killed.tsv):
+  - M3 halo_crdt_policy.oir: 102/104 killed (98.1%), 102/102 non-equivalent killed (100.0%, 2 verified equivalent clamp-boundary survivors in fn 0 / fn 1)
+  - Cumulative M1 + M2 + M3: 400/412 killed (97.1%), 400/400 non-equivalent killed (100.0%)
+
+## 3. Local Pure-OM-2 E2E Gates (All 4 Suites PASS)
+- ./tests/gate_halo_e2e.sh: ALL PASS (with deterministic 256/256 flip_byte tamper from sibling commit b3fff0a preserved)
+- ./tests/gate_halo_m2_e2e.sh: ALL PASS
+- ./tests/gate_halo_mandate_seam.sh: ALL PASS (strict OMHC01 6-byte magic header + 176 B receipt + 1-bit tamper rc=61 + durable restart replay rc=66 + anti-self-escalation)
+- ./tests/gate_halo_m3_e2e.sh: ALL PASS:
+  - K-of-N GF(256) Reed-Solomon OMST01 striping: RS(2,3) 3/3 subsets & RS(4,6) 15/15 subsets bit-identical SHA-256; 1-bit shard tamper rc=61; under-K (<4) rc=62; bad agile tag rc=64
+  - Confluent CRDT Lattice + 256 B OMWQ01 3-Witness Quorum: A join B == B join A, (A join B) join C == A join (B join C), A join A == A; 1-strike verified fraud dominates clean state and revokes bridge/stripe; forged/duplicate witness quorum refused rc=61
+  - Day-1 omega-halo-host: unbonded host active for ROLE_SOVEREIGN_STRIPE (roles_mask=72, day-1 striping) and refused Legacy Bridge until >= 5,000,000 ub (5 Turings) + >= 3 witnesses; 1-strike fraud slashes to 0
+  - Personal OMPR01 Blind-Relay Wormhole (OMWH01): foreign-root droid refused rc=61 (0 bytes to target), same-root mutual X25519+Ed25519+ChaCha20-Poly1305 AEAD passes HTTP 200, --direct LAN-first upgrade verified
+  - Zero-IP om:// URI & omega-halo-router: petname/seed/forge resolution zero-IP, healthy seed ranking zero-IP, OMSD01 tamper rc=61 / expired rc=62 / bad agile rc=64
+
+## 4. Clean Isolated-HOME macOS Apple Silicon M3 Bundle Replay (Darwin 25.6.0 arm64)
+- Packaged via ./scripts/package-macos-app.sh with repo directory deleted before test execution
+- Executed under clean isolated environment: env -i HOME=/tmp/halo-m3-fakehome PATH=/usr/bin:/bin (zero ~/.local/bin)
+- BUNDLE_SHA256SUMS.txt: 10/10 OK (8 macOS companion Mach-O binaries + omega-halo-ctl + halo.waist.tsv)
+- otool -L audit: 9/9 Mach-O binaries link exactly 1 dylib (/usr/lib/libSystem.B.dylib)
+- codesign --verify --deep --strict: PASS (ad-hoc local signature, $0 signing fees)
+- OMEGA_HALO_CHECK=1: CTL_PATH resolved to bundle Contents/Resources/omega-halo-ctl; OMEGA-HALO-MENUBAR-MACOS CHECK PASS (26 menu verbs including Auto-Route Fastest Seeds and Spark Inference Wormhole)
+- Bundled omega-halo-macos selftest PASS; bogus-m3-cmd refused rc=2
+
+## 5. Honest Global Seed Inventory (6/11 Live, 5/11 Absent/Retired NOT_RUN) & Live M3 Rollout
+- Live owned GCP seeds verified RUNNING and upgraded atomically (6/11):
+  - ca (northamerica-northeast1-a): omega-halo-wormhole-relay=active (:19433 OPEN), omega-exit=active (omhc01=176), omega-droid=active, omega-halo-syncd=active, :19432 CLOSED
+  - us-c (us-central1-a): omega-halo-wormhole-relay=active (:19433 OPEN), omega-exit=active (omhc01=176), omega-droid=active, omega-halo-syncd=active, omega-halo-enroll=active (:19432 OPEN)
+  - us-c2 (us-central1-c): omega-halo-wormhole-relay=active (:19433 OPEN), omega-exit=active (omhc01=176), omega-droid=active, omega-halo-syncd=active, :19432 CLOSED
+  - us-e (us-east1-b): omega-halo-wormhole-relay=active (:19433 OPEN), omega-exit=active (omhc01=176), omega-droid=active, omega-halo-syncd=active, :19432 CLOSED
+  - us-s (us-south1-a): omega-halo-wormhole-relay=active (:19433 OPEN), omega-exit=active (omhc01=176), omega-droid=active, omega-halo-syncd=active, :19432 CLOSED
+  - us-v (us-east4-a): omega-halo-wormhole-relay=active (:19433 OPEN), omega-exit=active (omhc01=176), omega-droid=active, omega-halo-syncd=active, :19432 CLOSED
+- Extended 5/11 international regions (or, eu, jp, au, br): NOT_RUN / ABSENT_IN_GCP (verified across all GCP projects/accounts: zero matching VMs; eu/jp/au/br ports 19430/19431/22/8080 CLOSED; or ports 19430/19431/8080 CLOSED and port 22 SSH unreachable/reassigned)
+- Firewall isolation verified:
+  - allow-omega-wormhole (tcp:19433 on tag omega-exit): OPEN on 6/6 live seeds
+  - allow-omega-halo-enroll (tcp:19432 on tag omega-halo-enroll): OPEN on 1/6 (us-c ONLY), CLOSED on 5/6
+- Signed 6-seed M3 OMSD01 directory (seeds.omsd, 896 B, SHA-256 8b9fd852958983cc66b2fbcc184c3d625797d7c04f75512ef9191c2db70ac951):
+  - Issuer HOT_ROOT pub: df73e9697e036d3009d335f717b9d5ebcd7af7296b101367d813444348dedce5 (COLD_GUARDIAN strictly offline)
+  - Issued: 1797126990, Expires: 1804902990 (90 days), roles_mask: 95 (us-c), 93 (ca, us-c2, us-e, us-s, us-v)
+  - Zero-IP verify: OMSD01 VERIFY PASS count=6 regions=ca,us-c,us-c2,us-e,us-s,us-v (0 IPv4 strings emitted)
+- Live Pure-OM-2 omega-halo-router rank (6/6 healthy, zero raw IPs emitted, retires omega-auto-select.py):
+  - From DGX Spark (exit & stripe roles):
+    1. us-c2 (26 ms), 2. us-c (27 ms), 3. us-s (28 ms), 4. us-v (29 ms), 5. ca (35 ms), 6. us-e (41 ms)
+  - From Apple Silicon MacBook (Darwin 25.6.0 arm64):
+    1. us-c2 (26 ms), 2. us-c (27 ms), 3. us-s (28 ms), 4. us-v (29 ms), 5. ca (30 ms), 6. us-e (36 ms)
+
+## 6. Flagship Live Proof: Zero-SSH Personal OMPR01 Inference Wormhole (om://spark.drake)
+- Topology: Apple Silicon MacBook (omega-halo-wormhole-macos) -> Live GCP us-c :19433 Blind Relay -> DGX Spark (omega-halo-wormhole-a64linux) -> Localhost 127.0.0.1:18090 (omega-router -> Pure-OM-2 ollm)
+- Zero-IP Naming: omega-halo-macos resolve om://spark.drake -> OM_URI RESOLVE OK kind=petname name=spark.drake relay_region=us-c (0 IPv4 strings)
+- Loopback Firewall Isolation Proof: Direct MacBook HTTP probe to Spark LAN :18090 -> UNREACHABLE (proves :18090 is strictly loopback-only with zero open LAN/WAN ports)
+- Negative Control (Foreign-Root Adversary): Foreign-root droid dialed live us-c :19433 -> OMWH01 REFUSED foreign_root_or_bad_cert rc=61 (0 bytes delivered to Spark :18090)
+- Positive Control (Same-Root Mutual X25519+Ed25519+192B OMPR01 + ChaCha20-Poly1305 AEAD):
+  - Mutual handshake check over live us-c :19433: 196 ms (OMWH01 HANDSHAKE PASS)
+  - Live GET /health over blind relay: HTTP 200 in 229.7 ms (engine=omega-router, mode=b8-mux)
+  - Live GET /v1/models over blind relay: HTTP 200 in 336.5 ms (qwen4-35b-a3b-nvfp4, qwen4-35b-a3b-om2, omega-llm-15.8m-om2)
+- Side-by-Side Live Inference Benchmark (model=omega-llm-15.8m-om2, 32 completion tokens, temperature=0, 3 trials each):
+  - Zero-SSH Global OMWH01 Blind Relay (via live us-c :19433):
+    - Trial 1: 2.525 s (HTTP 200, 32 tok), Trial 2: 1.448 s (HTTP 200, 32 tok, 22.10 tok/s), Trial 3: 1.403 s (HTTP 200, 32 tok, 22.82 tok/s)
+    - Median: 1.448 s (22.10 tok/s)
+  - Traditional LAN SSH -L Tunnel (MacBook -> Spark LAN SSH -> 127.0.0.1:18090):
+    - Trial 1: 1.602 s (HTTP 200, 32 tok), Trial 2: 1.188 s (HTTP 200, 32 tok), Trial 3: 1.336 s (HTTP 200, 32 tok)
+    - Median: 1.336 s (23.95 tok/s)
+  - DGX Spark Direct Localhost Baseline (127.0.0.1:18090, zero network hop):
+    - Trial 1: 1.146 s (HTTP 200, 32 tok), Trial 2: 1.065 s (HTTP 200, 32 tok), Trial 3: 1.169 s (HTTP 200, 32 tok)
+    - Median: 1.146 s (27.92 tok/s)
+  - Measured Blind-Relay Overhead vs LAN SSH Tunnel: +112 ms median (+8.4%), delivering 92.3% of LAN SSH end-to-end throughput across the public Internet with zero SSH credentials, zero open home ports, and zero plaintext exposed to the relay.
+
+## 7. Honest GPU Scope & Negative Controls
+- GB10 GPU 35B models (qwen4-35b-a3b-om2 / qwen4-35b-a3b-nvfp4): NOT_RUN in this window (GB10 VFIO device held by live background omega-vfio-compute-32g-v6 reflex daemon, left untouched per non-disruption safety rules).
+- GPU Execution: verdict: NOT_RUN (pure CPU/network protocol workload; XID_DELTA=0).

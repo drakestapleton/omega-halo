@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
 # Build all Pure Seeded Omega (OM-2) binaries for omega-halo:
-#   - omega-halo-{a64linux,x86linux,macos}        (Droid Realm OMPR01 + OMHLV1 + OMEN01 Join/Earn/Status + WAIST CLI)
-#   - omega-halo-omsd-{a64linux,x86linux,macos}   (Signed Binary OMSD01 Sovereign Seed Directory Tool)
-#   - omega-halo-enroll-{a64linux,x86linux}       (OMEN01 Framed TCP :19432 Admission Droid Server)
-#   - omega-halo-syncd-{a64linux,x86linux}        (Atomic Monotonic-Quarantine Lease Projector & Sync Daemon)
-#   - omega-halo-exit-{a64linux,x86linux}         (OMTN01-MUX Exit + SMTP block + Turing Reserve Gatekeeper)
-#   - omega-halo-client-{a64linux,x86linux,macos} (OMTN01-MUX Encrypted SOCKS5 Client)
-#   - omega-halo-pool-{a64linux,x86linux,macos}   (Lean 4-verified Multi-Node Telemetry Pool Router)
-#   - omega-halo-menubar-macos                    (Native Apple Silicon AppKit Menu Bar App)
+#   - omega-halo-{a64linux,x86linux,macos}          (Droid Realm OMPR01 + OMHLV1 + OMEN01 + om:// URI + WAIST CLI)
+#   - omega-halo-omsd-{a64linux,x86linux,macos}     (Signed Binary OMSD01 Sovereign Seed Directory Tool)
+#   - omega-halo-enroll-{a64linux,x86linux}         (OMEN01 Framed TCP :19432 Admission Droid Server)
+#   - omega-halo-syncd-{a64linux,x86linux}          (Atomic Monotonic-Quarantine Lease Projector & Sync Daemon)
+#   - omega-halo-exit-{a64linux,x86linux}           (OMTN01-MUX Exit + SMTP block + Turing Reserve Gatekeeper)
+#   - omega-halo-client-{a64linux,x86linux,macos}   (OMTN01-MUX Encrypted SOCKS5 Client)
+#   - omega-halo-pool-{a64linux,x86linux,macos}     (Lean 4-verified Multi-Node Telemetry Pool Router)
+#   - omega-halo-stripe-{a64linux,x86linux,macos}   (Systematic K-of-N GF(256) OMST01 Reed-Solomon Cell Codec)
+#   - omega-halo-crdt-{a64linux,x86linux,macos}     (Confluent CRDT Lattice + 1-Strike Slash + 256B OMWQ01 Quorum)
+#   - omega-halo-wormhole-{a64linux,x86linux,macos} (Personal OMPR01 Blind-Relay OMWH01 Wormhole)
+#   - omega-halo-router-{a64linux,x86linux,macos}   (Autonomous Health, RTT & Role-Aware Racing Router)
+#   - omega-halo-host-{a64linux,x86linux}           (1-Command Sovereign Community Cell Initializer & Status)
+#   - omega-halo-menubar-macos                      (Native Apple Silicon AppKit Menu Bar App)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -32,6 +37,13 @@ CRYPTO=(
   "$ROOT/src/crypto/ed_sign.om"
   "$ROOT/src/crypto/chacha.om"
   "$ROOT/src/crypto/x25519.om"
+)
+
+ED_CRYPTO=(
+  "$ROOT/src/crypto/sha256.om"
+  "$ROOT/src/crypto/sha512.om"
+  "$ROOT/src/crypto/ed25519.om"
+  "$ROOT/src/crypto/ed_sign.om"
 )
 
 build_linux_pair() {
@@ -90,11 +102,27 @@ if [ "$TARGET" = "all" ] || [ "$TARGET" = "linux" ] || [ "$TARGET" = "ctl" ]; th
   build_linux_pair omega-halo "${CRYPTO[@]}" \
     "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
     "$ROOT/src/halo_policy_core.om" "$ROOT/src/halo_enroll_policy.om" \
-    "$ROOT/src/halo_science_shard.om" "$ROOT/src/halo_client_join.om" "$ROOT/src/halo_ctl.om"
+    "$ROOT/src/halo_science_shard.om" "$ROOT/src/halo_client_join.om" \
+    "$ROOT/src/halo_om_uri.om" "$ROOT/src/halo_ctl.om"
 
   echo "Building omega-halo-omsd directory tool (a64linux + x86linux)..."
   build_linux_pair omega-halo-omsd "${CRYPTO[@]}" \
     "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" "$ROOT/src/halo_omsd.om"
+
+  echo "Building omega-halo-stripe K-of-N codec (a64linux + x86linux)..."
+  build_linux_pair omega-halo-stripe \
+    "$ROOT/src/crypto/sha256.om" "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_crdt_policy.om" "$ROOT/src/halo_rs_stripe.om"
+
+  echo "Building omega-halo-crdt confluent lattice (a64linux + x86linux)..."
+  build_linux_pair omega-halo-crdt "${ED_CRYPTO[@]}" \
+    "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_crdt_policy.om" "$ROOT/src/halo_crdt_lattice.om"
+
+  echo "Building omega-halo-router racing router (a64linux + x86linux)..."
+  build_linux_pair omega-halo-router "${CRYPTO[@]}" \
+    "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_enroll_policy.om" "$ROOT/src/halo_router.om"
 fi
 
 if [ "$TARGET" = "all" ] || [ "$TARGET" = "linux" ] || [ "$TARGET" = "server" ]; then
@@ -113,6 +141,16 @@ if [ "$TARGET" = "all" ] || [ "$TARGET" = "linux" ] || [ "$TARGET" = "server" ];
   build_linux_pair omega-halo-syncd \
     "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
     "$ROOT/src/halo_enroll_policy.om" "$ROOT/src/halo_syncd.om"
+
+  echo "Building omega-halo-wormhole blind relay & client (a64linux + x86linux)..."
+  build_linux_pair omega-halo-wormhole "${CRYPTO[@]}" \
+    "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_crdt_policy.om" "$ROOT/src/halo_wormhole.om"
+
+  echo "Building omega-halo-host community cell tool (a64linux + x86linux)..."
+  build_linux_pair omega-halo-host "${ED_CRYPTO[@]}" \
+    "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_crdt_policy.om" "$ROOT/src/halo_host.om"
 fi
 
 if [ "$TARGET" = "all" ] || [ "$TARGET" = "linux" ] || [ "$TARGET" = "client" ]; then
@@ -130,12 +168,33 @@ if [ "$TARGET" = "all" ] || [ "$TARGET" = "macos" ]; then
   build_macos_bin omega-halo-macos "${CRYPTO[@]}" \
     "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" "$ROOT/src/plat_macos_cli_ext.om" \
     "$ROOT/src/halo_policy_core.om" "$ROOT/src/halo_enroll_policy.om" \
-    "$ROOT/src/halo_science_shard.om" "$ROOT/src/halo_client_join.om" "$ROOT/src/halo_ctl.om"
+    "$ROOT/src/halo_science_shard.om" "$ROOT/src/halo_client_join.om" \
+    "$ROOT/src/halo_om_uri.om" "$ROOT/src/halo_ctl.om"
 
   echo "Building omega-halo-omsd-macos (a64macos Mach-O)..."
   build_macos_bin omega-halo-omsd-macos "${CRYPTO[@]}" \
     "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" "$ROOT/src/plat_macos_cli_ext.om" \
     "$ROOT/src/halo_omsd.om"
+
+  echo "Building omega-halo-stripe-macos (a64macos Mach-O)..."
+  build_macos_bin omega-halo-stripe-macos \
+    "$ROOT/src/crypto/sha256.om" "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" \
+    "$ROOT/src/plat_macos_cli_ext.om" "$ROOT/src/halo_crdt_policy.om" "$ROOT/src/halo_rs_stripe.om"
+
+  echo "Building omega-halo-crdt-macos (a64macos Mach-O)..."
+  build_macos_bin omega-halo-crdt-macos "${ED_CRYPTO[@]}" \
+    "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" "$ROOT/src/plat_macos_cli_ext.om" \
+    "$ROOT/src/halo_crdt_policy.om" "$ROOT/src/halo_crdt_lattice.om"
+
+  echo "Building omega-halo-wormhole-macos (a64macos Mach-O)..."
+  build_macos_bin omega-halo-wormhole-macos "${CRYPTO[@]}" \
+    "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" "$ROOT/src/plat_macos_cli_ext.om" \
+    "$ROOT/src/halo_crdt_policy.om" "$ROOT/src/halo_wormhole.om"
+
+  echo "Building omega-halo-router-macos (a64macos Mach-O)..."
+  build_macos_bin omega-halo-router-macos "${CRYPTO[@]}" \
+    "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" "$ROOT/src/plat_macos_cli_ext.om" \
+    "$ROOT/src/halo_enroll_policy.om" "$ROOT/src/halo_router.om"
 
   echo "Building omega-halo-client-macos (a64macos Mach-O)..."
   build_macos_bin omega-halo-client-macos "${CRYPTO[@]}" \

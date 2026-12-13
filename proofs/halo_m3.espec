@@ -1,0 +1,179 @@
+espec_version 1
+namespace HaloM3Evidentia
+axiom_optin 0
+
+# Pure-OM-2 / Lean 4 dual-checked M3 invariants for Omega Halo:
+#   1. Confluent CRDT fraud dominance & idempotence
+#   2. Turing-bonded Bridge stake floor & Day-1 Sovereign Striping
+#   3. K-of-N GF(256) MDS reconstruction bounds
+#   4. Personal OMPR01 Blind-Relay Wormhole isolation
+#   5. Broken-model negative controls (False from contradictory models)
+
+def crdtFraudJoin (a:Bool) (b:Bool) : Bool := a || b
+def bridgeGate (f:Bool) (s:Bool) (w:Bool) (q:Bool) : Bool := (!f) && s && w && q
+def stripeGate (f:Bool) : Bool := !f
+def wormholeGate (r:Bool) (c:Bool) (q:Bool) (p:Bool) : Bool := r && c && (!q) && (!p)
+
+# 1. Confluent CRDT Fraud Dominance Laws
+theorem m3_fraud_join_idemp
+  params (a:Bool)
+  conclude (crdtFraudJoin a a) = a
+  proof bool_cases a
+end
+
+theorem m3_fraud_left_dom
+  params (b:Bool)
+  conclude (crdtFraudJoin true b) = true
+  proof bool_cases b
+end
+
+theorem m3_fraud_right_dom
+  params (a:Bool)
+  conclude (crdtFraudJoin a true) = true
+  proof bool_cases a
+end
+
+theorem m3_fraud_blocks_bridge
+  params (s:Bool)
+  conclude (bridgeGate true s true true) = false
+  proof bool_cases s
+end
+
+theorem m3_fraud_blocks_stripe
+  conclude (stripeGate true) = false
+  proof refl
+end
+
+# 2. Turing-Bonded Bridge Stake Floor & Day-1 Sovereign Striping
+theorem m3_day1_stripe_ok
+  conclude (stripeGate false) = true
+  proof refl
+end
+
+theorem m3_day1_bridge_refused
+  params (w:Bool)
+  conclude (bridgeGate false false w true) = false
+  proof bool_cases w
+end
+
+theorem m3_bridge_no_quorum
+  params (s:Bool)
+  conclude (bridgeGate false s true false) = false
+  proof bool_cases s
+end
+
+theorem m3_bridge_stake_pos
+  params (stakeUb:Int)
+  assume h1 : stakeUb >= 5000000
+  conclude stakeUb >= 1
+  proof farkas 4999999 1
+end
+
+theorem m3_slashed_below_floor
+  params (slashedUb:Int)
+  assume h1 : slashedUb <= 0
+  conclude slashedUb < 5000000
+  proof farkas 4999999 1
+end
+
+theorem m3_bridge_quorum_pos
+  params (witCnt:Int)
+  assume h1 : witCnt >= 3
+  conclude witCnt >= 1
+  proof farkas 2 1
+end
+
+# 3. K-of-N MDS Erasure Bound & Wire Constants
+theorem m3_rs_received_pos
+  params (k:Int) (n:Int) (rec:Int)
+  assume h1 : k >= 1
+  assume h2 : k <= n
+  assume h3 : n <= 16
+  assume h4 : rec >= k
+  conclude rec >= 1
+  proof farkas 0 1 0 0 1
+end
+
+theorem m3_rs_parity_nonneg
+  params (k:Int) (n:Int)
+  assume h1 : k <= n
+  conclude n - k >= 0
+  proof farkas 0 1
+end
+
+theorem m3_rs_k_le_max
+  params (k:Int) (n:Int)
+  assume h1 : k <= n
+  assume h2 : n <= 16
+  conclude k <= 16
+  proof farkas 0 1 1
+end
+
+theorem m3_rs_valid_window
+  params (k:Int) (n:Int)
+  assume h1 : k >= 1
+  assume h2 : k <= n
+  conclude (k >= 1) /\ (k <= n)
+  proof and_intro 0 1
+end
+
+theorem m3_omst01_hdr_bytes
+  conclude 6 + 6 + 4 + 8 + 8 + 32 = 64
+  proof refl
+end
+
+# 4. Personal OMPR01 Blind-Relay Wormhole Isolation
+theorem m3_wh_foreign_refused
+  params (c:Bool)
+  conclude (wormholeGate false c false false) = false
+  proof bool_cases c
+end
+
+theorem m3_wh_bad_cert_refused
+  params (r:Bool)
+  conclude (wormholeGate r false false false) = false
+  proof bool_cases r
+end
+
+theorem m3_wh_quar_refused
+  params (r:Bool)
+  conclude (wormholeGate r true true false) = false
+  proof bool_cases r
+end
+
+theorem m3_wh_replay_refused
+  params (r:Bool)
+  conclude (wormholeGate r true false true) = false
+  proof bool_cases r
+end
+
+theorem m3_wh_valid_admitted
+  conclude (wormholeGate true true false false) = true
+  proof refl
+end
+
+# 5. Broken-Model Negative Controls (Contradictions -> False)
+theorem m3_neg_under_k
+  params (k:Int) (rec:Int)
+  assume h1 : rec >= k
+  assume h2 : rec < k
+  conclude False
+  proof neg_farkas 0 1 1
+end
+
+theorem m3_neg_unbonded_bridge
+  params (stakeUb:Int)
+  assume h1 : stakeUb >= 5000000
+  assume h2 : stakeUb <= 4999999
+  conclude False
+  proof neg_farkas 0 1 1
+end
+
+theorem m3_neg_over_max_n
+  params (k:Int) (n:Int)
+  assume h1 : k <= n
+  assume h2 : n <= 16
+  assume h3 : k >= 17
+  conclude False
+  proof neg_farkas 0 1 1 1
+end

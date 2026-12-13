@@ -81,3 +81,8 @@ fn pl_open_wr path view uchar * mode int to long
   end
   ret fd
 end
+
+fn pl_tcp_listen_port ipv4 ulong port ulong out_port edit ulong 1 to long
+  put out_port 0 port
+  ret pl_tcp_listen ipv4 port
+end

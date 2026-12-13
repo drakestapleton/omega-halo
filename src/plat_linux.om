@@ -162,6 +162,10 @@ end
 ret fd
 end
 
+fn pl_tcp_listen_port ipv4 ulong port ulong out_port edit ulong 1 to long
+ret pl_tcp_listen ipv4 port out_port
+end
+
 fn pl_tcp_listen_rp ipv4 ulong port ulong out_port edit ulong 1 to long
 if eq ipv4 0
 ret -12

@@ -13,7 +13,7 @@ const HC_OMPR_LEN ulong 192
 const HC_OMHL_LEN ulong 192
 const HC_OMCR_LEN ulong 176
 
-text hc_use "usage:\n  omega-halo selftest\n  omega-halo root-init <prefix>\n  omega-halo droid-create <root.key> <droid_prefix> [strand_sha256_hex]\n  omega-halo droid-verify <root.pub> <cert.ompr>\n  omega-halo lease-mint <issuer.key> <droid.pub|hex> <turing_ub> <waste> <issued_s> <expires_s> <out.omhl>\n  omega-halo lease-verify <issuer.pub> <lease.omhl> <now_s>\n  omega-halo receipt-verify <exit.pub|hex> <receipt.omcr> [droid.pub|hex]\n  omega-halo turing-eval <is_owner> <has_rcpt> <cur_ub> <cur_waste> <delta_ub> <omrc_ok> <used_mib> <req_mib> <vm_base> <vm_contrib>\n  omega-halo join <seeds.omsd> <hot.pub> <state_dir> [--override-enroll <ip:port>] [--bad-witness] [--replay]\n  omega-halo earn <seeds.omsd> <hot.pub> <state_dir> [--override-enroll <ip:port>] [--bad-witness] [--replay]\n  omega-halo status <seeds.omsd> <hot.pub> <state_dir> [--override-enroll <ip:port>]\n  omega-halo omsd-verify <hot.pub> <seeds.omsd> <now_s>\n  omega-halo waist-check <halo.waist.tsv>\n"
+text hc_use "usage:\n  omega-halo selftest\n  omega-halo root-init <prefix>\n  omega-halo droid-create <root.key> <droid_prefix> [strand_sha256_hex]\n  omega-halo droid-verify <root.pub> <cert.ompr>\n  omega-halo lease-mint <issuer.key> <droid.pub|hex> <turing_ub> <waste> <issued_s> <expires_s> <out.omhl>\n  omega-halo lease-verify <issuer.pub> <lease.omhl> <now_s>\n  omega-halo receipt-verify <exit.pub|hex> <receipt.omcr> [droid.pub|hex]\n  omega-halo turing-eval <is_owner> <has_rcpt> <cur_ub> <cur_waste> <delta_ub> <omrc_ok> <used_mib> <req_mib> <vm_base> <vm_contrib>\n  omega-halo join <seeds.omsd> <hot.pub> <state_dir> [--override-enroll <ip:port>] [--bad-witness] [--replay]\n  omega-halo earn <seeds.omsd> <hot.pub> <state_dir> [--override-enroll <ip:port>] [--bad-witness] [--replay]\n  omega-halo status <seeds.omsd> <hot.pub> <state_dir> [--override-enroll <ip:port>]\n  omega-halo omsd-verify <hot.pub> <seeds.omsd> <now_s>\n  omega-halo waist-check <halo.waist.tsv>\n  omega-halo resolve <om://uri> [seeds.omsd hot.pub petnames.tsv]\n  omega-halo petname-set <petnames.tsv> <name> <pub_hex> <region>\n"
 text hc_c_self "selftest"
 text hc_c_root "root-init"
 text hc_c_dcr "droid-create"
@@ -27,22 +27,26 @@ text hc_c_earn "earn"
 text hc_c_stat "status"
 text hc_c_omsd "omsd-verify"
 text hc_c_wst "waist-check"
+text hc_c_res "resolve"
+text hc_c_pset "petname-set"
 text hc_ext_key ".key"
 text hc_ext_pub ".pub"
 text hc_ext_ompr ".ompr"
 text hc_m_ompr "OMPR01"
 text hc_m_omhl "OMHLV1"
 text hc_m_omcr "OMCR01"
+text hc_m_omhc "OMHC01"
 text hc_dom_ompr "OMPR01-REALM-V1"
 text hc_dom_omhl "OMHLV1-LEASE-V1"
 text hc_dom_omcr "OMCR01-RCPT-V1"
-text hc_rv_ok "OMCR01 RECEIPT VERIFY PASS droid="
+text hc_dom_omhc "OMHC01-RCPT-V1"
+text hc_rv_ok "OMHC01 RECEIPT VERIFY PASS droid="
 text hc_rv_in " bytes_in="
 text hc_rv_out " bytes_out="
 text hc_rv_tot " total_bytes="
 text hc_rv_qb " quota_bytes="
 text hc_rv_ts " ts="
-text hc_rv_no "OMCR01 RECEIPT REFUSED tamper_or_sig rc=61\n"
+text hc_rv_no "OMHC01 RECEIPT REFUSED tamper_or_sig rc=61\n"
 text hc_kgen_ok "OMEGA-HALO ROOT OK pub="
 text hc_dcr_ok "OMEGA-HALO DROID OK pub="
 text hc_dcr_rt " root="
@@ -62,7 +66,7 @@ text hc_te_3 " quarantined="
 text hc_te_4 " quota_mib="
 text hc_te_5 " lane="
 text hc_te_6 " admit="
-text hc_self_ok "OMEGA-HALO SELFTEST PASS crypto=rfc7748+rfc8032 ompr01=strict_192_61 omhlv1=strict_61 smtp_block=25,465,587 turing_reserve=isolated omsd01=strict_61_62_64 omqt01=strict_176_61 shards=labs+ca waist=om_waist_v1\n"
+text hc_self_ok "OMEGA-HALO SELFTEST PASS crypto=rfc7748+rfc8032 ompr01=strict_192_61 omhlv1=strict_61 smtp_block=25,465,587 turing_reserve=isolated omsd01=strict_61_62_64 omqt01=strict_176_61 shards=labs+ca waist=om_waist_v1 om_uri=pet+seed+forge\n"
 text hc_self_fail "OMEGA-HALO SELFTEST FAIL code="
 text hc_err_io "omega-halo: io_or_key_error\n"
 text hc_rfc_a "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a"
@@ -543,13 +547,36 @@ fn hc_cmd_lease_verify argc ulong to int
   ret 0
 end
 
+fn hc_rcpt_kind rcpt view uchar 176 to ulong
+  ok_hc = true
+  for i ulong 6
+    if ne get rcpt i get hc_m_omhc i
+      ok_hc = false
+      break
+    end
+  end
+  if ok_hc
+    ret 2
+  end
+  ok_cr = true
+  for i ulong 6
+    if ne get rcpt i get hc_m_omcr i
+      ok_cr = false
+      break
+    end
+  end
+  if ok_cr
+    ret 1
+  end
+  ret 0
+end
+
 fn hc_verify_omcr exit_pk view uchar 32 droid_pk view uchar 32 chk_dpk bool rcpt view uchar 176 to ulong
   m = new uchar 65536 0
   sg = new uchar 64 0
-  for i ulong 6
-    if ne get rcpt i get hc_m_omcr i
-      ret 61
-    end
+  rk = hc_rcpt_kind rcpt
+  if eq rk 0
+    ret 61
   end
   if or ne get rcpt 6 1 ne get rcpt 7 0
     ret 61
@@ -580,7 +607,12 @@ fn hc_verify_omcr exit_pk view uchar 32 droid_pk view uchar 32 chk_dpk bool rcpt
   for i ulong 64
     put sg i get rcpt add 112 i
   end
-  ml = hc_prep_msg hc_dom_omcr part rcpt 0 112 m
+  ml = ulong 0
+  if eq rk 2
+    ml = hc_prep_msg hc_dom_omhc part rcpt 0 112 m
+  else
+    ml = hc_prep_msg hc_dom_omcr part rcpt 0 112 m
+  end
   if eq edverify exit_pk m ml sg ulong 0 ulong 1
     ret 0
   end
@@ -649,7 +681,7 @@ fn hc_selftest_omcr to ulong
   put dpk 0 29
   ues_pubkey esd epk
   for i ulong 6
-    put rcpt i get hc_m_omcr i
+    put rcpt i get hc_m_omhc i
   end
   put rcpt 6 1
   put rcpt 7 0
@@ -662,7 +694,7 @@ fn hc_selftest_omcr to ulong
   ul_put_u64le rcpt 88 1000000
   ul_put_u64le rcpt 96 1048576
   ul_put_u64le rcpt 104 1700000000
-  ml = hc_prep_msg hc_dom_omcr part rcpt 0 112 m
+  ml = hc_prep_msg hc_dom_omhc part rcpt 0 112 m
   ues_sign esd m ml sg
   for i ulong 64
     put rcpt add 112 i get sg i
@@ -901,6 +933,13 @@ fn hc_cmd_selftest to int
     ul_eputs ul_nl
     ret int rc
   end
+  rc = om_uri_selftest
+  if ne rc 0
+    ul_eputs hc_self_fail
+    ul_eput_u64 rc
+    ul_eputs ul_nl
+    ret int rc
+  end
   ul_puts hc_self_ok
   ul_flush 1
   ret 0
@@ -921,6 +960,12 @@ fn hc_dispatch_m2 argc ulong to int
   end
   if hc_arg_eq 1 hc_c_wst
     ret hj_cmd_waist_check argc
+  end
+  if hc_arg_eq 1 hc_c_res
+    ret ou_cmd_resolve argc
+  end
+  if hc_arg_eq 1 hc_c_pset
+    ret ou_cmd_petname_set argc
   end
   ul_eputs hc_use
   ret 2

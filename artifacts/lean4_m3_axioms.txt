@@ -1,0 +1,36 @@
+'HaloSovereignM3Law.hcp_omir_identity_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloSovereignM3Law.crdt_join_comm' depends on axioms: [propext, Quot.sound]
+'HaloSovereignM3Law.crdt_join_assoc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloSovereignM3Law.crdt_join_output_canonical' depends on axioms: [propext, Quot.sound]
+'HaloSovereignM3Law.crdt_join_idemp_canonical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloSovereignM3Law.crdt_join_idemp_post_join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloSovereignM3Law.canon_join_comm' depends on axioms: [propext, Quot.sound]
+'HaloSovereignM3Law.canon_join_assoc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloSovereignM3Law.canon_join_idemp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloSovereignM3Law.fraud_dominates_join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloSovereignM3Law.fraud_join_revokes_bridge_and_stripe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloSovereignM3Law.apply_fraud_verified_slashes_all_credit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloSovereignM3Law.apply_fraud_unverified_is_noop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloSovereignM3Law.fraud_monotonic_over_any_merge_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloSovereignM3Law.day1_zero_stake_host_can_stripe_not_bridge' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloSovereignM3Law.bridge_eligible_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloSovereignM3Law.sovereign_stripe_eligible_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloSovereignM3Law.rs_params_ok_exact_iff' depends on axioms: [propext]
+'HaloSovereignM3Law.rs_standard_profiles_valid' does not depend on any axioms
+'HaloSovereignM3Law.gf256_xor_cancel_left' depends on axioms: [propext, Quot.sound]
+'HaloSovereignM3Law.gf256_xor_cancel_right' depends on axioms: [propext, Quot.sound]
+'HaloSovereignM3Law.gf256_xor_comm_and_assoc' depends on axioms: [propext, Quot.sound]
+'HaloSovereignM3Law.wormhole_admit_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloSovereignM3Law.wormhole_foreign_root_always_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloSovereignM3Law.wormhole_bad_cert_quarantine_or_replay_always_refused' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloSovereignM3Law.m3_wire_headers_aligned' does not depend on any axioms
+'HaloSovereignM3Law.neg_ctrl_crdt_noncomm' does not depend on any axioms
+'HaloSovereignM3Law.neg_ctrl_fraud_unslash' does not depend on any axioms
+'HaloSovereignM3Law.neg_ctrl_unbonded_bridge' does not depend on any axioms
+'HaloSovereignM3Law.neg_ctrl_under_k_reconstruct' does not depend on any axioms
+'HaloSovereignM3Law.neg_ctrl_foreign_wormhole' does not depend on any axioms
+'HaloSovereignM3Law.neg_ctrl_replay_wormhole' does not depend on any axioms

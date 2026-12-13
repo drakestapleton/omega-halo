@@ -1,17 +1,19 @@
 # `OM_WAIST_V1.1`: Omega Halo Globally Aligned Immortal Hourglass Waist Specification
 
-**Status:** Normative for Omega Halo Milestone 2 / 2.5 Global Alignment (pure Seeded Omega `OM-2`, zero C/gcc, zero Python/shell hot-path scaffolding; declarative manifest header remains `# OM_WAIST_V1` for wire/CLI backwards compatibility).  
+**Status:** Normative for Omega Halo Milestone 2 / 2.5 / 3 (pure Seeded Omega `OM-2`, zero C/gcc, zero Python/shell hot-path scaffolding; declarative manifest header remains `# OM_WAIST_V1` for wire/CLI backwards compatibility).  
 **License:** Apache-2.0 WITH LLVM-exception (see [LICENSE](../LICENSE) and [NOTICE](../NOTICE)).  
-**Canonical Policy IR:** [src/halo_enroll_policy.om](../src/halo_enroll_policy.om) -> `artifacts/halo_enroll_policy.oir` (`SHA-256 0c6db1cdbfdcae793e179e3d745f597ebc807447406ce615e15f921f9394ef68`).
+**Canonical Policy IRs:**
+- [src/halo_enroll_policy.om](../src/halo_enroll_policy.om) -> `artifacts/halo_enroll_policy.oir` (`SHA-256 0c6db1cdbfdcae793e179e3d745f597ebc807447406ce615e15f921f9394ef68`)
+- [src/halo_crdt_policy.om](../src/halo_crdt_policy.om) -> `artifacts/halo_crdt_policy.oir` (`SHA-256 3914bb4b840510dcb0d9e52b52e482c8332dd3f033234470cce857d9b40348b5`)
 
 ## What This Unlocks
 
-`OM_WAIST_V1.1` aligns Omega Halo's 4-contract hourglass waist directly with the global 4-layer architecture locked in `ADR 0047` (`aien-architecture-mv` `ad839a6` + Amendment `2026-12-12b`), the canonical Intelligence Compiler contracts in `omega-immortal` (`2b4b26e`), the zero-axiom deductive proof kernel in `omega-evidentia` (`f85e148`), the fail-closed `OSC1IR v2` (`version=10`) lifter in `omega-inspector` (`904ef25`), the 6-droid Science Council in `omega-droids` (`752d817`), and cross-vendor Pure-OM-2 silicon (`GB10`, `H100 sm_90`, `MI300X`/`MI325X`):
+`OM_WAIST_V1.1` aligns Omega Halo's 4-contract hourglass waist directly with the global 4-layer architecture locked in `ADR 0047` (`aien-architecture-mv` `ad839a6` + Amendments `2026-12-12b` and `2026-12-12c`), the global `MAGIC_REGISTRY.tsv` uniqueness gate (`OMHC01`, `OMST01`, `OMWH01`, `OMWQ01` registered with zero collisions), the canonical Intelligence Compiler contracts in `omega-immortal` (`2b4b26e`), the zero-axiom deductive proof kernel in `omega-evidentia` (`f85e148`), the fail-closed `OSC1IR v2` (`version=10`) lifter in `omega-inspector` (`904ef25`), the 6-droid Science Council in `omega-droids` (`752d817`), and cross-vendor Pure-OM-2 silicon (`GB10`, `H100 sm_90`, `MI300X`/`MI325X`):
 
 1. **Compute & Mechanism Unit (`COMPUTE_IR` / `MECHANISM_SLOT`):** Canonical portable `OSC1IR` / `OSC1IR v2` (`version=10`) + proof capsules (`OMEV01`, `OMPC01`, `OMRC01`, `OMSC01`) bound directly to `omega-immortal`'s canonical weight-free mechanism contracts (`OMUM01`, `OMPT01`, `OMIA01`, `OMCR01` + `om-kernel`, `OMGN01`), retiring the earlier M2 placeholder `OMMX01`.
-2. **Confluent Memory (`CONFLUENT_MEM`):** Layer 2 `bazinga` (`495a3e5`) convergent `OMZA01` proof lattice + join-semilattice CRDT atoms (`OMHLV1`, `OMQT01`) projected atomically into live seed allowlists and leases with zero restarts.
-3. **Cell Wall & Energy (`CELL_WALL`):** Layer 1 `open-humanity` constitutional root (`CONSTITUTION.md`, Personal Data Firewall) + Layer 4 `omega-halo` cryptographic `OMPR01` (192 B) personal isolation, Two-Tier Admission (`OMBN01` useful-work Base VPN onboarding vs strict `OMRC01` `T > 0` Express/GPU/`oh-infer` compute), metered `OMCR01` (176 B) consumption receipts, monotonic `OMQT01` (176 B) quarantine, and strict non-escalation boundaries.
-4. **Agile Envelope (`AGILE_ENVELOPE`):** Explicit algorithm-agile prefix (`hash_alg_u16`, `crypto_suite_u16`, `carrier_id_u16`) on every directory and admission frame (`OMSD01`, `OMEN01`, `OMTN01`), replacing hardcoded algorithms and raw IPs in protocol laws.
+2. **Confluent Memory (`CONFLUENT_MEM`):** Layer 2 `bazinga` (`495a3e5`) convergent `OMZA01` proof lattice + join-semilattice CRDT engine (`halo_crdt_policy.om`, `OMHLV1`, `OMQT01`, `OMWQ01`) with commutative/associative/idempotent merge and monotonic 1-strike fraud dominance projected atomically into live seed allowlists and leases with zero restarts.
+3. **Cell Wall & Energy (`CELL_WALL`):** Layer 1 `open-humanity` constitutional root (`CONSTITUTION.md`, Personal Data Firewall) + Layer 4 `omega-halo` cryptographic `OMPR01` (192 B) personal isolation, Personal Blind-Relay Wormholes (`OMWH01`), Two-Tier Admission (`OMBN01` useful-work Base VPN onboarding vs strict `OMRC01` `T > 0` Express/GPU/`oh-infer` compute), metered `OMHC01` (176 B) exit consumption receipts, monotonic `OMQT01` (176 B) quarantine, Turing-bonded bridges (`>= 5` Turings + `>= 3` witnesses), and strict non-escalation boundaries.
+4. **Agile Envelope (`AGILE_ENVELOPE`):** Explicit algorithm-agile prefix (`hash_alg_u16`, `crypto_suite_u16`, `carrier_id_u16`) on every directory, admission, striping, wormhole, and quorum frame (`OMSD01`, `OMEN01`, `OMTN01`, `OMST01`, `OMWH01`, `OMWQ01`), plus zero-IP `om://` naming replacing raw IPs in protocol laws.
 
 ---
 
@@ -23,10 +25,10 @@ Every repository stays modular in its canonical Interplane home and composes str
 
 | Layer | Canonical Repositories & Pins | Role in the Global Fabric |
 |---|---|---|
-| **Layer 1: Constitutional Root** | `open-humanity`, `aien-architecture-mv` (`ADR 0047` + Amendment `2026-12-12b`) | Thin constitutional governance root: `CONSTITUTION.md`, Personal Data Firewall, Pure `OM-2` `oh-share` & `oh-infer` capability bounds, and global Two-Tier Admission policy. |
+| **Layer 1: Constitutional Root** | `open-humanity`, `aien-architecture-mv` (`ADR 0047` + Amendments `2026-12-12b`/`c`, `MAGIC_REGISTRY.tsv`) | Thin constitutional governance root: `CONSTITUTION.md`, Personal Data Firewall, Pure `OM-2` `oh-share` & `oh-infer` capability bounds, global Two-Tier Admission policy, and zero-collision magic registry. |
 | **Layer 2: Confluent Proof Lattice** | `bazinga` (`495a3e5`) | Convergent `OMZA01` state ledger enforcing Ed25519-verified `OMQT01` quarantine/revocation trailers in Bridge & Funnel parsers and `OMIN01` `max_cycles` budgets in `admit-atom`. |
 | **Layer 3: Encrypted Mesh & Relay** | `omega-droid-net`, `omega-fleet`, `omega-telepathy`, `omega-zeroip` | Multi-continent `OMTN01` mesh & Bazinga tunnel, fleet dispatch, sub-ms LAN personal-cell fabric (`omega-telepathy`), and L2 raw Ethernet / `om://` / DTN queue (`omega-zeroip`). |
-| **Layer 4: Access Perimeter & Proof Spine** | `omega-halo`, `omega-exit`, `p2126` (`omega-inspector` `904ef25`, `synapse-claims` `e3732ff`, `interplane-native`) | `OMPR01` (192 B), `OMHLV1` (192 B), `OMQT01` (176 B), `OMCR01` (176 B exit receipt), `OMSD01`, `OMEN01`; multi-VPS routers (`omega-exit`); fail-closed `OSC1IR v2` (`version=10`) lifting & `672 B` `OMSC01` (`omega-inspector`); pinned `OMFB01` with 8,192-frame rotation (`synapse-claims`); pinned `OMRC01 + OMIN01` landing (`ipl-v2`). |
+| **Layer 4: Access Perimeter & Proof Spine** | `omega-halo`, `omega-exit`, `p2126` (`omega-inspector` `904ef25`, `synapse-claims` `e3732ff`, `interplane-native`) | `OMPR01` (192 B), `OMHLV1` (192 B), `OMQT01` (176 B), `OMHC01` (176 B exit consumption receipt), `OMSD01`, `OMEN01`, `OMST01` (`K-of-N` GF(256) stripes), `OMWH01` (blind-relay wormhole), `OMWQ01` (256 B 3-witness quorum); multi-VPS routers (`omega-exit`); fail-closed `OSC1IR v2` (`version=10`) lifting & `672 B` `OMSC01` (`omega-inspector`); pinned `OMFB01` with 8,192-frame rotation (`synapse-claims`); pinned `OMRC01 + OMIN01` landing (`ipl-v2`). |
 
 ### 0.2 Clarified Two-Tier Admission Policy (Reconciling ADR 0047 & `omega-halo`)
 
@@ -34,7 +36,7 @@ Zero free rides exist anywhere (`quota = 0` for unverified peers). Admission sep
 
 | Tier | Entry Proof Required | Granted Resource & Hard Ceilings |
 |---|---|---|
-| **Unverified / Quarantined** | None, invalid witness, or `>= 3` strikes (`OMQT01`) | **`quota = 0`** across all VPN exits, Express lanes, and compute queues. Read-only `OMBN01` pull and proof submission stay permissionless. |
+| **Unverified / Quarantined** | None, invalid witness, or `>= 3` strikes (`OMQT01`) or 1-strike fraud | **`quota = 0`** across all VPN exits, Express lanes, bridges, and compute queues. Read-only `OMBN01` pull and proof submission stay permissionless. |
 | **Tier 1: Base VPN Onboarding (`lane = 1`)** | Nonce-bound ~10s verified `OMBN01` useful scientific/mirroring work (LABS / Covering Array via `src/halo_science_shard.om`; server-verified, zero client self-declaration) | Bounded `5 GiB/day` (`5120 MiB/day`) Base VPN egress on public seeds, hard-capped by the per-VM `100 GiB/month` GCP base breaker, `max_base = 100` active base leases, and volatile RAM-only `/24` anti-Sybil bucket (`max_prefix = 2`). |
 | **Tier 2: Express Lane, Contributor Reserve & All Compute (`lane = 2`)** | Server-verified **`OMRC01`-proven positive Turing breakthrough ($\Delta\mathcal{T} > 0$, `>= 1,000,000 ub`)** or verified Sovereign Seed operation | Unlocks Express Lane (`+256 MiB/day` per verified Turing), isolated Contributor Reserve (immune to Base breaker saturation), and **all GPU / `oh-infer` / `OMSW01` compute quotas** (strictly `quota = 0` until first `OMRC01`-proven `T > 0`). |
 
@@ -43,42 +45,45 @@ Zero free rides exist anywhere (`quota = 0` for unverified peers). Admission sep
 Protocol receipts and operational audits MUST never conflate admission issuance with actual routed consumption:
 
 - **Issued Lease Evidence (`OMHLV1`, 192 B, `OMHLV1-LEASE-V1`):** Proves only that `HOT_ROOT` admitted `droid_pub` to `lane` (`1` or `2`) with a daily `quota_mib` ceiling and non-quarantined status during `[issued_u64, expires_u64]`. Holding an `OMHLV1` lease is **not** evidence that any exit node routed traffic or metered bytes.
-- **Verified Route & Consumption Evidence (`OMCR01`, 176 B, `OMCR01-RCPT-V1`):** Exit nodes running `omega-halo-exit` enforce strict signed `OMHLV1` verification (`--issuer-pub` + `--lease-dir`, fail-closed without issuer), meter bidirectional bytes atomically under a single `flock` across mux and non-mux reconnects (`bytes_in + bytes_out == total_peer_bytes <= quota_bytes`), and emit Ed25519-signed `176 B` `OMCR01` consumption receipts verified offline via `omega-halo receipt-verify`.
+- **Verified Route & Consumption Evidence (`OMHC01`, 176 B, `OMHC01-RCPT-V1`):** Exit nodes running `omega-halo-exit` enforce strict signed `OMHLV1` verification (`--issuer-pub` + `--lease-dir`, fail-closed without issuer), meter bidirectional bytes atomically under a single `flock` across mux and non-mux reconnects (`bytes_in + bytes_out == total_peer_bytes <= quota_bytes`), and emit Ed25519-signed `176 B` `OMHC01` consumption receipts verified offline via `omega-halo receipt-verify`. (`OMHC01` / `OMHC01-RCPT-V1` resolves the earlier `OMCR01` collision with `omega-immortal`.)
 
 ### 0.4 Strict Non-Escalation Boundary & Private-Pilot Separation
 
-- **Zero Privilege Escalation:** A valid Halo `OMPR01` certificate, `OMHLV1` lease, `OMSD01` directory, or `OMCR01` exit receipt grants **zero** vault, account, signing, governance, or payment authority outside bounded Halo exit egress and Personal Realm cell isolation.
+- **Zero Privilege Escalation:** A valid Halo `OMPR01` certificate, `OMHLV1` lease, `OMSD01` directory, `OMWQ01` quorum receipt, or `OMHC01` exit receipt grants **zero** vault, account, signing, governance, or payment authority outside bounded Halo exit egress and Personal Realm cell isolation.
 - **Strict Separation from `omega-mandate`:** `omega-mandate` remains strictly private and completely separate from `omega-halo`; no `omega-mandate` vault, credential, or payment boundary is shared with or reachable from any Halo wire frame or lease.
 
 ---
 
 ## 1. Agile Envelope Prefix & Encoding Rules
 
-Every `OM_WAIST_V1.1` directory (`OMSD01`), admission frame (`OMEN01`), and future upgrade capsule carries explicit 16-bit algorithm and carrier identifiers.
+Every `OM_WAIST_V1.1` directory (`OMSD01`), admission frame (`OMEN01`), striped cell (`OMST01`), wormhole envelope (`OMWH01`), and quorum receipt (`OMWQ01`) carries explicit 16-bit algorithm and carrier identifiers.
 
 ### 1.1 Endianness & Signature Domain Separation
 
-- **Integer byte order:** All multi-byte integers (`u16`, `u64`) are unsigned **little-endian (LE)**, with the sole exception of `ipv4_be_u32` (4-byte network byte order / big-endian) inside `OMSD01` entries.
+- **Integer byte order:** All multi-byte integers (`u16`, `u32`, `u64`) are unsigned **little-endian (LE)**, with the sole exception of `ipv4_be_u32` (4-byte network byte order / big-endian) inside `OMSD01` entries.
 - **Ed25519 signature pre-image:** Matching `hc_prep_msg` in `src/halo_ctl.om`, every Ed25519 signature signs the exact NUL-delimited byte string:
   ```text
   preimage = ASCII_DOMAIN_TAG || 0x00 || SIGNED_PAYLOAD_BYTES
   ```
-- **Registered Halo Wire Domain Tags:**
-  | Atom / Frame | Domain Tag (`ASCII_DOMAIN_TAG`) | Signed Bytes |
-  |---|---|---|
-  | `OMPR01` (192 B) | `OMPR01-REALM-V1` | `cert[0..128)` |
-  | `OMHLV1` (192 B) | `OMHLV1-LEASE-V1` | `lease[0..128)` |
-  | `OMQT01` (176 B) | `OMQT01-QUAR-V1` | `quar[0..112)` |
-  | `OMCR01` (176 B, Halo Exit Receipt) | `OMCR01-RCPT-V1` | `rcpt[0..112)` |
-  | `OMSD01` (`64 + 128*N + 64` B) | `OMSD01-DIR-V1` | `hdr[0..64) || entries[0..128*N)` |
-  | `OMEN01` `CHALLENGE_RESP` | `OMEN01-CHAL-V1` | `droid_pub[0..32) || chal_payload[0..38)` |
-  | `OMEN01` `SUBMIT_REQ` | `OMEN01-SUB-V1` | `sub_payload[0..66+wit_len)` |
+- **Registered Halo Wire Domain Tags (Zero Collisions in `MAGIC_REGISTRY.tsv`):**
+  | Magic | Domain Tag (`ASCII_DOMAIN_TAG`) | Size | Signed / Covered Bytes |
+  |---|---|---:|---|
+  | `OMPR01` | `OMPR01-REALM-V1` | `192 B` | `cert[0..128)` |
+  | `OMHLV1` | `OMHLV1-LEASE-V1` | `192 B` | `lease[0..128)` |
+  | `OMQT01` | `OMQT01-QUAR-V1` | `176 B` | `quar[0..112)` |
+  | `OMHC01` | `OMHC01-RCPT-V1` | `176 B` | `rcpt[0..112)` |
+  | `OMSD01` | `OMSD01-DIR-V1` | `64 + 128*N + 64 B` | `hdr[0..64) || entries[0..128*N)` |
+  | `OMEN01` (`CHALLENGE_RESP`) | `OMEN01-CHAL-V1` | `102 B` | `droid_pub[0..32) || chal_payload[0..38)` |
+  | `OMEN01` (`SUBMIT_REQ`) | `OMEN01-SUB-V1` | `130 + wit_len B` | `sub_payload[0..66+wit_len)` |
+  | `OMST01` | `OMST01-STRIPE-V1` | `64 + shard_len B` | `orig_sha256` binds reconstructed payload |
+  | `OMWH01` | `OMWH01-WORMHOLE-V1` | variable | Mutual X25519+Ed25519+`OMPR01` handshake + AEAD |
+  | `OMWQ01` | `OMWQ01-QUORUM-V1` | `256 B` | `quorum[0..192)` |
 
   *(External mechanism & proof contracts such as `omega-immortal`'s `OMUM01`/`OMPT01`/`OMIA01`/`OMCR01`+`om-kernel`/`OMGN01` and `omega-evidentia`'s `OMEV01` retain their own canonical binary layouts and domain tags in their owning repositories; see Section 5.)*
 
 ### 1.2 Agile Algorithm & Carrier Registry
 
-| Field | Value | Meaning | Status in M2/M2.5 |
+| Field | Value | Meaning | Status in M3 |
 |---|---:|---|---|
 | `hash_alg_u16` | `1` | `SHA-256` (FIPS 180-4) | **ACTIVE** |
 | `hash_alg_u16` | `2` | `SHA3-256` (FIPS 202, dual-hash bridge) | Reserved (M4) |
@@ -86,11 +91,11 @@ Every `OM_WAIST_V1.1` directory (`OMSD01`), admission frame (`OMEN01`), and futu
 | `crypto_suite_u16` | `2` | Hybrid PQ `ML-KEM-1024+X25519 / ML-DSA-65+Ed25519` | Reserved (M4) |
 | `carrier_id_u16` | `1` | `TCP / OMTN01` framed transport | **ACTIVE** |
 | `carrier_id_u16` | `2` | `UDP / QUIC / OML301` Layer-3 carrier | Reserved (M5) |
-| `carrier_id_u16` | `3` | `K-of-N` GF(256) `OMST01` striped carrier | Reserved (M3) |
-| `carrier_id_u16` | `4` | LAN `omega-telepathy` sub-ms fabric | Reserved (M3) |
+| `carrier_id_u16` | `3` | `K-of-N` GF(256) `OMST01` striped carrier | **ACTIVE (M3)** |
+| `carrier_id_u16` | `4` | LAN `omega-telepathy` sub-ms fabric | Reserved (M3+ opt) |
 | `carrier_id_u16` | `5` | `omega-zeroip` L2 raw Ethernet / `OMDT01` DTN queue | Reserved (M5/M7) |
 
-**Fail-Closed Gate (`hep_envelope_ok`):** In M2/M2.5, `hep_envelope_ok(hash_alg, crypto_suite, carrier_id)` returns `1` if and only if `(1, 1, 1)`. Any other value is rejected immediately with `HEP_RC_REFUSE_ENV = 2` (or CLI exit code `64`).
+**Fail-Closed Gates:** For `OMSD01`, `OMEN01`, `OMWQ01`, and `halo.waist.tsv`, `hep_envelope_ok(hash_alg, crypto_suite, carrier_id)` returns `1` iff `(1, 1, 1)` (else `HEP_RC_REFUSE_ENV = 2` / exit `64`). For `OMST01` striped cells, the wire header strictly requires `(hash_alg_u16=1, crypto_suite_u16=1, carrier_id_u16=3)` (else exit `64`).
 
 ---
 
@@ -132,18 +137,19 @@ Every `OM_WAIST_V1.1` directory (`OMSD01`), admission frame (`OMEN01`), and futu
 | `108` | `20` | `rsv` | 20 reserved bytes (MUST be `0`) |
 
 **`roles_mask_u64` Bit Assignment:**
-- Bit `0` (`0x01`): `ROLE_EXIT` (`omega-halo-exit` OMTN01-MUX relay)
+- Bit `0` (`0x01`): `ROLE_EXIT` (`omega-halo-exit` OMTN01-MUX Turing-bonded legacy HTTPS bridge)
 - Bit `1` (`0x02`): `ROLE_ENROLL` (`omega-halo-enroll` OMEN01 Admission Droid)
 - Bit `2` (`0x04`): `ROLE_DROID` (`omega-droid-node` OMTN01 / Bazinga sync)
 - Bit `3` (`0x08`): `ROLE_FORGE` (`omega-forge-mirror` Interplane Git mirror)
-- Bit `4` (`0x10`): `ROLE_WITNESS` (Reserved M3+ Peer Witness Quorum)
+- Bit `4` (`0x10`): `ROLE_WITNESS` (M3 Peer Witness Quorum `OMWQ01` signer)
 - Bit `5` (`0x20`): `ROLE_COMPUTE` (Reserved M6+ Verifiable Compute / `OMUM01`+`OMPT01` blind replication & `oh-infer` cross-vendor GPU nodes)
-- Bits `6..63`: Reserved (`0`).
+- Bit `6` (`0x40`): `ROLE_SOVEREIGN_STRIPE` (M3 Day-1 community host blind `K-of-N` `OMST01` striping + `OMWH01` blind relay)
+- Bits `7..63`: Reserved (`0`).
 
 ### 2.3 Signature Trailer (64 Bytes) & Verification Codes
 
 - Trailer at byte offset `64 + count_u16 * 128`: 64-byte Ed25519 signature by `issuer_pub` over `"OMSD01-DIR-V1" || 0x00 || hdr[0..64) || entries[0..count_u16*128)`.
-- **Verifier exit codes (fail-closed, enforced against wall-clock `now_s` on `join`/`earn`/`status`):**
+- **Verifier exit codes (fail-closed, enforced against wall-clock `now_s` on `join`/`earn`/`status`/`route`):**
   - `0`: Valid directory; CLI prints seed count, Sovereign Seed IDs, regions, and role masks (NEVER prints raw IPs).
   - `61`: Magic mismatch, size mismatch, non-zero reserved bytes, issuer mismatch, or Ed25519 signature failure.
   - `62`: Directory expired (`now_s > expires_u64`) or not yet valid (`now_s < issued_u64`).
@@ -231,9 +237,9 @@ Every `OM_WAIST_V1.1` directory (`OMSD01`), admission frame (`OMEN01`), and futu
 
 ---
 
-## 4. `OMPR01`, `OMHLV1`, `OMQT01`, and `OMCR01`: CRDT-Ready Atoms & Metered Receipts
+## 4. Identity, Metering, Quorum, Striping & Wormhole Wire Primitives
 
-All four Halo atoms align `droid_pub` at `[8..40)` and `issuer_pub` / `root_pub` / `exit_pub` at `[40..72)` with 8-byte-aligned 64-byte Ed25519 signatures at the tail.
+All Halo identity and receipt atoms align `droid_pub` at `[8..40)` and `issuer_pub` / `root_pub` / `exit_pub` at `[40..72)` with 8-byte-aligned 64-byte Ed25519 signatures at the tail.
 
 ### 4.1 `OMPR01` Personal Realm Certificate (192 Bytes, Shipped M1 / Track A `d187a5b`)
 
@@ -277,11 +283,13 @@ All four Halo atoms align `droid_pub` at `[8..40)` and `issuer_pub` / `root_pub`
 | `80` | `32` | `evidence_sha256` (32-byte SHA-256 of offending transcript/witness; zero-filled if N/A) |
 | `112` | `64` | `ed25519_sig` over `"OMQT01-QUAR-V1" || 0x00 || quar[0..112)` |
 
-### 4.4 `OMCR01` Signed Halo Consumption Receipt (176 Bytes, Hardening `9859e1b`)
+### 4.4 `OMHC01` Signed Halo Exit Consumption Receipt (176 Bytes, Active M3 / Collision Resolved)
+
+Renamed from the earlier colliding `OMCR01` magic to `OMHC01` (`OMHC01-RCPT-V1`, `ACTIVE` in `aien-architecture-mv/registry/MAGIC_REGISTRY.tsv`), leaving `OMCR01` exclusively to `omega-immortal`.
 
 | Offset | Size | Field |
 |---:|---:|---|
-| `0` | `6` | `magic = "OMCR01"` |
+| `0` | `6` | `magic = "OMHC01"` |
 | `6` | `2` | `version_u8 = 1`, `flags_u8 = 0` |
 | `8` | `32` | `droid_pub` |
 | `40` | `32` | `exit_pub` |
@@ -290,19 +298,70 @@ All four Halo atoms align `droid_pub` at `[8..40)` and `issuer_pub` / `root_pub`
 | `88` | `8` | `total_peer_bytes` (`u64 LE`, MUST equal `bytes_in + bytes_out` and `<= quota_bytes`) |
 | `96` | `8` | `quota_bytes` (`u64 LE`, effective peer byte ceiling) |
 | `104` | `8` | `ts` (`u64 LE`, Unix epoch seconds) |
-| `112` | `64` | `ed25519_sig` over `"OMCR01-RCPT-V1" || 0x00 || rcpt[0..112)` |
+| `112` | `64` | `ed25519_sig` over `"OMHC01-RCPT-V1" || 0x00 || rcpt[0..112)` |
 
-Verified offline via `omega-halo receipt-verify <exit.pub|hex> <receipt.omcr> [droid.pub|hex]` (exit `0` pass, `61` tamper/invariant failure). Distinct from `omega-immortal`'s `OMCR01` + `om-kernel` logical kernel contract (Section 5.1).
+Verified offline via `omega-halo receipt-verify <exit.pub|hex> <receipt.omhc> [droid.pub|hex]` (exit `0` pass, `61` tamper/invariant failure).
 
-### 4.5 Confluent CRDT Join Semantics & Sync Projection Law
+### 4.5 `OMST01`: Systematic `K-of-N` GF(256) Reed-Solomon Striped Cell (Variable = `64 B` Header + Shard, Active M3)
 
-Each `droid_pub` maps to a lattice state `(strikes, turing_ub, lane, issued_s, expires_s, quarantined)` replicated across seeds via hardened Layer 2 `bazinga` (`495a3e5`) `OMZA01` over `OMTN01` and projected atomically into `allow_peers.pub` and `leases.tsv` by `omega-halo-syncd`:
+Used by `omega-halo-stripe` (`src/halo_rs_stripe.om`) for systematic `K-of-N` erasure striping over GF(256) with primitive polynomial `0x11d` (`1 <= k <= n <= 16`, supporting `2-of-3` RPC and `4-of-6` bulk striping; recovers exact original payload from ANY `K` of `N` shards).
 
-- **Join Semilattice (`join`):**
-  - `quarantined_join = max(q_a, q_b)` (`OMQT01` is the top element `⊤` for non-owners; quarantine strictly dominates any lease).
-  - `strikes_join = max(strikes_a, strikes_b)` (monotonic non-decreasing).
-  - `turing_ub_join = max(ub_a, ub_b)` (capped at `1,000,000,000,000` ub).
-  - `join` is commutative, associative, and idempotent, preparing direct multi-master convergence in M3.
+| Offset | Size | Field | Type / Value |
+|---:|---:|---|---|
+| `0` | `6` | `magic` | ASCII `"OMST01"` |
+| `6` | `2` | `hash_alg_u16` | `u16 LE` (`1` = SHA-256) |
+| `8` | `2` | `crypto_suite_u16` | `u16 LE` (`1` = Classic V1) |
+| `10` | `2` | `carrier_id_u16` | `u16 LE` (`3` = `K-of-N` GF(256) `OMST01` striped carrier) |
+| `12` | `1` | `k_u8` | Data shard threshold (`1 <= k <= n <= 16`) |
+| `13` | `1` | `n_u8` | Total shard count (`k <= n <= 16`) |
+| `14` | `1` | `shard_idx_u8` | Shard index (`0 <= shard_idx < n`; `0..k-1` systematic, `k..n-1` parity) |
+| `15` | `1` | `flags_u8` | Flags (`0`) |
+| `16` | `8` | `burst_id_u64_le` | `u64 LE` burst/stripe identifier |
+| `24` | `4` | `orig_len_u32_le` | `u32 LE` original unpadded payload length in bytes |
+| `28` | `4` | `shard_len_u32_le` | `u32 LE` shard payload length in bytes |
+| `32` | `32` | `orig_sha256` | 32-byte SHA-256 digest of original payload (`orig_len` bytes) |
+| `64` | `shard_len` | `shard_bytes` | Systematic or Cauchy/Vandermonde GF(256) shard payload |
+
+**Domain Tag:** `OMST01-STRIPE-V1`. **Exit Codes:** `0` bit-exact reconstruction + SHA-256 match; `61` magic/length/SHA-256 tamper failure; `62` fewer than `K` shards or invalid `(k, n)` (`hcp_rs_params_ok != 1`); `64` unsupported agile tags.
+
+### 4.6 `OMWH01`: Personal `OMPR01` Blind-Relay Wormhole Envelope (Variable, Active M3)
+
+Used by `omega-halo-wormhole` (`src/halo_wormhole.om`) to connect personal services across NATs without SSH or open home firewall ports (e.g., `om://spark.drake` exposing Spark's `127.0.0.1:18090` `omega-router` to MacBook):
+
+- **Relay Registration & Pairing (`relay`):** Blind relay pairs an outbound `expose` registration keyed by 32-byte `target_pub` with an incoming `dial` session for `target_pub` and forwards ONLY opaque encrypted `OMWH01` frames (zero visibility into plaintext or `OMPR01` private keys).
+- **LAN Direct Auto-Probe (`dial --direct`):** Client probes an optional direct LAN endpoint first; if unreachable, seamlessly falls back to the blind relay with identical end-to-end cryptographic verification.
+- **Mutual `OMPR01` Isolation (`hcp_wormhole_admit`):** Both endpoints execute X25519 ephemeral ECDH + Ed25519 authentication + 192-byte `OMPR01` certificate verification bound to `OMWH01-WORMHOLE-V1`. Admission requires `same_root == 1 && cert_sig_ok == 1 && quarantined == 0 && replay == 0`; any foreign-root droid is refused fail-closed with `rc=61` and `0` bytes forwarded to the local target. Post-handshake traffic is encrypted bidirectionally with ChaCha20-Poly1305.
+
+### 4.7 `OMWQ01`: 3-Witness Peer Witness Quorum Receipt (256 Bytes, Active M3)
+
+Used by `omega-halo-crdt` (`src/halo_crdt_lattice.om`) to certify that a Turing-bonded Legacy HTTPS Bridge candidate (`stake_ub >= 5,000,000 ub` = `5` Turings) passed independent canary probes from 3 distinct witness pubkeys (`wit1_pub != wit2_pub != wit3_pub != target_pub`):
+
+| Offset | Size | Field | Type / Value |
+|---:|---:|---|---|
+| `0` | `6` | `magic` | ASCII `"OMWQ01"` |
+| `6` | `2` | `hash_alg_u16` | `u16 LE` (`1` = SHA-256) |
+| `8` | `2` | `crypto_suite_u16` | `u16 LE` (`1` = Classic V1) |
+| `10` | `2` | `carrier_id_u16` | `u16 LE` (`1` = TCP/OMTN01) |
+| `12` | `4` | `rsv` | 4 reserved bytes (MUST be `0`) |
+| `16` | `32` | `target_pub` | 32-byte candidate seed Ed25519 public key |
+| `48` | `8` | `epoch_u64` | `u64 LE` quorum attestation epoch |
+| `56` | `32` | `canary_sha256` | 32-byte SHA-256 of verified canary transcript |
+| `88` | `32` | `wit1_pub` | 32-byte Ed25519 public key of Witness 1 (quorum signer) |
+| `120` | `32` | `wit2_pub` | 32-byte Ed25519 public key of Witness 2 (distinct) |
+| `152` | `32` | `wit3_pub` | 32-byte Ed25519 public key of Witness 3 (distinct) |
+| `184` | `8` | `rsv2` | 8 reserved bytes (MUST be `0`, 8-byte aligns signature at offset `192`) |
+| `192` | `64` | `ed25519_sig` | 64-byte Ed25519 signature over `"OMWQ01-QUORUM-V1" || 0x00 || quorum[0..192)` |
+
+### 4.8 Confluent CRDT Join-Semilattice, 1-Strike Fraud Dominance & Sync Projection
+
+Every seed/peer state `(turing_ub, fraud, epoch, stake_ub)` merges across partitions via `src/halo_crdt_policy.om` (`hcp_join_state`) and replicates through Layer 2 `bazinga` (`495a3e5`) `OMZA01`:
+
+- **Algebraic Join-Semilattice (`hcp_join_state`):**
+  - **Commutative:** `join(A, B) == join(B, A)` for all states.
+  - **Associative:** `join(join(A, B), C) == join(A, join(B, C))` for all states.
+  - **Idempotent:** `join(A, A) == A` on normalized states (`fraud in {0, 1}`, balances `<= 10^12 ub`, `fraud == 1 -> turing == 0 && stake == 0`).
+  - **Monotonic 1-Strike Fraud Dominance:** Whenever `fraud_a != 0 || fraud_b != 0` (or `hcp_apply_fraud(1, 1)` applies a signed cryptographic mismatch proof), the merged state immediately and permanently locks `fraud = 1`, `turing_ub = 0`, `stake_ub = 0`, `bridge_ok = 0`, `epoch = max(ea, eb)` across all subsequent merges.
+  - **Day-1 Sovereign Striping vs Turing-Bonded Bridges:** Any unslashed host (`fraud == 0`) is eligible on day 1 for blind `K-of-N` `OMST01` striping (`hcp_sovereign_stripe_eligible == 1`); Legacy HTTPS Bridge eligibility (`hcp_bridge_eligible == 1`) requires `fraud == 0 && stake_ub >= 5,000,000 && witness_count >= 3 && quorum_ok == 1`.
 - **Sync Projection Law (`hep_sync_project_admit`):**
   - `is_owner == 1` -> ALWAYS admitted (`1`), unconditionally preserving Owner access.
   - `is_owner != 1 && quarantined != 0` -> ALWAYS refused (`0`), regardless of `expires_s` or `lane`.
@@ -321,7 +380,7 @@ Each `droid_pub` maps to a lattice state `(strikes, turing_ub, lane, issued_s, e
 | **`OMUM01` + `CXNEUR01`** | `omega-immortal` (`2b4b26e`) | Weight-free Universal Mechanism IR: behavioral-equivalence semantic IDs, near-neighbor `distinguishing_witness` counterexamples, 3-arm Meaning-vs-Operator-vs-Syntax factorial probes, and `CXNEUR01` neuron bindings. | Referenced via `MECHANISM_SLOT` (`RESERVED`, wired M3/M6-M7) |
 | **`OMPT01`** | `omega-immortal` (`2b4b26e`) | Periodic Table Pattern Capsule covering classes `1..8` (`Recognition`, `Association`, `Binding`, `Memory`, `Reasoning`, `Abstraction`, `Composition`, `Verification`). | Referenced via `MECHANISM_SLOT` (`RESERVED`, wired M3/M6-M7) |
 | **`OMIA01`** | `omega-immortal` (`2b4b26e`) | 7-dimension cumulative interference atlas recording successes, partials, nulls, and failures to prevent collateral regression. | Upstream reference (wired M6-M7) |
-| **`OMCR01` + `om-kernel`** | `omega-immortal` (`2b4b26e`) | Tiny frozen `< 1,500 LOC` static-arena logical kernel verifying `.omb` proof certificates and `SOUNDNESS_CERT` crumb-ledger bindings (distinct from Halo's `OMCR01-RCPT-V1` exit byte receipt in Section 4.4). | Upstream reference (wired M6-M7) |
+| **`OMCR01` + `om-kernel`** | `omega-immortal` (`2b4b26e`) | Tiny frozen `< 1,500 LOC` static-arena logical kernel verifying `.omb` proof certificates and `SOUNDNESS_CERT` crumb-ledger bindings (zero collision with Halo's `OMHC01` exit receipt in Section 4.4). | Upstream reference (wired M6-M7) |
 | **`OMGN01`** | `omega-immortal` (`2b4b26e`) | Tamper-evident zero-regression promotion ratchet for non-destructive `Omega 1..6` checkpoints. | Upstream reference (wired M6-M7) |
 | **`astra-cortex` MCP** | `~/.local/bin/astra-cortex-mcp` (`b9c8673`) | Strictly read-only Pure Seeded `OM-2` query interface over Cortex semantic IDs, distinguishing witnesses, Lean proof hashes, `CXNEUR01` neuron bindings, and manifest integrity. | Read-only custody bridge |
 
@@ -329,10 +388,10 @@ Each `droid_pub` maps to a lattice state `(strikes, turing_ub, lane, issued_s, e
 
 ### 5.2 Zero-Axiom Deductive Proofs, `OSC1IR v2`, Science Council & Cross-Vendor GPUs
 
-- **Zero-Lean Deductive Proof Path (`omega-evidentia` v1.0.0 `f85e148`):** Pure-OM-2 `OMEV01` zero-axiom deductive kernel (`evidentia_kernel`, strict positivity, large-elimination guards, zero dataset/network I/O) + 3-axis empirical certificate engine (`evidentia_cert`) + `LEAN_SEVERANCE`. Halo dual-verifies policy and lattice invariants with `OMEV01` + Lean 4.36.0 in M3-M5 and targets zero-Lean self-verification (`PATH=/usr/bin:/bin`) in M7.
+- **Zero-Lean Deductive Proof Path (`omega-evidentia` v1.0.0 `f85e148`):** Pure-OM-2 `OMEV01` zero-axiom deductive kernel (`evidentia_kernel`, strict positivity, large-elimination guards, zero dataset/network I/O) + 3-axis empirical certificate engine (`evidentia_cert`) + `LEAN_SEVERANCE`. Halo dual-verifies M3 policy and lattice invariants with `OMEV01` (No-Lean `PATH=/usr/bin:/bin`) + Lean 4.36.0 (`proofs/HaloSovereignM3Law.lean`) and targets zero-Lean self-verification in M7.
 - **Fail-Closed `OSC1IR v2` (`omega-inspector` `904ef25`):** Targets `OSC1IR v2` (`version=10`) with 28-byte contract lifting, fail-closed `PR_ERR_IR = 4` refusal on unhandled opcodes, `@pure` Lean proofs, and `672 B` `OMSC01` capsules (`32 + 10 * 64`).
 - **6-Droid Science Council (`omega-droids` `752d817`):** Autonomous Pure-OM-2 science council (`sci_bio`, `sci_evidentia`, `sci_adversary`, and sibling droids) emitting verifiable `OMBN01` / `OMSW01` work shards in M2+/M6.
-- **Cross-Vendor Pure-OM-2 GPU Fabric (`omega-mv` `fc2ce4982`, `18bb4b14f`):** M3 personal `OMPR01` inference wormholes and M6 `OMRC01`-gated `oh-infer` / `OMSW01` compute dispatch target Zero-CUDA Pure-OM-2 silicon across **NVIDIA Blackwell GB10** (`q36-35b`), **NVIDIA Hopper H100 `sm_90`** (`Qwen3.8-27B-FP8`, `omega-serve-nv`), **AMD Instinct MI300X / MI325X** (`omega-serve-amd`), Apple Silicon, and `Omega 1..6` checkpoints (GPU execution in Halo M1-M2.5: `verdict: NOT_RUN`, `XID_DELTA=0`).
+- **Cross-Vendor Pure-OM-2 GPU Fabric (`omega-mv` `fc2ce4982`, `18bb4b14f`):** M3 personal `OMPR01` inference wormholes (`om://spark.drake`) and M6 `OMRC01`-gated `oh-infer` / `OMSW01` compute dispatch target Zero-CUDA Pure-OM-2 silicon across **NVIDIA Blackwell GB10** (`q36-35b`), **NVIDIA Hopper H100 `sm_90`** (`Qwen3.8-27B-FP8`, `omega-serve-nv`), **AMD Instinct MI300X / MI325X** (`omega-serve-amd`), Apple Silicon, and `Omega 1..6` checkpoints (direct GPU kernel execution inside `omega-halo`: `verdict: NOT_RUN`, `XID_DELTA=0`; M3 wormholes proxy encrypted traffic to an already-running `omega-router` endpoint without claiming the GPU).
 
 ---
 
@@ -349,10 +408,10 @@ Any Omega or AIEN repository attaches to `OM_WAIST_V1` / `OM_WAIST_V1.1` without
    organ_id	contract_kind	role	hash_alg	crypto_suite	carrier_id	source_path	ir_or_bin_path	status
    ```
 4. **Data Rows (at least 1 required, including at least 1 `MECHANISM_SLOT` row):** Every subsequent non-comment, non-blank line MUST contain exactly 9 non-empty tab-separated fields:
-   - `organ_id`: unique dotted organ identifier (e.g. `halo.enroll_policy`, `halo.mechanism_omum01`, `halo.mechanism_ompt01`).
+   - `organ_id`: unique dotted organ identifier (e.g. `halo.enroll_policy`, `halo.crdt_policy`, `halo.mechanism_omum01`, `halo.mechanism_ompt01`).
    - `contract_kind`: one of `COMPUTE_IR`, `CONFLUENT_MEM`, `CELL_WALL`, `AGILE_ENVELOPE`, `MECHANISM_SLOT`.
    - `role`: lowercase role slug.
-   - `hash_alg`, `crypto_suite`, `carrier_id`: decimal `u16` values satisfying `hep_envelope_ok(hash_alg, crypto_suite, carrier_id) == 1` (`1`, `1`, `1` in M2/M2.5).
+   - `hash_alg`, `crypto_suite`, `carrier_id`: decimal `u16` values satisfying `hep_envelope_ok(hash_alg, crypto_suite, carrier_id) == 1` (`1`, `1`, `1` in `halo.waist.tsv`; wire `OMST01` frames carry `carrier_id_u16 = 3`).
    - `source_path`: repo-relative source or spec path.
    - `ir_or_bin_path`: repo-relative canonical `.oir` artifact, compiled binary path, external canonical contract reference (e.g. `omega-immortal:OMUM01`), or `RESERVED`.
    - `status`: `ACTIVE` or `RESERVED`.
@@ -360,28 +419,42 @@ Any Omega or AIEN repository attaches to `OM_WAIST_V1` / `OM_WAIST_V1.1` without
 
 ---
 
-## 7. Canonical Policy Core (`src/halo_enroll_policy.om`), OSC1IR Binding & Audit Floor
+## 7. Canonical Policy Cores, OSC1IR Binding & Formal Audit Floor
 
-`src/halo_enroll_policy.om` implements all M2 admission, anti-Sybil, Dual-Tier Turing promotion, monotonic quarantine projection, and zero-PII gates in pure Seeded OM-2 with `<= 6` parameters per function and `0` `omega-inspector --strict` hazards (`max_regs = 9`, `reg_warn = 0`):
+### 7.1 M2 Enrollment Policy Core (`src/halo_enroll_policy.om`)
 
-- **Globals:**
-  - `global hep_peer ulong 2`: `[0]=cur_strikes`, `[1]=cur_ub`
-  - `global hep_out ulong 5`: `[0]=next_strikes`, `[1]=next_ub`, `[2]=lane`, `[3]=quota_mib`, `[4]=quarantined`
-- **Functions (11 total, `fn 0..10` in canonical `OSC1IR`):**
-  - `fn 0`: `hep_peer_set(cur_strikes: ulong, cur_ub: ulong) -> void`
-  - `fn 1`: `hep_write_out(next_strikes: ulong, next_ub: ulong, lane: ulong, quota_mib: ulong, quarantined: ulong) -> void`
-  - `fn 2`: `hep_turing_add_cap(cur_ub: ulong, delta_ub: ulong) -> ulong`
-  - `fn 3`: `hep_daily_quota_mib(turing_ub: ulong, quarantined: ulong) -> ulong`
-  - `fn 4`: `hep_envelope_ok(hash_alg: ulong, crypto_suite: ulong, carrier_id: ulong) -> ulong`
-  - `fn 5`: `hep_challenge_ok(now_s: ulong, issued_s: ulong, expires_s: ulong, nonce_seen: ulong) -> ulong`
-  - `fn 6`: `hep_rate_ok(prefix_count: ulong, active_base: ulong, max_prefix: ulong, max_base: ulong) -> ulong`
-  - `fn 7`: `hep_eval_witness(cur_strikes: ulong, cur_ub: ulong, wit_ok: ulong, omrc_ok: ulong, delta_ub: ulong) -> ulong`
-  - `fn 8`: `hep_eval_submit(env_ok: ulong, chal_ok: ulong, rate_ok: ulong, wit_ok: ulong, omrc_ok: ulong, delta_ub: ulong) -> ulong`
-  - `fn 9`: `hep_sync_project_admit(is_owner: ulong, quarantined: ulong, now_s: ulong, expires_s: ulong, lane: ulong) -> ulong`
-  - `fn 10`: `hep_status_zero_pii_ok(has_ip_field: ulong, has_key_field: ulong) -> ulong`
-- **Verified Canonical `OSC1IR` Artifacts (`ng front-ir` + `ngcheck ACCEPT`):**
+Implements M2 admission, anti-Sybil, Dual-Tier Turing promotion, monotonic quarantine projection, and zero-PII gates (`<= 6` params/fn, `0` `omega-inspector --strict` hazards, `max_regs = 9`, `reg_warn = 0`):
+
+- **Globals:** `global hep_peer ulong 2` (`[0]=cur_strikes, [1]=cur_ub`), `global hep_out ulong 5` (`[0]=next_strikes, [1]=next_ub, [2]=lane, [3]=quota_mib, [4]=quarantined`).
+- **Functions (`fn 0..10`):** `hep_peer_set`, `hep_write_out`, `hep_turing_add_cap`, `hep_daily_quota_mib`, `hep_envelope_ok`, `hep_challenge_ok`, `hep_rate_ok`, `hep_eval_witness`, `hep_eval_submit`, `hep_sync_project_admit`, `hep_status_zero_pii_ok`.
+- **Canonical `OSC1IR` (`ngcheck ACCEPT`):**
   - `artifacts/halo_enroll_policy.oir`: `SHA-256 0c6db1cdbfdcae793e179e3d745f597ebc807447406ce615e15f921f9394ef68` (`fns=12 blocks=96 ops=279`)
-  - `artifacts/halo_enroll_oracle.oir`: `SHA-256 e618b54c7bf7b20255c3c4f49a477c78a6a06698228d1011c4c0caa9bc0c9b03` (`fns=20 blocks=398 ops=1427`, `156/160` binary IR mutants killed; remaining `4` are mathematically equivalent clamp/boundary mutations).
-- **Mandatory Formal Proof & Hardware Audit Floor (`proofs/HaloPolicyLaw.lean` + `proofs/HaloEnrollmentLaw.lean`):**
-  - Verified in Lean 4.36.0 (`-DwarningAsError=true`): `72/72` declarations (`29/29` in `HaloPolicyLaw.lean` + `43/43` in `HaloEnrollmentLaw.lean`), `sorry_count: 0`, `native_decide_count: 0`, `#print axioms`: `axioms: [propext, Classical.choice, Quot.sound]` (or `[]`), and `broken_model_controls` (`18/18` refuted including replay bypass, base-cap overflow, quarantine projection leak, unverified Express promotion, unsupported agile suite acceptance, and consumption metering violations).
-  - Cross-vendor GPU inference/compute hooks (`GB10`, `H100 sm_90`, `MI300X`/`MI325X`) are spec bindings only in M2/M2.5 (`verdict: NOT_RUN`, `XID_DELTA=0`).
+  - `artifacts/halo_enroll_oracle.oir`: `SHA-256 e618b54c7bf7b20255c3c4f49a477c78a6a06698228d1011c4c0caa9bc0c9b03` (`fns=20 blocks=398 ops=1427`, `156/160` mutants killed; `156/156` non-equivalent killed).
+
+### 7.2 M3 Sovereign CRDT, Bridge, RS & Wormhole Policy Core (`src/halo_crdt_policy.om`)
+
+Implements M3 Confluent CRDT join-semilattice, monotonic 1-strike fraud slashing, Turing-bonded bridge eligibility, day-1 sovereign striping eligibility, `K-of-N` GF(256) RS bounds, and Personal `OMPR01` blind-relay wormhole isolation (`<= 6` params/fn, `0` `omega-inspector --strict` hazards, `max_regs = 5`, `reg_warn = 0`):
+
+- **Globals:** `global hcp_a ulong 4`, `global hcp_b ulong 4` (`[0]=turing_ub, [1]=fraud, [2]=epoch, [3]=stake_ub`), `global hcp_out ulong 5` (`[0]=turing_ub, [1]=fraud, [2]=epoch, [3]=stake_ub, [4]=bridge_ok`).
+- **Constants:** `HCP_MAX_TURING_UB=1000000000000`, `HCP_BRIDGE_MIN_STAKE_UB=5000000`, `HCP_BRIDGE_MIN_WITNESS=3`, `HCP_RS_MAX_N=16`.
+- **Functions (`fn 0..10`):**
+  - `fn 0`: `hcp_max_u64(a: ulong, b: ulong) -> ulong`
+  - `fn 1`: `hcp_clamp_ub(v: ulong) -> ulong`
+  - `fn 2`: `hcp_set_a(turing_ub: ulong, fraud: ulong, epoch: ulong, stake_ub: ulong) -> void`
+  - `fn 3`: `hcp_set_b(turing_ub: ulong, fraud: ulong, epoch: ulong, stake_ub: ulong) -> void`
+  - `fn 4`: `hcp_write_out(turing_ub: ulong, fraud: ulong, epoch: ulong, stake_ub: ulong, bridge_ok: ulong) -> void`
+  - `fn 5`: `hcp_join_state() -> void`
+  - `fn 6`: `hcp_apply_fraud(fraud_sig_ok: ulong, mismatch_proven: ulong) -> ulong`
+  - `fn 7`: `hcp_bridge_eligible(fraud: ulong, stake_ub: ulong, witness_count: ulong, quorum_ok: ulong) -> ulong`
+  - `fn 8`: `hcp_sovereign_stripe_eligible(fraud: ulong) -> ulong`
+  - `fn 9`: `hcp_rs_params_ok(k: ulong, n: ulong, received: ulong) -> ulong`
+  - `fn 10`: `hcp_wormhole_admit(same_root: ulong, cert_sig_ok: ulong, quarantined: ulong, replay: ulong) -> ulong`
+- **Canonical `OSC1IR` (`ngcheck ACCEPT`):**
+  - `artifacts/halo_crdt_policy.oir`: `SHA-256 3914bb4b840510dcb0d9e52b52e482c8332dd3f033234470cce857d9b40348b5` (`fns=12 blocks=66 ops=269`)
+  - `artifacts/halo_crdt_oracle.oir`: `SHA-256 338dc6513ba5b9d6d51ef1b061a585ba77799244c85641932742ded20e7f9085` (`fns=18 blocks=276 ops=1172`, `102/104` mutants killed; `102/102` non-equivalent killed).
+
+### 7.3 Mandatory Formal Proof & Hardware Audit Floor
+
+- **Lean 4.36.0 + `OMEV01` Dual-Verification (`proofs/HaloPolicyLaw.lean`, `proofs/HaloEnrollmentLaw.lean`, `proofs/HaloSovereignM3Law.lean`, `proofs/halo_m3.espec`):**
+  - Every `OM_WAIST_V1.1` policy core MUST pass `lean -DwarningAsError=true` with `sorry_count: 0`, `native_decide_count: 0`, `#print axioms`: `axioms: [propext, Classical.choice, Quot.sound]` (or `[]`), and explicit `broken_model_controls` refuted (including replay bypass, base-cap overflow, quarantine leak, unverified Express promotion, unsupported agile tags, consumption metering violations, CRDT non-commutativity, fraud unslashing, unbonded bridge admission, under-`K` RS reconstruction, and foreign/replayed wormhole admission), plus M3 zero-Lean `OMEV01` verification under `env PATH=/usr/bin:/bin`.
+- **GPU Execution Scope:** Direct GPU kernel execution inside `omega-halo` is `verdict: NOT_RUN`, `XID_DELTA=0` (cross-vendor Pure-OM-2 GPU compute dispatch is M6; M3 `OMWH01` wormholes tunnel encrypted traffic to an already-running `omega-router` endpoint).

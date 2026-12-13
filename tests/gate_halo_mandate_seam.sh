@@ -10,7 +10,7 @@
 #      durable nonce journal rejects exact SUBMIT_REQ replay (rc=66) ACROSS daemon restart
 #   5. Strict signed OMHLV1 enforcement at omega-halo-exit (valid independent issuer passes; forged/wrong-issuer/
 #      expired/tampered OMHLV1 rejected); bidirectional sub-MiB byte accumulation across reconnects (BOTH mux
-#      and non-mux) hits cap fail-closed and emits verifiable 176B signed OMCR01 receipts (tamper rc=61)
+#      and non-mux) hits cap fail-closed and emits verifiable 176B signed OMHC01 receipts (tamper rc=61)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -167,7 +167,7 @@ echo "$REP_OUT"
 printf '%s\n' "$REP_OUT" | grep -q 'REPLAY_REFUSED' || { echo "FAIL: post-restart replay output missing REPLAY_REFUSED" >&2; exit 1; }
 echo "NEG_CTRL PASS: exact SUBMIT_REQ replay rejected ACROSS enroll daemon restart (rc=66)"
 
-echo "=== 5. Strict Signed OMHLV1 at Exit, Unknown Mux Frame Refusal, Reconnect Sub-MiB Cap & Signed OMCR01 Receipts ==="
+echo "=== 5. Strict Signed OMHLV1 at Exit, Unknown Mux Frame Refusal, Reconnect Sub-MiB Cap & Signed OMHC01 Receipts ==="
 "$HALO" root-init "$TMP/mandate_issuer"
 "$HALO" root-init "$TMP/rogue_issuer"
 "$HALO" root-init "$TMP/good_peer"
@@ -245,7 +245,7 @@ test_rejected_peer forged 19971 "$TMP/forged_peer.key"
 test_rejected_peer expired 19972 "$TMP/expired_peer.key"
 test_rejected_peer tampered 19973 "$TMP/tampered_peer.key"
 
-# 5c. Sub-MiB reconnect accumulation in --mux mode hits 14,000 B cap + emits verifiable 176B signed OMCR01!
+# 5c. Sub-MiB reconnect accumulation in --mux mode hits 14,000 B cap + emits verifiable 176B signed OMHC01!
 HIT_CAP=0
 PREV_TOT=0
 for round in 1 2 3 4 5 6 7 8; do
@@ -263,8 +263,9 @@ for round in 1 2 3 4 5 6 7 8; do
   if [ "$round" -eq 1 ]; then
     [ "$CRC" -eq 0 ] && [ "$CODE" = "200" ] || { echo "FAIL: mux round 1 expected HTTP 200 got rc=$CRC code=$CODE" >&2; exit 1; }
     RCPT_F="$TMP/rcpt_dir/${GOOD_PUB}.omcr"
-    [ -f "$RCPT_F" ] || { echo "FAIL: OMCR01 receipt missing after round 1" >&2; exit 1; }
-    [ "$(wc -c < "$RCPT_F" | tr -d ' ')" -eq 176 ] || { echo "FAIL: OMCR01 receipt size != 176" >&2; exit 1; }
+    [ -f "$RCPT_F" ] || { echo "FAIL: OMHC01 receipt missing after round 1" >&2; exit 1; }
+    [ "$(wc -c < "$RCPT_F" | tr -d ' ')" -eq 176 ] || { echo "FAIL: OMHC01 receipt size != 176" >&2; exit 1; }
+    [ "$(head -c 6 "$RCPT_F")" = "OMHC01" ] || { echo "FAIL: receipt magic expected OMHC01 got $(head -c 6 "$RCPT_F")" >&2; exit 1; }
     RV1="$("$HALO" receipt-verify "$TMP/srv.pub" "$RCPT_F" "$TMP/good_peer.pub")"
     echo "mux round 1: $RV1"
     BIN1="$(printf '%s\n' "$RV1" | sed -n 's/.*bytes_in=\([0-9]*\).*/\1/p')"
@@ -287,7 +288,7 @@ for round in 1 2 3 4 5 6 7 8; do
 done
 [ "$HIT_CAP" -eq 1 ] || { echo "FAIL: mux peer never hit 14,000 B cap across 8 reconnects!" >&2; exit 1; }
 
-# 5d. Non-mux mode ALSO meters BOTH directions across reconnects, hits 14,000 B cap, and emits signed OMCR01!
+# 5d. Non-mux mode ALSO meters BOTH directions across reconnects, hits 14,000 B cap, and emits signed OMHC01!
 HIT_CAP_NM=0
 PREV_NM=0
 for round in 1 2 3 4 5 6 7 8; do
@@ -326,15 +327,15 @@ for round in 1 2 3 4 5 6 7 8; do
 done
 [ "$HIT_CAP_NM" -eq 1 ] || { echo "FAIL: non-mux peer never hit 14,000 B cap across 8 reconnects!" >&2; exit 1; }
 
-# 5e. Tampered 1-bit OMCR01 receipt MUST be refused rc=61!
+# 5e. Tampered 1-bit OMHC01 receipt MUST be refused rc=61!
 cp "$TMP/rcpt_dir/${GOOD_PUB}.omcr" "$TMP/tampered.omcr"
 printf '\x55' | dd of="$TMP/tampered.omcr" bs=1 seek=80 count=1 conv=notrunc 2>/dev/null
 set +e
 "$HALO" receipt-verify "$TMP/srv.pub" "$TMP/tampered.omcr" "$TMP/good_peer.pub" >/dev/null 2>&1
 RC_RTAMP=$?
 set -e
-[ "$RC_RTAMP" -eq 61 ] || { echo "FAIL: tampered OMCR01 receipt expected rc=61 got $RC_RTAMP" >&2; exit 1; }
-echo "NEG_CTRL PASS: 1-bit tampered OMCR01 receipt refused rc=61"
+[ "$RC_RTAMP" -eq 61 ] || { echo "FAIL: tampered OMHC01 receipt expected rc=61 got $RC_RTAMP" >&2; exit 1; }
+echo "NEG_CTRL PASS: 1-bit tampered OMHC01 receipt refused rc=61"
 
 # 5f. Fail-closed negative control: --lease-dir WITHOUT --issuer-pub MUST refuse non-owner peers (never fail open as Owner)!
 EXIT_MISCFG_PORT=19961

@@ -149,6 +149,8 @@ text cmd_dash " dashboard"
 text cmd_lease " lease-info"
 text cmd_join " join"
 text cmd_earn " earn"
+text cmd_route " route"
+text cmd_wh_spark " wormhole spark"
 text cmd_err2out " 2>&1"
 
 note --- UI labels ---
@@ -178,6 +180,8 @@ text u_wifi_off "Wi-Fi System Proxy: OFF (direct)"
 text u_sec_mode "OMEGA HALO POOLS & DROID CENTRAL"
 text u_m_join "Join Halo & Earn Turings"
 text u_m_earn "Earn Bonus Turings"
+text u_m_route "Auto-Route Fastest Seeds"
+text u_m_wh "Spark Inference Wormhole"
 text u_m_pna "Halo Multi-Seed Pool: North America (6 Seeds - fastest)"
 text u_m_pus "Halo Multi-Seed Pool: US Only (5 Seeds)"
 text u_m_pall "Halo Multi-Seed Pool: All Global Seeds"
@@ -202,6 +206,8 @@ text u_al_droid "Omega Halo - Personal Droid Created"
 text u_al_lease "Omega Halo - Turing Lease & Quota"
 text u_al_join "Omega Halo - Joined Halo & Earned Turings"
 text u_al_earn "Omega Halo - Bonus Turings Earned"
+text u_al_route "Omega Halo - Auto-Route Fastest Seeds"
+text u_al_wh "Omega Halo - Spark Inference Wormhole"
 text u_al_err "Unable to reach endpoint through Halo proxy."
 text u_pna_val "pool:us-c,us-c2,us-s,us-v,us-e,ca"
 text u_pus_val "pool:us-c,us-c2,us-s,us-v,us-e"
@@ -1360,6 +1366,8 @@ c4 = ulong 1
 end
 add_txt_item mn u_m_join ulong 13 ulong 0
 add_txt_item mn u_m_earn ulong 14 ulong 0
+add_txt_item mn u_m_route ulong 15 ulong 0
+add_txt_item mn u_m_wh ulong 16 ulong 0
 add_txt_item mn u_m_pna ulong 1 c1
 add_txt_item mn u_m_pus ulong 2 c2
 add_txt_item mn u_m_pall ulong 3 c3
@@ -1496,6 +1504,22 @@ ml = copy_fbuf_to_msg rd
 refresh_full_state
 update_statusbar_title
 show_alert u_al_earn ml
+ret
+end
+if eq tag ulong 15
+rd = run_simple_action cmd_route
+ml = copy_fbuf_to_msg rd
+refresh_full_state
+update_statusbar_title
+show_alert u_al_route ml
+ret
+end
+if eq tag ulong 16
+rd = run_simple_action cmd_wh_spark
+ml = copy_fbuf_to_msg rd
+refresh_full_state
+update_statusbar_title
+show_alert u_al_wh ml
 ret
 end
 if and ge tag ulong 100 lt tag add ulong 100 get g_st 0
@@ -1827,7 +1851,7 @@ mn = umsg1 umsg0 get g_cls 2 usl m_alloc usl m_initt nsstr s_emp
 x = umsg1 mn usl m_autoen ulong 0
 rebuild_menu mn
 nitems = umsg0 mn usl m_numitm
-if lt nitems ulong 16
+if lt nitems ulong 18
 w = write int 2 ck_fail ulong 0 len ck_fail
 ret int 14
 end

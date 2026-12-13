@@ -1,21 +1,28 @@
 # OM_WAIST_V1
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-# Declarative organ & OSC1IR manifest for omega-halo (OM_WAIST_V1.1 / ADR 0047 aligned)
+# Declarative organ & OSC1IR manifest for omega-halo (OM_WAIST_V1.1 / ADR 0047 / M3 aligned)
 # Binds open-humanity constitutional root, bazinga OMZA01, omega-evidentia OMEV01, and omega-immortal OMUM01/OMPT01
 # Columns (9, tab-separated): organ_id, contract_kind, role, hash_alg, crypto_suite, carrier_id, source_path, ir_or_bin_path, status
 organ_id	contract_kind	role	hash_alg	crypto_suite	carrier_id	source_path	ir_or_bin_path	status
 halo.constitution_root	CELL_WALL	open_humanity_adr0047	1	1	1	docs/WAIST_V1.md	open-humanity:CONSTITUTION	ACTIVE
 halo.policy_core	COMPUTE_IR	policy_core	1	1	1	src/halo_policy_core.om	artifacts/halo_policy_core.oir	ACTIVE
 halo.enroll_policy	COMPUTE_IR	enroll_policy	1	1	1	src/halo_enroll_policy.om	artifacts/halo_enroll_policy.oir	ACTIVE
+halo.crdt_policy	COMPUTE_IR	crdt_sovereign_policy	1	1	1	src/halo_crdt_policy.om	artifacts/halo_crdt_policy.oir	ACTIVE
 halo.science_shard	COMPUTE_IR	science_verifier	1	1	1	src/halo_science_shard.om	bin/omega-halo-a64linux	ACTIVE
 halo.omsd	AGILE_ENVELOPE	seed_directory	1	1	1	src/halo_omsd.om	bin/omega-halo-omsd-a64linux	ACTIVE
 halo.enroll_server	CELL_WALL	admission_droid	1	1	1	src/halo_enroll_server.om	bin/omega-halo-enroll-a64linux	ACTIVE
 halo.syncd	CONFLUENT_MEM	lattice_projector	1	1	1	src/halo_syncd.om	bin/omega-halo-syncd-a64linux	ACTIVE
+halo.crdt_lattice	CONFLUENT_MEM	crdt_quorum_omwq01	1	1	1	src/halo_crdt_lattice.om	bin/omega-halo-crdt-a64linux	ACTIVE
+halo.rs_stripe	AGILE_ENVELOPE	rs_gf256_omst01	1	1	1	src/halo_rs_stripe.om	bin/omega-halo-stripe-a64linux	ACTIVE
+halo.wormhole	CELL_WALL	blind_wormhole_omwh01	1	1	1	src/halo_wormhole.om	bin/omega-halo-wormhole-a64linux	ACTIVE
+halo.host	CELL_WALL	sovereign_host_omhc01	1	1	1	src/halo_host.om	bin/omega-halo-host-a64linux	ACTIVE
+halo.router	AGILE_ENVELOPE	latency_racing_router	1	1	1	src/halo_router.om	bin/omega-halo-router-a64linux	ACTIVE
+halo.om_uri	AGILE_ENVELOPE	zero_ip_om_uri	1	1	1	src/halo_om_uri.om	bin/omega-halo-a64linux	ACTIVE
 halo.exit_server	AGILE_ENVELOPE	exit_relay	1	1	1	src/halo_exit_server.om	bin/omega-halo-exit-a64linux	ACTIVE
-halo.gatekeeper	CELL_WALL	egress_gatekeeper_omcr01	1	1	1	src/halo_gatekeeper.om	bin/omega-halo-exit-a64linux	ACTIVE
+halo.gatekeeper	CELL_WALL	egress_gatekeeper_omhc01	1	1	1	src/halo_gatekeeper.om	bin/omega-halo-exit-a64linux	ACTIVE
 halo.client_join	AGILE_ENVELOPE	enroll_client	1	1	1	src/halo_client_join.om	bin/omega-halo-a64linux	ACTIVE
 halo.ctl	CELL_WALL	cli_engine	1	1	1	src/halo_ctl.om	bin/omega-halo-a64linux	ACTIVE
 halo.menubar_macos	AGILE_ENVELOPE	macos_hud	1	1	1	src/halo_menubar_macos.om	bin/omega-halo-menubar-macos	ACTIVE
-halo.proof_evidentia	COMPUTE_IR	omev01_dual_proof	1	1	1	docs/WAIST_V1.md	omega-evidentia:OMEV01	RESERVED
+halo.proof_evidentia	COMPUTE_IR	omev01_dual_proof	1	1	1	docs/WAIST_V1.md	omega-evidentia:OMEV01	ACTIVE
 halo.mechanism_omum01	MECHANISM_SLOT	omum01_cxneur01_ref	1	1	1	docs/WAIST_V1.md	omega-immortal:OMUM01	RESERVED
 halo.mechanism_ompt01	MECHANISM_SLOT	ompt01_periodic_ref	1	1	1	docs/WAIST_V1.md	omega-immortal:OMPT01	RESERVED

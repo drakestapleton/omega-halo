@@ -5,7 +5,7 @@ note   - Hot-reloads allow_peers.pub and leases.tsv before each handshake (zero 
 note   - Strict signed 192B OMHLV1 verification (--issuer-pub + --lease-dir) directly at runtime
 note   - Atomic flock single-critical-section bidirectional byte accounting (per-peer + VM-wide, zero TOCTOU,
 note     zero sub-MiB drop, zero reset on reconnect; persistent when --acct-file is set)
-note   - Ed25519-signed 176B OMCR01 consumption receipts (--receipt-dir)
+note   - Ed25519-signed 176B OMHC01 consumption receipts (--receipt-dir)
 note   - Enforces hp_port_allowed (blocks SMTP 25/465/587), hp_is_quarantined, hp_egress_admit
 
 const HG_ACCT_HDR       ulong 32
@@ -29,13 +29,13 @@ text hg_f_acct    "--acct-file"
 text hg_f_rdir    "--receipt-dir"
 text hg_mfd_name  "omhl-acct"
 text hg_m_omhl    "OMHLV1"
-text hg_m_omcr    "OMCR01"
+text hg_m_omcr    "OMHC01"
 text hg_dom_omhl  "OMHLV1-LEASE-V1"
-text hg_dom_omcr  "OMCR01-RCPT-V1"
+text hg_dom_omcr  "OMHC01-RCPT-V1"
 text hg_ext_omhl  ".omhl"
 text hg_ext_omcr  ".omcr"
 text hg_ext_tmp   ".tmp"
-text hg_self_ok   "OMEGA-HALO-EXIT SELFTEST PASS x25519=rfc7748 ed25519=rfc8032 aead=rfc8439 ssrf=strict smtp_block=25,465,587 turing_reserve=isolated omhlv1=strict omcr01=176 mux=ready\n"
+text hg_self_ok   "OMEGA-HALO-EXIT SELFTEST PASS x25519=rfc7748 ed25519=rfc8032 aead=rfc8439 ssrf=strict smtp_block=25,465,587 turing_reserve=isolated omhlv1=strict omhc01=176 mux=ready\n"
 
 global hg_peer_path    uchar 4096
 global hg_peer_plen    ulong 1
