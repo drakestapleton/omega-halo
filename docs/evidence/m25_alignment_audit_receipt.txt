@@ -1,0 +1,31 @@
+=== Omega Halo Milestone 2.5 Global Alignment & Audit Hardening Receipt ===
+Date (UTC): 2026-12-13T01:15:00Z
+Controller: DGX Spark (aarch64 Linux) + live MacBook Apple Silicon (Darwin 25.6.0 arm64)
+ADR 0047 Amendment 2026-12-12b (aien-architecture-mv): 593edc69087d70450ae28befbe1185484cf21027 (verified live on Interplane bare git mirror)
+Canonical Waist Spec: docs/WAIST_V1.md (OM_WAIST_V1.1) + halo.waist.tsv (15 organs: 12 ACTIVE, 3 RESERVED, 2 MECHANISM_SLOT, agile 1,1,1; placeholder OMMX01 retired, bound to omega-immortal OMUM01/OMPT01/OMIA01/OMCR01/OMGN01)
+Lean 4.36.0 Proofs: proofs/HaloPolicyLaw.lean (22/22) + proofs/HaloEnrollmentLaw.lean (37/37) = 59/59 declarations, sorry_count: 0, native_decide_count: 0, axioms: [propext, Classical.choice, Quot.sound], broken_model_controls: 12/12 refuted
+OSC1IR Verification: ngcheck ACCEPT on artifacts/halo_policy_core.oir (f23b24b9...) + artifacts/halo_enroll_policy.oir (0c6db1cd...); mutant kill ratio 142/148 (M1) + 156/160 (M2, 100.0% non-equivalent)
+GPU Execution: NOT_RUN (pure CPU/network protocol workload; XID_DELTA=0)
+
+1. Global Ecosystem Alignment (ADR 0047 + Immortal + Evidentia + Science Council):
+- 4-Layer Hierarchy: Layer 1 open-humanity constitutional root (CONSTITUTION.md, Personal Data Firewall, oh-share, oh-infer) -> Layer 2 bazinga (495a3e5) -> Layer 3 omega-droid-net / omega-fleet / omega-telepathy / omega-zeroip -> Layer 4 omega-halo (OMPR01 192 B, OMHLV1 192 B, OMSD01, OMEN01) + omega-exit + p2126 (omega-inspector 904ef25, synapse-claims e3732ff).
+- Two-Tier Admission Clarification (zero free rides): ~10s OMBN01 useful science work unlocks bounded 5 GiB/day Base VPN onboarding capped by 100 GiB/mo seed breaker; Express Lane, Contributor Reserve, and all GPU / oh-infer / OMSW01 compute remain strictly quota = 0 until server-verified OMRC01 T > 0.
+- Evidence Separation & Non-Escalation Boundary: 192 B OMHLV1 issued leases are strictly separate from 176 B OMCR01-RCPT-V1 metered route/consumption receipts; a valid Halo lease grants zero vault, account, or payment authority (omega-mandate stays strictly private and separate).
+- Astra 6.3 Custody: untouched inside OMPR01 Personal Cell; read-only astra-cortex MCP only.
+
+2. Audit Hardening & Fail-Closed Negative Controls:
+- scripts/omega-halo-ctl: all 24 menu/CLI verbs explicitly wired; unknown command ('unknown-cmd') exits rc=2 with error to stderr (help/--help/-h exits rc=0).
+- scripts/verify.sh --strict-all: zero silent skips, 31/31 .om files omega-inspector --strict CLEAN (0 hazards), 19/19 binaries mapped in explicit REQUIRED vs OPTIONAL Verification Target Matrix (7/7 a64linux native + 7/7 x86linux qemu-x86_64 + 5/5 macOS Mach-O & bundle SHA-256).
+- verify.sh fail-closed negative controls: OMC=/nonexistent (rc=1), OMEGA_INSPECTOR=/nonexistent (rc=1), NGCHECK_BIN=/nonexistent (rc=1), LEAN_BIN=/nonexistent (rc=1), QEMU_X86_64=/nonexistent --strict-all (rc=1).
+- Local E2E Gates: ./tests/gate_halo_e2e.sh PASS, ./tests/gate_halo_m2_e2e.sh PASS, ./tests/gate_halo_mandate_seam.sh PASS (anti-self-escalation omrc_flag=1/delta_ub=1e12 stayed Base lane=1 turing_ub=0, restart nonce replay rc=66, unknown mux frame 99 fail-closed, forged/expired/tampered OMHLV1 rejected at exit, 176 B OMCR01 reconnect sub-MiB quota enforcement PASS).
+
+3. Live Clean Isolated-HOME macOS Omega Halo.app Bundle Replay (Darwin 25.6.0 arm64):
+- Packaged Omega Halo.app into /tmp/halo-m25-isolated/Omega Halo.app via scripts/package-macos-app.sh, then deleted staging repo dir completely.
+- Contents/Resources/BUNDLE_SHA256SUMS.txt: 6/6 OK (omega-halo-ctl, halo.waist.tsv, omega-halo-macos, omega-halo-omsd-macos, omega-halo-client-macos, omega-halo-pool-macos).
+- otool -L across all 5 Mach-O arm64 binaries: dylibs=1 (/usr/lib/libSystem.B.dylib) each.
+- codesign --verify --deep --strict: PASS on isolated bundle and updated ~/Applications/Omega Halo.app.
+- Isolated environment replay (env -i HOME=/tmp/halo-m25-fakehome PATH=/usr/bin:/bin, zero ~/.local/bin/omega-halo-ctl):
+  * OMEGA_HALO_CHECK=1 -> CTL_PATH=/tmp/halo-m25-isolated/Omega Halo.app/Contents/Resources/omega-halo-ctl + OMEGA-HALO-MENUBAR-MACOS CHECK PASS
+  * Bundled omega-halo-ctl selftest (rc=0), waist-check (rc=0, organs=15 active=12 reserved=3 mechanism_slot=2 agile=1,1,1), init (rc=0), droid-quick (rc=0), status-brief (rc=0), help (rc=0), pre-join lease-info (fail-closed rc=3), totally-unknown-verb (fail-closed rc=2), 24/24 menu verbs present.
+  * Installed ~/Applications/Omega Halo.app isolated OMEGA_HALO_CHECK=1 -> CTL_PATH=/Users/drakestapleton/Applications/Omega Halo.app/Contents/Resources/omega-halo-ctl + OMEGA-HALO-MENUBAR-MACOS CHECK PASS.
+M25_ALIGNMENT_AUDIT_STATUS=ALL_PASS

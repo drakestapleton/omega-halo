@@ -149,6 +149,7 @@ text cmd_dash " dashboard"
 text cmd_lease " lease-info"
 text cmd_join " join"
 text cmd_earn " earn"
+text cmd_err2out " 2>&1"
 
 note --- UI labels ---
 text u_tip "Omega Halo - Pure-Omega Droid Network & Multi-Seed VPN"
@@ -221,6 +222,7 @@ text ck_sample "id\tlabel\tip\tpub\tport\nus-c\tIowa, USA (us-central1-a)\t198.5
 text ck_rtt_sample "us-c\t33.8 ms\t3\njp\t158.5 ms\t3\n"
 text ck_brief_sample "proxy=ON\tauto=OFF\twifi=ON\tactive=jp\tlease=ACTIVE\tlane=2\tturing_ub=1250000\tquota_mib=5376\n"
 text ck_bad_ctl "/tmp/bad;ctl"
+text ck_ctl_pfx "CTL_PATH="
 text ck_pass "OMEGA-HALO-MENUBAR-MACOS CHECK PASS\n"
 text ck_fail "OMEGA-HALO-MENUBAR-MACOS CHECK FAIL\n"
 
@@ -398,7 +400,7 @@ end
 if or eq b uchar 47 eq b uchar 46
 ret true
 end
-if or eq b uchar 126 eq b uchar 32
+if or eq b uchar 126 or eq b uchar 32 eq b uchar 43
 ret true
 end
 ret false
@@ -1419,6 +1421,7 @@ ret ulong 0
 end
 p = cmd_start
 p = cmd_add p suf
+p = cmd_add p cmd_err2out
 ret run_popen_cmd
 end
 
@@ -1619,8 +1622,8 @@ end
 
 fn try_bundle_ctl_path to ulong
 szb = new uchar 4 0
-put szb 0 uchar 240
-put szb 1 uchar 1
+put szb 0 uchar 0
+put szb 1 uchar 4
 put szb 2 uchar 0
 put szb 3 uchar 0
 p64 ulong 0 ulong libptr g_fbuf 0 16384
@@ -1793,11 +1796,32 @@ end
 ret int 0
 end
 
+fn check_ctl_resolution to int
+cb = new uchar 512 0
+init_ctl_path
+if not is_safe_ctl
+ret int 18
+end
+cl = get g_st 6
+for i ulong cl bound 512
+put cb i get g_ctl i
+end
+w0 = write int 1 ck_ctl_pfx ulong 0 len ck_ctl_pfx
+w1 = write int 1 cb ulong 0 cl
+w2 = write int 1 s_nl ulong 0 len s_nl
+ret int 0
+end
+
 fn run_check_mode to int
 rc = check_parsers
 if ne rc int 0
 w = write int 2 ck_fail ulong 0 len ck_fail
 ret rc
+end
+rc2 = check_ctl_resolution
+if ne rc2 int 0
+w = write int 2 ck_fail ulong 0 len ck_fail
+ret rc2
 end
 mn = umsg1 umsg0 get g_cls 2 usl m_alloc usl m_initt nsstr s_emp
 x = umsg1 mn usl m_autoen ulong 0

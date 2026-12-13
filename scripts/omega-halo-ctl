@@ -9,6 +9,8 @@ if [ -n "${OMEGA_HALO_BIN_DIR:-}" ]; then
   BIN_DIR="${OMEGA_HALO_BIN_DIR}"
 elif [ -d "${SCRIPT_DIR}/bin" ]; then
   BIN_DIR="${SCRIPT_DIR}/bin"
+elif [ -x "${SCRIPT_DIR}/omega-halo-macos" ] || [ -x "${SCRIPT_DIR}/omega-halo-a64linux" ] || [ -x "${SCRIPT_DIR}/omega-halo-x86linux" ]; then
+  BIN_DIR="${SCRIPT_DIR}"
 else
   BIN_DIR="${REPO_ROOT}/bin"
 fi
@@ -32,16 +34,21 @@ UID_NUM="$(id -u)"
 PLIST="${HOME}/Library/LaunchAgents/com.omega.halo.plist"
 
 detect_bin() {
-  local BASE="$1"
+  local BASE="$1" TARGET=""
   case "${OS}:${ARCH}" in
-    Darwin:arm64)            printf '%s/%s-macos' "${BIN_DIR}" "${BASE}" ;;
-    Linux:x86_64)            printf '%s/%s-x86linux' "${BIN_DIR}" "${BASE}" ;;
-    Linux:aarch64|Linux:arm64) printf '%s/%s-a64linux' "${BIN_DIR}" "${BASE}" ;;
+    Darwin:arm64)            TARGET="${BIN_DIR}/${BASE}-macos" ;;
+    Linux:x86_64)            TARGET="${BIN_DIR}/${BASE}-x86linux" ;;
+    Linux:aarch64|Linux:arm64) TARGET="${BIN_DIR}/${BASE}-a64linux" ;;
     *)
       echo "Unsupported platform ${OS}/${ARCH} (supported: macOS arm64, Linux x86_64/aarch64, Windows WSL 2)." >&2
       exit 1
       ;;
   esac
+  if [ ! -x "${TARGET}" ]; then
+    echo "omega-halo-ctl: missing executable companion binary '${TARGET}'" >&2
+    exit 3
+  fi
+  printf '%s' "${TARGET}"
 }
 
 ensure_dirs() {
@@ -121,6 +128,8 @@ active_hot_pub_path() {
     printf '%s' "${HOT_PUB_FILE}"
   elif [ -f "${CONFIG_DIR}/issuer.pub" ]; then
     printf '%s' "${CONFIG_DIR}/issuer.pub"
+  elif [ -f "${SCRIPT_DIR}/hot.pub" ]; then
+    printf '%s' "${SCRIPT_DIR}/hot.pub"
   elif [ -f "${REPO_ROOT}/artifacts/hot.pub" ]; then
     printf '%s' "${REPO_ROOT}/artifacts/hot.pub"
   fi
@@ -131,6 +140,8 @@ default_seeds_path() {
     printf '%s' "${OMEGA_HALO_SEEDS_FILE}"
   elif [ -f "${CONFIG_DIR}/seeds.omsd" ]; then
     printf '%s' "${CONFIG_DIR}/seeds.omsd"
+  elif [ -f "${SCRIPT_DIR}/seeds.omsd" ]; then
+    printf '%s' "${SCRIPT_DIR}/seeds.omsd"
   elif [ -f "${REPO_ROOT}/artifacts/seeds.omsd" ]; then
     printf '%s' "${REPO_ROOT}/artifacts/seeds.omsd"
   elif [ -f "${REPO_ROOT}/seeds.omsd" ]; then
@@ -189,9 +200,15 @@ cmd_receipt_verify() {
 }
 
 cmd_waist_check() {
-  local HBIN MANIFEST
+  local HBIN MANIFEST=""
   HBIN="$(detect_bin omega-halo)"
-  MANIFEST="${1:-${REPO_ROOT}/halo.waist.tsv}"
+  if [ "$#" -ge 1 ]; then
+    MANIFEST="$1"
+  elif [ -f "${SCRIPT_DIR}/halo.waist.tsv" ]; then
+    MANIFEST="${SCRIPT_DIR}/halo.waist.tsv"
+  else
+    MANIFEST="${REPO_ROOT}/halo.waist.tsv"
+  fi
   "${HBIN}" waist-check "${MANIFEST}"
 }
 
@@ -583,7 +600,7 @@ case "${CMD}" in
   off)
     stop_proxy
     rm -f "${ACTIVE_FILE}"
-    [ "${OS}" = "Darwin" ] && networksetup -setsocksfirewallproxystate "Wi-Fi" off 2>/dev/null || true
+    [ "${OS}" = "Darwin" ] && networksetup -setsocksfirewallproxystate "${OMEGA_HALO_NET_SERVICE:-Wi-Fi}" off 2>/dev/null || true
     echo "Omega Halo disconnected."
     ;;
   selftest)

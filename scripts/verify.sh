@@ -1,32 +1,108 @@
 #!/usr/bin/env bash
 # Unconditional fail-closed verification gate for omega-halo:
-#   1. Canonical Apache-2.0 WITH LLVM-exception LICENSE SHA-256 + NOTICE check
-#   2. bin/SHA256SUMS.txt + docs/evidence/SHA256SUMS.txt integrity
-#   3. Pure-OM-2 static hazard scan (omega-inspector on ALL src/ & tests/ .om files — fail closed if missing)
-#   4. Standalone Lean 4.36.0 proof check (-DwarningAsError=true, 0 sorry, 0 native_decide) + ngcheck on all .oir
-#   5. Host native selftests (including pool --check, waist-check, macOS codesign) — fail closed on unknown host
-#   6. Controller fail-closed negative control (unknown command MUST exit 2)
-#   7. Zero raw private keys / personal IP / secret hygiene check
+#   1. Required toolchain gate (shasum/sha256sum, omc, ngcheck, omega-inspector, lean)
+#   2. Canonical Apache-2.0 WITH LLVM-exception LICENSE SHA-256 + NOTICE check
+#   3. bin/SHA256SUMS.txt + docs/evidence/SHA256SUMS.txt integrity
+#   4. Pure-OM-2 static hazard scan (omega-inspector on 100% of src/ & tests/ .om files)
+#   5. Standalone Lean 4.36.0 proof check (-DwarningAsError=true, 0 sorry, 0 native_decide) + ngcheck on all .oir
+#   6. Host native selftests, waist-check, macOS bundle packaging + BUNDLE_SHA256SUMS.txt, optional cross-host qemu-x86_64
+#   7. Controller fail-closed negative control (unknown command MUST exit 2)
+#   8. Zero raw private keys / personal IP / secret hygiene check
+#   9. Explicit Verification Target Matrix (REQUIRED vs OPTIONAL, binary -> source -> SHA-256 -> result)
+#
+# Flags:
+#   --strict-all   Fail closed if any optional cross-host check (e.g. qemu-x86_64 on aarch64 Linux) is unavailable.
 set -euo pipefail
+
+STRICT_ALL=0
+for arg in "$@"; do
+  case "$arg" in
+    --strict-all) STRICT_ALL=1 ;;
+    -h|--help)
+      echo "Usage: scripts/verify.sh [--strict-all]"
+      exit 0
+      ;;
+    *)
+      echo "FAIL: unknown option '$arg' (supported: --strict-all)" >&2
+      exit 2
+      ;;
+  esac
+done
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-echo "=== 1. Canonical LICENSE & NOTICE ==="
-EXPECTED_LIC="c4cdd93ac70fe25b664c71dff5380032ad3d6b0b4474c43ad4d0edf7c7881fb2"
-ACTUAL_LIC="$(shasum -a 256 LICENSE | awk '{print $1}')"
-[ "$ACTUAL_LIC" = "$EXPECTED_LIC" ] || { echo "FAIL: LICENSE sha256 mismatch ($ACTUAL_LIC)" >&2; exit 1; }
-[ -s NOTICE ] || { echo "FAIL: NOTICE missing" >&2; exit 1; }
-echo "LICENSE PASS ($ACTUAL_LIC)"
+OS="$(uname -s)"
+ARCH="$(uname -m)"
+OPTIONAL_UNMET=0
+MATRIX_ROWS=()
 
-echo "=== 2. Binary & Evidence SHA256SUMS.txt ==="
-(cd bin && shasum -a 256 -c SHA256SUMS.txt)
-shasum -a 256 -c docs/evidence/SHA256SUMS.txt
+add_matrix_row() {
+  MATRIX_ROWS+=("$1|$2|$3|$4|$5")
+}
 
-echo "=== 3. Pure-OM-2 Static Hazard Scan (ALL .om files, fail-closed) ==="
+echo "=== 0. Required Toolchain Gate (fail-closed) ==="
+if command -v shasum >/dev/null 2>&1; then
+  SHA_CMD=(shasum -a 256)
+elif command -v sha256sum >/dev/null 2>&1; then
+  SHA_CMD=(sha256sum)
+else
+  echo "FAIL: required SHA-256 tool (shasum or sha256sum) not found" >&2
+  exit 1
+fi
+
+sha256_of() {
+  "${SHA_CMD[@]}" "$1" | awk '{print $1}'
+}
+
+if [ -n "${OMC+x}" ]; then
+  OMC_BIN="${OMC}"
+elif [ -x "$HOME/workspace/p2126/bin/omc" ]; then
+  OMC_BIN="$HOME/workspace/p2126/bin/omc"
+else
+  OMC_BIN="$HOME/omega-mv/seed/out/omc"
+fi
+[ -x "$OMC_BIN" ] || { echo "FAIL: required omc binary missing at $OMC_BIN" >&2; exit 1; }
+
 INSPECTOR="${OMEGA_INSPECTOR:-$HOME/.local/bin/omega-inspector}"
 [ -x "$INSPECTOR" ] || { echo "FAIL: required omega-inspector binary missing at $INSPECTOR" >&2; exit 1; }
 
+NGCHECK_BIN="${NGCHECK_BIN:-$HOME/workspace/p2126/bin/ngcheck}"
+[ -x "$NGCHECK_BIN" ] || { echo "FAIL: required ngcheck binary missing at $NGCHECK_BIN" >&2; exit 1; }
+
+if [ -n "${LEAN_BIN+x}" ]; then
+  LEAN_EXEC="${LEAN_BIN}"
+else
+  LEAN_EXEC="$(command -v lean 2>/dev/null || true)"
+  if [ -z "$LEAN_EXEC" ] && [ -x "$HOME/.elan/bin/lean" ]; then
+    LEAN_EXEC="$HOME/.elan/bin/lean"
+  fi
+fi
+[ -n "$LEAN_EXEC" ] && [ -x "$LEAN_EXEC" ] || { echo "FAIL: required lean binary not found (${LEAN_EXEC:-unset})" >&2; exit 1; }
+
+add_matrix_row "tool:sha256" "REQUIRED" "${SHA_CMD[*]}" "-" "PASS"
+add_matrix_row "tool:omc" "REQUIRED" "$OMC_BIN" "$(sha256_of "$OMC_BIN")" "PASS"
+add_matrix_row "tool:omega-inspector" "REQUIRED" "$INSPECTOR" "$(sha256_of "$INSPECTOR")" "PASS"
+add_matrix_row "tool:ngcheck" "REQUIRED" "$NGCHECK_BIN" "$(sha256_of "$NGCHECK_BIN")" "PASS"
+add_matrix_row "tool:lean" "REQUIRED" "$LEAN_EXEC" "$(sha256_of "$LEAN_EXEC")" "PASS"
+echo "TOOLCHAIN PASS (sha256, omc, omega-inspector, ngcheck, lean)"
+
+echo "=== 1. Canonical LICENSE & NOTICE ==="
+EXPECTED_LIC="c4cdd93ac70fe25b664c71dff5380032ad3d6b0b4474c43ad4d0edf7c7881fb2"
+[ -f LICENSE ] || { echo "FAIL: LICENSE missing" >&2; exit 1; }
+ACTUAL_LIC="$(sha256_of LICENSE)"
+[ "$ACTUAL_LIC" = "$EXPECTED_LIC" ] || { echo "FAIL: LICENSE sha256 mismatch ($ACTUAL_LIC)" >&2; exit 1; }
+[ -s NOTICE ] || { echo "FAIL: NOTICE missing" >&2; exit 1; }
+add_matrix_row "LICENSE+NOTICE" "REQUIRED" "LICENSE" "$ACTUAL_LIC" "PASS"
+echo "LICENSE PASS ($ACTUAL_LIC)"
+
+echo "=== 2. Binary & Evidence SHA256SUMS.txt ==="
+[ -f bin/SHA256SUMS.txt ] || { echo "FAIL: bin/SHA256SUMS.txt missing" >&2; exit 1; }
+[ -f docs/evidence/SHA256SUMS.txt ] || { echo "FAIL: docs/evidence/SHA256SUMS.txt missing" >&2; exit 1; }
+(cd bin && "${SHA_CMD[@]}" -c SHA256SUMS.txt)
+"${SHA_CMD[@]}" -c docs/evidence/SHA256SUMS.txt
+
+echo "=== 3. Pure-OM-2 Static Hazard Scan (ALL .om files, fail-closed) ==="
 STRICT_FILES=(
   src/halo_policy_core.om
   src/halo_enroll_policy.om
@@ -76,68 +152,228 @@ for f in "${LEGACY_FILES[@]}"; do
 done
 
 # Guarantee zero uncovered .om files under src/ or tests/
+OM_COUNT=0
 while IFS= read -r omf; do
   omf="${omf#./}"
+  OM_COUNT=$((OM_COUNT + 1))
   FOUND=0
   for s in "${STRICT_FILES[@]}" "${LEGACY_FILES[@]}"; do
     if [ "$omf" = "$s" ]; then FOUND=1; break; fi
   done
   [ "$FOUND" -eq 1 ] || { echo "FAIL: uncovered .om file not in verify.sh scan list: $omf" >&2; exit 1; }
 done < <(find src tests -name '*.om' | sort)
-echo "INSPECTOR PASS (100% of src/ and tests/ .om files verified)"
+add_matrix_row "inspector:all_om(${OM_COUNT})" "REQUIRED" "src/+tests/" "-" "PASS"
+echo "INSPECTOR PASS (100% of ${OM_COUNT} src/ and tests/ .om files verified)"
 
 echo "=== 4. Lean 4.36.0 Formal Proof Gate & OSC1IR Check (fail-closed) ==="
-LEAN_BIN="$(command -v lean 2>/dev/null || true)"
-if [ -z "$LEAN_BIN" ] && [ -x "$HOME/.elan/bin/lean" ]; then
-  LEAN_BIN="$HOME/.elan/bin/lean"
-fi
-[ -n "$LEAN_BIN" ] && [ -x "$LEAN_BIN" ] || { echo "FAIL: required lean binary not found" >&2; exit 1; }
 for lf in proofs/HaloPolicyLaw.lean proofs/HaloEnrollmentLaw.lean; do
   [ -f "$lf" ] || { echo "FAIL: missing Lean proof file $lf" >&2; exit 1; }
-  AX_OUT="$(timeout --kill-after=10s 120s "$LEAN_BIN" -DwarningAsError=true "$lf" 2>&1)"
+  AX_OUT="$(timeout --kill-after=10s 120s "$LEAN_EXEC" -DwarningAsError=true "$lf" 2>&1)"
   printf '%s\n' "$AX_OUT" | grep -Eq 'sorryAx|ofReduceBool|trustCompiler|native_decide' && { echo "FAIL: forbidden axiom in Lean output ($lf)" >&2; exit 1; }
+  add_matrix_row "lean4:$(basename "$lf")" "REQUIRED" "$lf" "$(sha256_of "$lf")" "PASS"
   echo "LEAN4 PASS ($lf: 0 warnings, 0 sorry, 0 native_decide, core axioms only)"
 done
 
-NGCHECK_BIN="${NGCHECK_BIN:-$HOME/workspace/p2126/bin/ngcheck}"
-[ -x "$NGCHECK_BIN" ] || { echo "FAIL: required ngcheck binary missing at $NGCHECK_BIN" >&2; exit 1; }
 for oir in artifacts/halo_policy_core.oir artifacts/halo_enroll_policy.oir artifacts/halo_policy_oracle.oir artifacts/halo_enroll_oracle.oir; do
   [ -f "$oir" ] || { echo "FAIL: missing OSC1IR artifact $oir" >&2; exit 1; }
   timeout --kill-after=10s 60s "$NGCHECK_BIN" < "$oir"
+  add_matrix_row "ngcheck:$(basename "$oir")" "REQUIRED" "$oir" "$(sha256_of "$oir")" "PASS"
 done
 
-echo "=== 5. Host Native Selftests, Pool Check & Waist Conformance ==="
-OS="$(uname -s)"
-ARCH="$(uname -m)"
+echo "=== 5. Built Binary Verification Matrix, Host Selftests & Bundle Check ==="
+[ -f halo.waist.tsv ] || { echo "FAIL: required manifest halo.waist.tsv missing" >&2; exit 1; }
+
+EXPECTED_BINS=(
+  "omega-halo-a64linux:src/halo_ctl.om"
+  "omega-halo-x86linux:src/halo_ctl.om"
+  "omega-halo-macos:src/halo_ctl.om"
+  "omega-halo-omsd-a64linux:src/halo_omsd.om"
+  "omega-halo-omsd-x86linux:src/halo_omsd.om"
+  "omega-halo-omsd-macos:src/halo_omsd.om"
+  "omega-halo-enroll-a64linux:src/halo_enroll_server.om"
+  "omega-halo-enroll-x86linux:src/halo_enroll_server.om"
+  "omega-halo-syncd-a64linux:src/halo_syncd.om"
+  "omega-halo-syncd-x86linux:src/halo_syncd.om"
+  "omega-halo-exit-a64linux:src/halo_exit_server.om"
+  "omega-halo-exit-x86linux:src/halo_exit_server.om"
+  "omega-halo-client-a64linux:src/exit_client_linux.om"
+  "omega-halo-client-x86linux:src/exit_client_linux.om"
+  "omega-halo-client-macos:src/exit_client_macos.om"
+  "omega-halo-pool-a64linux:src/exit_pool_linux.om"
+  "omega-halo-pool-x86linux:src/exit_pool_linux.om"
+  "omega-halo-pool-macos:src/exit_pool_macos.om"
+  "omega-halo-menubar-macos:src/halo_menubar_macos.om"
+)
+
+for entry in "${EXPECTED_BINS[@]}"; do
+  b="${entry%%:*}"
+  src="${entry#*:}"
+  [ -x "bin/$b" ] || { echo "FAIL: required built binary missing or non-executable: bin/$b" >&2; exit 1; }
+  [ -f "$src" ] || { echo "FAIL: missing primary source $src for bin/$b" >&2; exit 1; }
+done
+
+# Guarantee zero uncatalogued omega-halo* binaries in bin/
+while IFS= read -r bf; do
+  bname="$(basename "$bf")"
+  FOUND=0
+  for entry in "${EXPECTED_BINS[@]}"; do
+    if [ "$bname" = "${entry%%:*}" ]; then FOUND=1; break; fi
+  done
+  [ "$FOUND" -eq 1 ] || { echo "FAIL: uncatalogued binary in bin/: $bname" >&2; exit 1; }
+done < <(find bin -maxdepth 1 -type f -name 'omega-halo*' | sort)
+
+verify_macho_magic() {
+  local f="$1"
+  local magic
+  magic="$(od -An -tx1 -N4 "$f" | tr -d ' \n')"
+  [ "$magic" = "cffaedfe" ] || { echo "FAIL: $f is not a 64-bit Mach-O executable (magic=$magic)" >&2; exit 1; }
+}
+
+run_linux_bin_suite() {
+  local arch_tag="$1"
+  local class_lbl="$2"
+  local runner="$3"
+  local note_sfx="$4"
+  local run_cmd=()
+  if [ -n "$runner" ]; then
+    run_cmd=("$runner")
+  fi
+
+  timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-${arch_tag}" selftest
+  timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-${arch_tag}" waist-check halo.waist.tsv
+  add_matrix_row "bin/omega-halo-${arch_tag}" "$class_lbl" "src/halo_ctl.om" "$(sha256_of "bin/omega-halo-${arch_tag}")" "PASS${note_sfx}"
+
+  timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-omsd-${arch_tag}" selftest
+  add_matrix_row "bin/omega-halo-omsd-${arch_tag}" "$class_lbl" "src/halo_omsd.om" "$(sha256_of "bin/omega-halo-omsd-${arch_tag}")" "PASS${note_sfx}"
+
+  timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-enroll-${arch_tag}" selftest
+  add_matrix_row "bin/omega-halo-enroll-${arch_tag}" "$class_lbl" "src/halo_enroll_server.om" "$(sha256_of "bin/omega-halo-enroll-${arch_tag}")" "PASS${note_sfx}"
+
+  timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-syncd-${arch_tag}" selftest
+  add_matrix_row "bin/omega-halo-syncd-${arch_tag}" "$class_lbl" "src/halo_syncd.om" "$(sha256_of "bin/omega-halo-syncd-${arch_tag}")" "PASS${note_sfx}"
+
+  timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-exit-${arch_tag}" selftest
+  add_matrix_row "bin/omega-halo-exit-${arch_tag}" "$class_lbl" "src/halo_exit_server.om" "$(sha256_of "bin/omega-halo-exit-${arch_tag}")" "PASS${note_sfx}"
+
+  timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-client-${arch_tag}" selftest
+  add_matrix_row "bin/omega-halo-client-${arch_tag}" "$class_lbl" "src/exit_client_linux.om" "$(sha256_of "bin/omega-halo-client-${arch_tag}")" "PASS${note_sfx}"
+
+  timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-pool-${arch_tag}" --check
+  add_matrix_row "bin/omega-halo-pool-${arch_tag}" "$class_lbl" "src/exit_pool_linux.om" "$(sha256_of "bin/omega-halo-pool-${arch_tag}")" "PASS${note_sfx}"
+}
+
+TMP_APP_DIR="$(mktemp -d /tmp/omega-halo-app-verify.XXXXXX)"
+trap 'rm -rf "$TMP_APP_DIR"' EXIT
+TMP_APP="$TMP_APP_DIR/Omega Halo.app"
+
 if [ "$OS" = "Linux" ] && [ "$ARCH" = "aarch64" ]; then
-  ./bin/omega-halo-a64linux selftest
-  ./bin/omega-halo-a64linux waist-check halo.waist.tsv
-  ./bin/omega-halo-omsd-a64linux selftest
-  ./bin/omega-halo-enroll-a64linux selftest
-  ./bin/omega-halo-syncd-a64linux selftest
-  ./bin/omega-halo-exit-a64linux selftest
-  ./bin/omega-halo-client-a64linux selftest
-  ./bin/omega-halo-pool-a64linux --check
+  run_linux_bin_suite "a64linux" "REQUIRED" "" "(native)"
+
+  if [ -n "${QEMU_X86_64+x}" ]; then
+    QEMU_BIN="${QEMU_X86_64}"
+  else
+    QEMU_BIN="$(command -v qemu-x86_64 2>/dev/null || true)"
+  fi
+  if [ -n "$QEMU_BIN" ] && [ -x "$QEMU_BIN" ]; then
+    run_linux_bin_suite "x86linux" "OPTIONAL" "$QEMU_BIN" "(qemu-x86_64)"
+  else
+    OPTIONAL_UNMET=$((OPTIONAL_UNMET + 1))
+    for entry in "${EXPECTED_BINS[@]}"; do
+      b="${entry%%:*}"
+      src="${entry#*:}"
+      case "$b" in
+        *-x86linux)
+          add_matrix_row "bin/$b" "OPTIONAL" "$src" "$(sha256_of "bin/$b")" "SKIP(qemu-x86_64_missing)"
+          ;;
+      esac
+    done
+  fi
+
+  # Verify Mach-O headers + self-contained Omega Halo.app bundle packaging & BUNDLE_SHA256SUMS.txt
+  for entry in "${EXPECTED_BINS[@]}"; do
+    b="${entry%%:*}"
+    src="${entry#*:}"
+    case "$b" in
+      *-macos)
+        verify_macho_magic "bin/$b"
+        add_matrix_row "bin/$b" "REQUIRED" "$src" "$(sha256_of "bin/$b")" "PASS(macho+sha256;live_exec_darwin_only)"
+        ;;
+    esac
+  done
+  ./scripts/package-macos-app.sh "$TMP_APP"
+  (cd "$TMP_APP/Contents/Resources" && "${SHA_CMD[@]}" -c BUNDLE_SHA256SUMS.txt >/dev/null)
+  add_matrix_row "bundle:Omega Halo.app" "REQUIRED" "scripts/package-macos-app.sh" "$(sha256_of "$TMP_APP/Contents/Resources/BUNDLE_SHA256SUMS.txt")" "PASS(layout+bundle_sha256)"
+
 elif [ "$OS" = "Linux" ] && [ "$ARCH" = "x86_64" ]; then
-  ./bin/omega-halo-x86linux selftest
-  ./bin/omega-halo-x86linux waist-check halo.waist.tsv
-  ./bin/omega-halo-omsd-x86linux selftest
-  ./bin/omega-halo-enroll-x86linux selftest
-  ./bin/omega-halo-syncd-x86linux selftest
-  ./bin/omega-halo-exit-x86linux selftest
-  ./bin/omega-halo-client-x86linux selftest
-  ./bin/omega-halo-pool-x86linux --check
+  run_linux_bin_suite "x86linux" "REQUIRED" "" "(native)"
+
+  if [ -n "${QEMU_AARCH64+x}" ]; then
+    QEMU_ARM="${QEMU_AARCH64}"
+  else
+    QEMU_ARM="$(command -v qemu-aarch64 2>/dev/null || true)"
+  fi
+  if [ -n "$QEMU_ARM" ] && [ -x "$QEMU_ARM" ]; then
+    run_linux_bin_suite "a64linux" "OPTIONAL" "$QEMU_ARM" "(qemu-aarch64)"
+  else
+    OPTIONAL_UNMET=$((OPTIONAL_UNMET + 1))
+    for entry in "${EXPECTED_BINS[@]}"; do
+      b="${entry%%:*}"
+      src="${entry#*:}"
+      case "$b" in
+        *-a64linux)
+          add_matrix_row "bin/$b" "OPTIONAL" "$src" "$(sha256_of "bin/$b")" "SKIP(qemu-aarch64_missing)"
+          ;;
+      esac
+    done
+  fi
+
+  for entry in "${EXPECTED_BINS[@]}"; do
+    b="${entry%%:*}"
+    src="${entry#*:}"
+    case "$b" in
+      *-macos)
+        verify_macho_magic "bin/$b"
+        add_matrix_row "bin/$b" "REQUIRED" "$src" "$(sha256_of "bin/$b")" "PASS(macho+sha256;live_exec_darwin_only)"
+        ;;
+    esac
+  done
+  ./scripts/package-macos-app.sh "$TMP_APP"
+  (cd "$TMP_APP/Contents/Resources" && "${SHA_CMD[@]}" -c BUNDLE_SHA256SUMS.txt >/dev/null)
+  add_matrix_row "bundle:Omega Halo.app" "REQUIRED" "scripts/package-macos-app.sh" "$(sha256_of "$TMP_APP/Contents/Resources/BUNDLE_SHA256SUMS.txt")" "PASS(layout+bundle_sha256)"
+
 elif [ "$OS" = "Darwin" ] && [ "$ARCH" = "arm64" ]; then
   ./bin/omega-halo-macos selftest
   ./bin/omega-halo-macos waist-check halo.waist.tsv
+  add_matrix_row "bin/omega-halo-macos" "REQUIRED" "src/halo_ctl.om" "$(sha256_of bin/omega-halo-macos)" "PASS(native)"
+
   ./bin/omega-halo-omsd-macos selftest
+  add_matrix_row "bin/omega-halo-omsd-macos" "REQUIRED" "src/halo_omsd.om" "$(sha256_of bin/omega-halo-omsd-macos)" "PASS(native)"
+
   OMEGA_EXIT_CHECK=1 ./bin/omega-halo-client-macos
+  add_matrix_row "bin/omega-halo-client-macos" "REQUIRED" "src/exit_client_macos.om" "$(sha256_of bin/omega-halo-client-macos)" "PASS(native)"
+
   OMEGA_EXIT_CHECK=1 ./bin/omega-halo-pool-macos
+  add_matrix_row "bin/omega-halo-pool-macos" "REQUIRED" "src/exit_pool_macos.om" "$(sha256_of bin/omega-halo-pool-macos)" "PASS(native)"
+
   OMEGA_HALO_CHECK=1 ./bin/omega-halo-menubar-macos
-  TMP_APP="$(mktemp -d /tmp/omega-halo-app-verify.XXXXXX)/Omega Halo.app"
+  add_matrix_row "bin/omega-halo-menubar-macos" "REQUIRED" "src/halo_menubar_macos.om" "$(sha256_of bin/omega-halo-menubar-macos)" "PASS(native)"
+
   ./scripts/package-macos-app.sh "$TMP_APP"
   codesign --verify --deep --strict "$TMP_APP"
-  rm -rf "$(dirname "$TMP_APP")"
+  (cd "$TMP_APP/Contents/Resources" && "${SHA_CMD[@]}" -c BUNDLE_SHA256SUMS.txt >/dev/null)
+  HOME="$TMP_APP_DIR/empty_home" OMEGA_HALO_CHECK=1 "$TMP_APP/Contents/MacOS/omega-halo-menubar-macos" | grep -Fq "CTL_PATH=$TMP_APP/Contents/Resources/omega-halo-ctl" \
+    || { echo "FAIL: bundled Omega Halo.app did not resolve bundle-relative omega-halo-ctl" >&2; exit 1; }
+  add_matrix_row "bundle:Omega Halo.app" "REQUIRED" "scripts/package-macos-app.sh" "$(sha256_of "$TMP_APP/Contents/Resources/BUNDLE_SHA256SUMS.txt")" "PASS(codesign+bundle_ctl+sha256)"
+
+  for entry in "${EXPECTED_BINS[@]}"; do
+    b="${entry%%:*}"
+    src="${entry#*:}"
+    case "$b" in
+      *-a64linux|*-x86linux)
+        add_matrix_row "bin/$b" "OPTIONAL" "$src" "$(sha256_of "bin/$b")" "CROSS_OS(sha256_verified;linux_exec_only)"
+        ;;
+    esac
+  done
 else
   echo "FAIL: unsupported host platform ${OS}/${ARCH} (refusing silent selftest skip)" >&2
   exit 1
@@ -149,9 +385,24 @@ set +e
 CTL_UNK_RC=$?
 set -e
 [ "$CTL_UNK_RC" -eq 2 ] || { echo "FAIL: unsupported omega-halo-ctl command exited $CTL_UNK_RC (expected 2)" >&2; exit 1; }
+add_matrix_row "ctl:unknown_cmd_neg_ctrl" "REQUIRED" "scripts/omega-halo-ctl" "$(sha256_of scripts/omega-halo-ctl)" "PASS(rc=2)"
 echo "CTL FAIL-CLOSED PASS (unknown cmd rc=2)"
 
 echo "=== 7. Zero Secret / PII Hygiene ==="
 ! grep -rnE --exclude=verify.sh 'BEGIN (RSA|OPENSSH|EC) PRIVATE KEY|dhgmonkey94|gen-lang-client-' src/ scripts/ proofs/ docs/ README.md 2>/dev/null || { echo "FAIL: secret/account string found" >&2; exit 1; }
+add_matrix_row "hygiene:zero_secrets" "REQUIRED" "src/+scripts/+proofs/+docs/+README" "-" "PASS"
 echo "HYGIENE PASS"
-echo "=== OMEGA-HALO VERIFY: ALL PASS ==="
+
+echo "=== 8. Verification Target Matrix (${OS}/${ARCH}, strict_all=${STRICT_ALL}) ==="
+printf '%-30s %-10s %-30s %-14s %s\n' "TARGET" "CLASS" "SOURCE" "SHA256_12" "RESULT"
+for row in "${MATRIX_ROWS[@]}"; do
+  IFS='|' read -r t c s h r <<< "$row"
+  printf '%-30s %-10s %-30s %-14s %s\n' "$t" "$c" "$s" "${h:0:12}" "$r"
+done
+
+if [ "$STRICT_ALL" -eq 1 ] && [ "$OPTIONAL_UNMET" -gt 0 ]; then
+  echo "FAIL: --strict-all active and ${OPTIONAL_UNMET} optional cross-host check(s) were unavailable" >&2
+  exit 1
+fi
+
+echo "=== OMEGA-HALO VERIFY: ALL PASS (optional_unmet=${OPTIONAL_UNMET}) ==="

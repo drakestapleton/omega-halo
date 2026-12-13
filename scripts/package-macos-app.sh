@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Package native Pure-OM-2 Apple Silicon Omega Halo.app bundle (zero signing fees, ad-hoc codesigned).
-# Bundles menu bar binary + controller script + all 4 macOS companion binaries inside Contents/Resources/.
+# Bundles menu bar binary + controller script + halo.waist.tsv + all 4 macOS companion binaries
+# inside Contents/Resources/ with verified Resources/BUNDLE_SHA256SUMS.txt.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="${1:-$HOME/Applications/Omega Halo.app}"
 BIN="$ROOT/bin/omega-halo-menubar-macos"
 CTL="$ROOT/scripts/omega-halo-ctl"
+WAIST="$ROOT/halo.waist.tsv"
 COMPANIONS=(
   omega-halo-macos
   omega-halo-omsd-macos
@@ -13,8 +15,18 @@ COMPANIONS=(
   omega-halo-pool-macos
 )
 
+if command -v shasum >/dev/null 2>&1; then
+  SHA_CMD=(shasum -a 256)
+elif command -v sha256sum >/dev/null 2>&1; then
+  SHA_CMD=(sha256sum)
+else
+  echo "Missing required SHA-256 tool (shasum or sha256sum)" >&2
+  exit 1
+fi
+
 [ -x "$BIN" ] || { echo "Missing $BIN (run scripts/build.sh macos first)" >&2; exit 1; }
 [ -x "$CTL" ] || { echo "Missing executable $CTL" >&2; exit 1; }
+[ -f "$WAIST" ] || { echo "Missing required manifest $WAIST" >&2; exit 1; }
 for c in "${COMPANIONS[@]}"; do
   [ -x "$ROOT/bin/$c" ] || { echo "Missing $ROOT/bin/$c (run scripts/build.sh macos first)" >&2; exit 1; }
 done
@@ -25,6 +37,9 @@ chmod 0755 "$APP/Contents/MacOS/omega-halo-menubar-macos"
 
 cp -f "$CTL" "$APP/Contents/Resources/omega-halo-ctl"
 chmod 0755 "$APP/Contents/Resources/omega-halo-ctl"
+
+cp -f "$WAIST" "$APP/Contents/Resources/halo.waist.tsv"
+chmod 0644 "$APP/Contents/Resources/halo.waist.tsv"
 
 for c in "${COMPANIONS[@]}"; do
   cp -f "$ROOT/bin/$c" "$APP/Contents/Resources/bin/$c"
@@ -59,8 +74,32 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 </plist>
 EOF
 
+# On Darwin, ad-hoc sign inner companion binaries BEFORE computing BUNDLE_SHA256SUMS.txt,
+# then sign the outer bundle without --deep so BUNDLE_SHA256SUMS.txt stays valid AND sealed.
 if [ "$(uname -s)" = "Darwin" ] && command -v codesign >/dev/null 2>&1; then
-  codesign --force --deep --sign - "$APP" >/dev/null
-  codesign --verify --deep --strict "$APP"
+  for c in "${COMPANIONS[@]}"; do
+    codesign --force --sign - "$APP/Contents/Resources/bin/$c" >/dev/null
+  done
 fi
-echo "Packaged native Pure-OM-2 bundle (menubar + controller + 4 macOS binaries): $APP"
+
+(
+  cd "$APP/Contents/Resources"
+  "${SHA_CMD[@]}" \
+    omega-halo-ctl \
+    halo.waist.tsv \
+    bin/omega-halo-macos \
+    bin/omega-halo-omsd-macos \
+    bin/omega-halo-client-macos \
+    bin/omega-halo-pool-macos | sort -k2 > BUNDLE_SHA256SUMS.txt
+  "${SHA_CMD[@]}" -c BUNDLE_SHA256SUMS.txt
+)
+
+if [ "$(uname -s)" = "Darwin" ] && command -v codesign >/dev/null 2>&1; then
+  codesign --force --sign - "$APP" >/dev/null
+  codesign --verify --deep --strict "$APP"
+  (
+    cd "$APP/Contents/Resources"
+    "${SHA_CMD[@]}" -c BUNDLE_SHA256SUMS.txt >/dev/null
+  )
+fi
+echo "Packaged native Pure-OM-2 bundle (menubar + controller + halo.waist.tsv + 4 macOS binaries + BUNDLE_SHA256SUMS.txt): $APP"
