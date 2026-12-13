@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# omega-halo-ctl — Pure Seeded Omega (OM-2) Sovereign Droid Network & Multi-Seed VPN CLI
+# omega-halo-ctl - Pure Seeded Omega (OM-2) Sovereign Droid Network & Multi-Seed VPN CLI
 # Zero accounts, zero email walls, zero root daemons, zero telemetry.
 set -euo pipefail
 
@@ -360,6 +360,95 @@ cmd_wormhole() {
   "${WBIN}" "$@"
 }
 
+cmd_pq_selftest() {
+  local PQBIN
+  PQBIN="$(detect_bin omega-halo-pq)"
+  "${PQBIN}" selftest "$@"
+}
+
+cmd_pq_bridge_mint() {
+  local PQBIN
+  PQBIN="$(detect_bin omega-halo-pq)"
+  if [ "$#" -lt 5 ]; then
+    echo "Usage: omega-halo-ctl pq-bridge-mint <hot.key> <prev_sha256_hex> <payload_file> <epoch_s> <out.omdh>" >&2
+    exit 2
+  fi
+  "${PQBIN}" bridge-mint "$@"
+}
+
+cmd_pq_bridge_verify() {
+  local PQBIN
+  PQBIN="$(detect_bin omega-halo-pq)"
+  if [ "$#" -lt 2 ]; then
+    echo "Usage: omega-halo-ctl pq-bridge-verify <hot.pub> <in.omdh>" >&2
+    exit 2
+  fi
+  "${PQBIN}" bridge-verify "$@"
+}
+
+cmd_pq_bench() {
+  local PQBIN
+  PQBIN="$(detect_bin omega-halo-pq)"
+  "${PQBIN}" kem-bench "$@"
+}
+
+cmd_zk_selftest() {
+  local ZKBIN
+  ZKBIN="$(detect_bin omega-halo-zk)"
+  "${ZKBIN}" selftest "$@"
+}
+
+cmd_zk_prove() {
+  local ZKBIN
+  ZKBIN="$(detect_bin omega-halo-zk)"
+  if [ "$#" -lt 5 ]; then
+    echo "Usage: omega-halo-ctl zk-prove <seed_hex> <turing_ub> <min_turing_ub> <epoch> <out.omzk>" >&2
+    exit 2
+  fi
+  "${ZKBIN}" prove "$@"
+}
+
+cmd_zk_verify() {
+  local ZKBIN
+  ZKBIN="$(detect_bin omega-halo-zk)"
+  if [ "$#" -lt 5 ]; then
+    echo "Usage: omega-halo-ctl zk-verify <in.omzk> <merkle_root_hex> <min_turing_ub> <epoch> <nullifier_db.tsv>" >&2
+    exit 2
+  fi
+  "${ZKBIN}" verify "$@"
+}
+
+cmd_crypto_check() {
+  local HBIN
+  HBIN="$(detect_bin omega-halo)"
+  "${HBIN}" crypto-check "$@"
+}
+
+cmd_omdh_verify() {
+  local HBIN
+  HBIN="$(detect_bin omega-halo)"
+  if [ "$#" -lt 2 ]; then
+    echo "Usage: omega-halo-ctl omdh-verify <hot.pub|hex> <bridge.omdh>" >&2
+    exit 2
+  fi
+  "${HBIN}" omdh-verify "$@"
+}
+
+cmd_pq_check() {
+  ensure_dirs
+  local HBIN PQBIN ZKBIN
+  HBIN="$(detect_bin omega-halo)"
+  PQBIN="$(detect_bin omega-halo-pq)"
+  ZKBIN="$(detect_bin omega-halo-zk)"
+  rm -f "${CONFIG_DIR}/pq_verified"
+  "${HBIN}" crypto-check
+  "${PQBIN}" selftest
+  "${ZKBIN}" selftest
+  date +%s > "${CONFIG_DIR}/pq_verified"
+  chmod 600 "${CONFIG_DIR}/pq_verified"
+  echo "PQ_CHECK PASS suite=ML-KEM-1024+X25519,ML-DSA-65+Ed25519,F_p2_ZK-STARK_128c_102p"
+}
+
 cmd_lease_info() {
   ensure_dirs
   local HBIN RP LF HPUB CNT
@@ -686,13 +775,15 @@ cmd_status_brief() {
       L_ST="QUARANTINED"
     fi
   fi
-  printf 'proxy=%s\tauto=%s\twifi=%s\tactive=%s\tlease=%s\tlane=%s\tturing_ub=%s\tquota_mib=%s\n' \
-    "${P_ST}" "${A_ST}" "${W_ST}" "${CUR}" "${L_ST}" "${L_LANE}" "${L_TU}" "${L_QMIB}"
+  local PQ_ST="READY"
+  [ -f "${CONFIG_DIR}/pq_verified" ] && PQ_ST="VERIFIED"
+  printf 'proxy=%s\tauto=%s\twifi=%s\tactive=%s\tlease=%s\tlane=%s\tturing_ub=%s\tquota_mib=%s\tpq=%s\n' \
+    "${P_ST}" "${A_ST}" "${W_ST}" "${CUR}" "${L_ST}" "${L_LANE}" "${L_TU}" "${L_QMIB}" "${PQ_ST}"
 }
 
 print_usage() {
   cat <<'EOF'
-omega-halo-ctl — Pure Seeded Omega (OM-2) Droid Central VPN & Sovereign Seed CLI
+omega-halo-ctl - Pure Seeded Omega (OM-2) Droid Central VPN & Sovereign Seed CLI
 
   omega-halo-ctl init                                Mint private Owner Root + primary isolated Droid
   omega-halo-ctl join [seeds.omsd] [hot.pub]         Join Halo, solve a science shard & save signed OMHLV1 lease
@@ -700,6 +791,16 @@ omega-halo-ctl — Pure Seeded Omega (OM-2) Droid Central VPN & Sovereign Seed C
   omega-halo-ctl status [seeds.omsd] [hot.pub]       Show zero-PII Halo network stats & local lease status
   omega-halo-ctl omsd-verify <hot.pub> <seeds.omsd>  Verify signed OMSD01 Sovereign Seed directory
   omega-halo-ctl receipt-verify <exit.pub> <r.omcr>  Verify signed 176B OMHC01 consumption receipt
+  omega-halo-ctl omdh-verify <hot.pub> <b.omdh>      Verify signed 192B OMDH01 dual-hash lineage bridge
+  omega-halo-ctl crypto-check [args...]              Check M4 algorithm-agile anti-downgrade & ZK soundness policy
+  omega-halo-ctl pq-check                            Run full M4 PQ Hybrid (ML-KEM-1024 + ML-DSA-65) & F_p2 ZK-STARK check
+  omega-halo-ctl pq-selftest                         Run Pure-OM-2 SHA3-256 + ML-KEM-1024 + ML-DSA-65 + OMDH01 self-test
+  omega-halo-ctl pq-bridge-mint <args...>            Mint signed 192B OMDH01 SHA-256 -> SHA3-256 lineage bridge
+  omega-halo-ctl pq-bridge-verify <hot.pub> <omdh>   Verify signed 192B OMDH01 bridge via omega-halo-pq
+  omega-halo-ctl pq-bench                            Benchmark Hybrid ML-KEM-1024+X25519 & ML-DSA-65+Ed25519
+  omega-halo-ctl zk-selftest                         Run Pure-OM-2 F_p2 Goldilocks ZK-STARK blind nullifier self-test
+  omega-halo-ctl zk-prove <seed> <tu> <min> <ep> <o> Prove OMZK01 blind Turing epoch credential (zero seed leak)
+  omega-halo-ctl zk-verify <in> <root> <min> <ep> db Verify OMZK01 blind proof & record one-time epoch nullifier
   omega-halo-ctl waist-check [halo.waist.tsv]        Verify declarative OM_WAIST_V1 manifest conformance
   omega-halo-ctl route [rank|select] ...             Race signed OMSD01 seeds by RTT, reputation & stake (zero IP)
   omega-halo-ctl resolve <om://uri> [args...]        Resolve om://<petname>, om://seed/<id>, or om://interplane/<repo>
@@ -734,9 +835,19 @@ case "${CMD}" in
   join)           cmd_enroll_op join "$@" ;;
   earn)           cmd_enroll_op earn "$@" ;;
   status)         cmd_enroll_op status "$@" ;;
-  omsd-verify)    cmd_omsd_verify "$@" ;;
-  receipt-verify) cmd_receipt_verify "$@" ;;
-  waist-check)    cmd_waist_check "$@" ;;
+  omsd-verify)      cmd_omsd_verify "$@" ;;
+  receipt-verify)   cmd_receipt_verify "$@" ;;
+  omdh-verify)      cmd_omdh_verify "$@" ;;
+  crypto-check)     cmd_crypto_check "$@" ;;
+  pq-selftest)      cmd_pq_selftest "$@" ;;
+  pq-bridge-mint)   cmd_pq_bridge_mint "$@" ;;
+  pq-bridge-verify) cmd_pq_bridge_verify "$@" ;;
+  pq-bench)         cmd_pq_bench "$@" ;;
+  pq-check)         cmd_pq_check "$@" ;;
+  zk-selftest)      cmd_zk_selftest "$@" ;;
+  zk-prove)         cmd_zk_prove "$@" ;;
+  zk-verify)        cmd_zk_verify "$@" ;;
+  waist-check)      cmd_waist_check "$@" ;;
   route)          cmd_route "$@" ;;
   resolve)        cmd_resolve "$@" ;;
   petname-set)    cmd_petname_set "$@" ;;

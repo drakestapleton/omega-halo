@@ -12,6 +12,8 @@
 #   - omega-halo-wormhole-{a64linux,x86linux,macos} (Personal OMPR01 Blind-Relay OMWH01 Wormhole)
 #   - omega-halo-router-{a64linux,x86linux,macos}   (Autonomous Health, RTT & Role-Aware Racing Router)
 #   - omega-halo-host-{a64linux,x86linux}           (1-Command Sovereign Community Cell Initializer & Status)
+#   - omega-halo-pq-{a64linux,x86linux,macos}       (FIPS 202/203/204 Hybrid ML-KEM-1024+ML-DSA-65 + 192B OMDH01)
+#   - omega-halo-zk-{a64linux,x86linux,macos}       (Decentralized F_p2 Goldilocks ZK-STARK Blind Nullifier OMZK01)
 #   - omega-halo-menubar-macos                      (Native Apple Silicon AppKit Menu Bar App)
 set -euo pipefail
 
@@ -102,6 +104,7 @@ if [ "$TARGET" = "all" ] || [ "$TARGET" = "linux" ] || [ "$TARGET" = "ctl" ]; th
   build_linux_pair omega-halo "${CRYPTO[@]}" \
     "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
     "$ROOT/src/halo_policy_core.om" "$ROOT/src/halo_enroll_policy.om" \
+    "$ROOT/src/halo_crypto_policy.om" \
     "$ROOT/src/halo_science_shard.om" "$ROOT/src/halo_client_join.om" \
     "$ROOT/src/halo_om_uri.om" "$ROOT/src/halo_ctl.om"
 
@@ -123,6 +126,17 @@ if [ "$TARGET" = "all" ] || [ "$TARGET" = "linux" ] || [ "$TARGET" = "ctl" ]; th
   build_linux_pair omega-halo-router "${CRYPTO[@]}" \
     "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
     "$ROOT/src/halo_enroll_policy.om" "$ROOT/src/halo_router.om"
+
+  echo "Building omega-halo-pq hybrid PQ & OMDH01 tool (a64linux + x86linux)..."
+  build_linux_pair omega-halo-pq "${CRYPTO[@]}" \
+    "$ROOT/src/crypto/sha3.om" "$ROOT/src/crypto/mlkem1024.om" "$ROOT/src/crypto/mldsa65.om" \
+    "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_crypto_policy.om" "$ROOT/src/halo_pq_crypto.om"
+
+  echo "Building omega-halo-zk F_p2 ZK-STARK blind credential tool (a64linux + x86linux)..."
+  build_linux_pair omega-halo-zk \
+    "$ROOT/src/crypto/sha3.om" "$ROOT/src/plat_linux.om" "$ROOT/src/util.om" \
+    "$ROOT/src/halo_crypto_policy.om" "$ROOT/src/halo_zk_blind.om"
 fi
 
 if [ "$TARGET" = "all" ] || [ "$TARGET" = "linux" ] || [ "$TARGET" = "server" ]; then
@@ -168,6 +182,7 @@ if [ "$TARGET" = "all" ] || [ "$TARGET" = "macos" ]; then
   build_macos_bin omega-halo-macos "${CRYPTO[@]}" \
     "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" "$ROOT/src/plat_macos_cli_ext.om" \
     "$ROOT/src/halo_policy_core.om" "$ROOT/src/halo_enroll_policy.om" \
+    "$ROOT/src/halo_crypto_policy.om" \
     "$ROOT/src/halo_science_shard.om" "$ROOT/src/halo_client_join.om" \
     "$ROOT/src/halo_om_uri.om" "$ROOT/src/halo_ctl.om"
 
@@ -195,6 +210,17 @@ if [ "$TARGET" = "all" ] || [ "$TARGET" = "macos" ]; then
   build_macos_bin omega-halo-router-macos "${CRYPTO[@]}" \
     "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" "$ROOT/src/plat_macos_cli_ext.om" \
     "$ROOT/src/halo_enroll_policy.om" "$ROOT/src/halo_router.om"
+
+  echo "Building omega-halo-pq-macos (a64macos Mach-O)..."
+  build_macos_bin omega-halo-pq-macos "${CRYPTO[@]}" \
+    "$ROOT/src/crypto/sha3.om" "$ROOT/src/crypto/mlkem1024.om" "$ROOT/src/crypto/mldsa65.om" \
+    "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" "$ROOT/src/plat_macos_cli_ext.om" \
+    "$ROOT/src/halo_crypto_policy.om" "$ROOT/src/halo_pq_crypto.om"
+
+  echo "Building omega-halo-zk-macos (a64macos Mach-O)..."
+  build_macos_bin omega-halo-zk-macos \
+    "$ROOT/src/crypto/sha3.om" "$ROOT/src/plat_macos_ng.om" "$ROOT/src/util.om" \
+    "$ROOT/src/plat_macos_cli_ext.om" "$ROOT/src/halo_crypto_policy.om" "$ROOT/src/halo_zk_blind.om"
 
   echo "Building omega-halo-client-macos (a64macos Mach-O)..."
   build_macos_bin omega-halo-client-macos "${CRYPTO[@]}" \

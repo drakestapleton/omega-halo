@@ -107,6 +107,7 @@ STRICT_FILES=(
   src/halo_policy_core.om
   src/halo_enroll_policy.om
   src/halo_crdt_policy.om
+  src/halo_crypto_policy.om
   src/halo_science_shard.om
   src/halo_omsd.om
   src/halo_enroll_server.om
@@ -121,6 +122,8 @@ STRICT_FILES=(
   src/halo_wormhole.om
   src/halo_host.om
   src/halo_router.om
+  src/halo_pq_crypto.om
+  src/halo_zk_blind.om
   src/dns_linux.om
   src/exit_pool_core.om
   src/exit_pool_linux.om
@@ -130,12 +133,16 @@ STRICT_FILES=(
   src/proto_client.om
   src/util.om
   src/crypto/sha256.om
+  src/crypto/sha3.om
+  src/crypto/mlkem1024.om
+  src/crypto/mldsa65.om
   src/crypto/ed25519.om
   src/crypto/ed_sign.om
   src/crypto/chacha.om
   tests/halo_policy_oracle.om
   tests/halo_enroll_oracle.om
   tests/halo_crdt_oracle.om
+  tests/halo_crypto_oracle.om
 )
 # Legacy transport/crypto modules validated with standard CLEAN gate (0 hard errors)
 LEGACY_FILES=(
@@ -174,7 +181,7 @@ add_matrix_row "inspector:all_om(${OM_COUNT})" "REQUIRED" "src/+tests/" "-" "PAS
 echo "INSPECTOR PASS (100% of ${OM_COUNT} src/ and tests/ .om files verified)"
 
 echo "=== 4. Lean 4.36.0 Formal Proof Gate, OMEV01 Dual Receipt & OSC1IR Check (fail-closed) ==="
-for lf in proofs/HaloPolicyLaw.lean proofs/HaloEnrollmentLaw.lean proofs/HaloSovereignM3Law.lean; do
+for lf in proofs/HaloPolicyLaw.lean proofs/HaloEnrollmentLaw.lean proofs/HaloSovereignM3Law.lean proofs/HaloCryptoM4Law.lean; do
   [ -f "$lf" ] || { echo "FAIL: missing Lean proof file $lf" >&2; exit 1; }
   AX_OUT="$(timeout --kill-after=10s 120s "$LEAN_EXEC" -DwarningAsError=true "$lf" 2>&1)"
   printf '%s\n' "$AX_OUT" | grep -Eq 'sorryAx|ofReduceBool|trustCompiler|native_decide' && { echo "FAIL: forbidden axiom in Lean output ($lf)" >&2; exit 1; }
@@ -182,23 +189,31 @@ for lf in proofs/HaloPolicyLaw.lean proofs/HaloEnrollmentLaw.lean proofs/HaloSov
   echo "LEAN4 PASS ($lf: 0 warnings, 0 sorry, 0 native_decide, core axioms only)"
 done
 
-[ -f proofs/halo_m3.espec ] || { echo "FAIL: missing OMEV01 spec proofs/halo_m3.espec" >&2; exit 1; }
-[ -f artifacts/evidentia_m3_receipt.txt ] || { echo "FAIL: missing OMEV01 receipt artifacts/evidentia_m3_receipt.txt" >&2; exit 1; }
-ESPEC_SHA="$(sha256_of proofs/halo_m3.espec)"
-grep -Fq "espec_sha256=${ESPEC_SHA}" artifacts/evidentia_m3_receipt.txt || { echo "FAIL: OMEV01 receipt espec_sha256 mismatch" >&2; exit 1; }
-grep -Fq "axioms_mask=0x0000000000000000" artifacts/evidentia_m3_receipt.txt || { echo "FAIL: OMEV01 receipt non-zero axioms_mask" >&2; exit 1; }
-grep -Fq "used_axioms=NONE" artifacts/evidentia_m3_receipt.txt || { echo "FAIL: OMEV01 receipt used_axioms not NONE" >&2; exit 1; }
-grep -Fq "status=DUAL_VERIFIED_AND_NO_LEAN_PASS" artifacts/evidentia_m3_receipt.txt || { echo "FAIL: OMEV01 receipt status not DUAL_VERIFIED_AND_NO_LEAN_PASS" >&2; exit 1; }
-add_matrix_row "omev01:halo_m3.espec" "REQUIRED" "artifacts/evidentia_m3_receipt.txt" "$ESPEC_SHA" "PASS(zero_axiom+no_lean+dual)"
-echo "OMEV01 PASS (proofs/halo_m3.espec sha256=${ESPEC_SHA:0:12}, zero_axioms=NONE, dual+no_lean verified)"
+for omev_pair in \
+  "proofs/halo_m3.espec:artifacts/evidentia_m3_receipt.txt" \
+  "proofs/halo_m4.espec:artifacts/evidentia_m4_receipt.txt"; do
+  espec="${omev_pair%%:*}"
+  rcpt="${omev_pair#*:}"
+  [ -f "$espec" ] || { echo "FAIL: missing OMEV01 spec $espec" >&2; exit 1; }
+  [ -f "$rcpt" ] || { echo "FAIL: missing OMEV01 receipt $rcpt" >&2; exit 1; }
+  ESPEC_SHA="$(sha256_of "$espec")"
+  grep -Fq "espec_sha256=${ESPEC_SHA}" "$rcpt" || { echo "FAIL: OMEV01 receipt espec_sha256 mismatch ($rcpt)" >&2; exit 1; }
+  grep -Fq "axioms_mask=0x0000000000000000" "$rcpt" || { echo "FAIL: OMEV01 receipt non-zero axioms_mask ($rcpt)" >&2; exit 1; }
+  grep -Fq "used_axioms=NONE" "$rcpt" || { echo "FAIL: OMEV01 receipt used_axioms not NONE ($rcpt)" >&2; exit 1; }
+  grep -Fq "status=DUAL_VERIFIED_AND_NO_LEAN_PASS" "$rcpt" || { echo "FAIL: OMEV01 receipt status not DUAL_VERIFIED_AND_NO_LEAN_PASS ($rcpt)" >&2; exit 1; }
+  add_matrix_row "omev01:$(basename "$espec")" "REQUIRED" "$rcpt" "$ESPEC_SHA" "PASS(zero_axiom+no_lean+dual)"
+  echo "OMEV01 PASS ($espec sha256=${ESPEC_SHA:0:12}, zero_axioms=NONE, dual+no_lean verified)"
+done
 
 for oir in \
   artifacts/halo_policy_core.oir \
   artifacts/halo_enroll_policy.oir \
   artifacts/halo_crdt_policy.oir \
+  artifacts/halo_crypto_policy.oir \
   artifacts/halo_policy_oracle.oir \
   artifacts/halo_enroll_oracle.oir \
-  artifacts/halo_crdt_oracle.oir; do
+  artifacts/halo_crdt_oracle.oir \
+  artifacts/halo_crypto_oracle.oir; do
   [ -f "$oir" ] || { echo "FAIL: missing OSC1IR artifact $oir" >&2; exit 1; }
   timeout --kill-after=10s 60s "$NGCHECK_BIN" < "$oir"
   add_matrix_row "ngcheck:$(basename "$oir")" "REQUIRED" "$oir" "$(sha256_of "$oir")" "PASS"
@@ -240,6 +255,12 @@ EXPECTED_BINS=(
   "omega-halo-router-macos:src/halo_router.om"
   "omega-halo-host-a64linux:src/halo_host.om"
   "omega-halo-host-x86linux:src/halo_host.om"
+  "omega-halo-pq-a64linux:src/halo_pq_crypto.om"
+  "omega-halo-pq-x86linux:src/halo_pq_crypto.om"
+  "omega-halo-pq-macos:src/halo_pq_crypto.om"
+  "omega-halo-zk-a64linux:src/halo_zk_blind.om"
+  "omega-halo-zk-x86linux:src/halo_zk_blind.om"
+  "omega-halo-zk-macos:src/halo_zk_blind.om"
   "omega-halo-menubar-macos:src/halo_menubar_macos.om"
 )
 
@@ -279,6 +300,7 @@ run_linux_bin_suite() {
 
   timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-${arch_tag}" selftest
   timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-${arch_tag}" waist-check halo.waist.tsv
+  timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-${arch_tag}" crypto-check
   add_matrix_row "bin/omega-halo-${arch_tag}" "$class_lbl" "src/halo_ctl.om" "$(sha256_of "bin/omega-halo-${arch_tag}")" "PASS${note_sfx}"
 
   timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-omsd-${arch_tag}" selftest
@@ -313,6 +335,12 @@ run_linux_bin_suite() {
 
   timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-host-${arch_tag}" selftest
   add_matrix_row "bin/omega-halo-host-${arch_tag}" "$class_lbl" "src/halo_host.om" "$(sha256_of "bin/omega-halo-host-${arch_tag}")" "PASS${note_sfx}"
+
+  timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-pq-${arch_tag}" selftest
+  add_matrix_row "bin/omega-halo-pq-${arch_tag}" "$class_lbl" "src/halo_pq_crypto.om" "$(sha256_of "bin/omega-halo-pq-${arch_tag}")" "PASS${note_sfx}"
+
+  timeout --kill-after=10s 60s "${run_cmd[@]}" "./bin/omega-halo-zk-${arch_tag}" selftest
+  add_matrix_row "bin/omega-halo-zk-${arch_tag}" "$class_lbl" "src/halo_zk_blind.om" "$(sha256_of "bin/omega-halo-zk-${arch_tag}")" "PASS${note_sfx}"
 }
 
 TMP_APP_DIR="$(mktemp -d /tmp/omega-halo-app-verify.XXXXXX)"
@@ -397,6 +425,7 @@ elif [ "$OS" = "Linux" ] && [ "$ARCH" = "x86_64" ]; then
 elif [ "$OS" = "Darwin" ] && [ "$ARCH" = "arm64" ]; then
   ./bin/omega-halo-macos selftest
   ./bin/omega-halo-macos waist-check halo.waist.tsv
+  ./bin/omega-halo-macos crypto-check
   add_matrix_row "bin/omega-halo-macos" "REQUIRED" "src/halo_ctl.om" "$(sha256_of bin/omega-halo-macos)" "PASS(native)"
 
   ./bin/omega-halo-omsd-macos selftest
@@ -419,6 +448,12 @@ elif [ "$OS" = "Darwin" ] && [ "$ARCH" = "arm64" ]; then
 
   ./bin/omega-halo-router-macos selftest
   add_matrix_row "bin/omega-halo-router-macos" "REQUIRED" "src/halo_router.om" "$(sha256_of bin/omega-halo-router-macos)" "PASS(native)"
+
+  ./bin/omega-halo-pq-macos selftest
+  add_matrix_row "bin/omega-halo-pq-macos" "REQUIRED" "src/halo_pq_crypto.om" "$(sha256_of bin/omega-halo-pq-macos)" "PASS(native)"
+
+  ./bin/omega-halo-zk-macos selftest
+  add_matrix_row "bin/omega-halo-zk-macos" "REQUIRED" "src/halo_zk_blind.om" "$(sha256_of bin/omega-halo-zk-macos)" "PASS(native)"
 
   OMEGA_HALO_CHECK=1 ./bin/omega-halo-menubar-macos
   add_matrix_row "bin/omega-halo-menubar-macos" "REQUIRED" "src/halo_menubar_macos.om" "$(sha256_of bin/omega-halo-menubar-macos)" "PASS(native)"

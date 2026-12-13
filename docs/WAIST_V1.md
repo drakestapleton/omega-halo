@@ -1,10 +1,11 @@
 # `OM_WAIST_V1.1`: Omega Halo Globally Aligned Immortal Hourglass Waist Specification
 
-**Status:** Normative for Omega Halo Milestone 2 / 2.5 / 3 (pure Seeded Omega `OM-2`, zero C/gcc, zero Python/shell hot-path scaffolding; declarative manifest header remains `# OM_WAIST_V1` for wire/CLI backwards compatibility).  
+**Status:** Normative for Omega Halo Milestone 2 / 2.5 / 3 / 4 (pure Seeded Omega `OM-2`, zero C/gcc, zero Python/shell hot-path scaffolding; declarative manifest header remains `# OM_WAIST_V1` for wire/CLI backwards compatibility).  
 **License:** Apache-2.0 WITH LLVM-exception (see [LICENSE](../LICENSE) and [NOTICE](../NOTICE)).  
 **Canonical Policy IRs:**
 - [src/halo_enroll_policy.om](../src/halo_enroll_policy.om) -> `artifacts/halo_enroll_policy.oir` (`SHA-256 0c6db1cdbfdcae793e179e3d745f597ebc807447406ce615e15f921f9394ef68`)
 - [src/halo_crdt_policy.om](../src/halo_crdt_policy.om) -> `artifacts/halo_crdt_policy.oir` (`SHA-256 3914bb4b840510dcb0d9e52b52e482c8332dd3f033234470cce857d9b40348b5`)
+- [src/halo_crypto_policy.om](../src/halo_crypto_policy.om) -> `artifacts/halo_crypto_policy.oir` (`SHA-256 44e8207b313c20bd92a4e8c53ef0bcc1d826125b7c75e144940cae55bcced627`)
 
 ## What This Unlocks
 
@@ -78,24 +79,27 @@ Every `OM_WAIST_V1.1` directory (`OMSD01`), admission frame (`OMEN01`), striped 
   | `OMST01` | `OMST01-STRIPE-V1` | `64 + shard_len B` | `orig_sha256` binds reconstructed payload |
   | `OMWH01` | `OMWH01-WORMHOLE-V1` | variable | Mutual X25519+Ed25519+`OMPR01` handshake + AEAD |
   | `OMWQ01` | `OMWQ01-QUORUM-V1` | `256 B` | `quorum[0..192)` |
+  | `OMDH01` | `OMDH01-HASHBRIDGE-V1` | `192 B` | `bridge[0..128)` |
+  | `OMZK01` | `OMZK01-BLIND-V1` | variable | `F_{p^2}` FRI + SHA3-256 Merkle + blinded epoch nullifier (`OMZK01-NULL-V1`) |
 
   *(External mechanism & proof contracts such as `omega-immortal`'s `OMUM01`/`OMPT01`/`OMIA01`/`OMCR01`+`om-kernel`/`OMGN01` and `omega-evidentia`'s `OMEV01` retain their own canonical binary layouts and domain tags in their owning repositories; see Section 5.)*
 
 ### 1.2 Agile Algorithm & Carrier Registry
 
-| Field | Value | Meaning | Status in M3 |
+| Field | Value | Meaning | Status in M4 |
 |---|---:|---|---|
 | `hash_alg_u16` | `1` | `SHA-256` (FIPS 180-4) | **ACTIVE** |
-| `hash_alg_u16` | `2` | `SHA3-256` (FIPS 202, dual-hash bridge) | Reserved (M4) |
+| `hash_alg_u16` | `2` | `SHA3-256` (FIPS 202, dual-hash bridge via `OMDH01`) | **ACTIVE (M4)** |
 | `crypto_suite_u16` | `1` | `X25519 + Ed25519 + ChaCha20-Poly1305` (RFC 7748/8032/8439) | **ACTIVE** |
-| `crypto_suite_u16` | `2` | Hybrid PQ `ML-KEM-1024+X25519 / ML-DSA-65+Ed25519` | Reserved (M4) |
+| `crypto_suite_u16` | `2` | Hybrid PQ `ML-KEM-1024+X25519` + `ML-DSA-65+Ed25519` (FIPS 203/204) | **ACTIVE (M4)** |
+| `crypto_suite_u16` | `3` | Hybrid PQ + `F_{p^2}` `OMZK01` ZK-STARK blind nullifier | **ACTIVE (M4)** |
 | `carrier_id_u16` | `1` | `TCP / OMTN01` framed transport | **ACTIVE** |
 | `carrier_id_u16` | `2` | `UDP / QUIC / OML301` Layer-3 carrier | Reserved (M5) |
 | `carrier_id_u16` | `3` | `K-of-N` GF(256) `OMST01` striped carrier | **ACTIVE (M3)** |
 | `carrier_id_u16` | `4` | LAN `omega-telepathy` sub-ms fabric | Reserved (M3+ opt) |
 | `carrier_id_u16` | `5` | `omega-zeroip` L2 raw Ethernet / `OMDT01` DTN queue | Reserved (M5/M7) |
 
-**Fail-Closed Gates:** For `OMSD01`, `OMEN01`, `OMWQ01`, and `halo.waist.tsv`, `hep_envelope_ok(hash_alg, crypto_suite, carrier_id)` returns `1` iff `(1, 1, 1)` (else `HEP_RC_REFUSE_ENV = 2` / exit `64`). For `OMST01` striped cells, the wire header strictly requires `(hash_alg_u16=1, crypto_suite_u16=1, carrier_id_u16=3)` (else exit `64`).
+**Fail-Closed & Anti-Downgrade Gates:** For `OMSD01`, `OMEN01`, `OMWQ01`, and `halo.waist.tsv`, `hep_envelope_ok(hash_alg, crypto_suite, carrier_id)` returns `1` iff `(1, 1, 1)` (else `HEP_RC_REFUSE_ENV = 2` / exit `64`). For `OMST01` striped cells, the wire header strictly requires `(1, 1, 3)` (else exit `64`). For M4 agile transitions, `hkp_hash_alg_ok` admits `hash_alg in {1, 2}`, `hkp_suite_ok` admits `suite in {1, 2, 3}`, and `hkp_suite_upgrade_ok(old_suite, new_suite)` enforces strict non-downgrade (`new_suite >= old_suite`, refusing `2 -> 1`, `3 -> 2`, `3 -> 1` fail-closed).
 
 ---
 
@@ -367,6 +371,38 @@ Every seed/peer state `(turing_ub, fraud, epoch, stake_ub)` merges across partit
   - `is_owner != 1 && quarantined != 0` -> ALWAYS refused (`0`), regardless of `expires_s` or `lane`.
   - Otherwise admitted (`1`) iff `now_s <= expires_s && (lane == 1 || lane == 2)`.
 
+### 4.9 `OMDH01`: Dual-Hash Lineage Bridge (`SHA-256 -> SHA3-256`, 192 Bytes, Active M4)
+
+Used by `omega-halo-pq` (`src/halo_pq_crypto.om`) to bind historical `SHA-256` (`old_alg = 1`) content/lineage roots forward onto FIPS 202 `SHA3-256` (`new_alg = 2`) without breaking historical verification (`hkp_dual_hash_bridge_ok`):
+
+| Offset | Size | Field | Type / Value |
+|---:|---:|---|---|
+| `0` | `6` | `magic` | ASCII `"OMDH01"` |
+| `6` | `2` | `old_alg_u16` | `u16 LE` (`1` = SHA-256) |
+| `8` | `2` | `new_alg_u16` | `u16 LE` (`2` = SHA3-256) |
+| `10` | `2` | `crypto_suite_u16` | `u16 LE` (`1..3`, non-downgrade) |
+| `12` | `4` | `rsv` | 4 reserved bytes (MUST be `0`) |
+| `16` | `32` | `prev_sha256` | 32-byte historical SHA-256 digest |
+| `48` | `32` | `new_sha3` | 32-byte FIPS 202 SHA3-256 digest of the same bridged payload |
+| `80` | `8` | `epoch_u64` | `u64 LE` transition epoch |
+| `88` | `32` | `issuer_pub` | 32-byte Ed25519 issuer public key |
+| `120` | `8` | `rsv2` | 8 reserved bytes (MUST be `0`, 8-byte aligns signature at offset `128`) |
+| `128` | `64` | `ed25519_sig` | 64-byte Ed25519 signature over `"OMDH01-HASHBRIDGE-V1" || 0x00 || bridge[0..128)` |
+
+**Hybrid PQ Primitives (`crypto_suite_u16 = 2`):**
+- **Hybrid KEM (`ML-KEM-1024 + X25519`):** FIPS 203 `ML-KEM-1024` (`k=4, q=3329, eta1=2, eta2=2, du=11, dv=5, ek=1568 B, dk=3168 B, ct=1568 B, ss=32 B`, constant-time implicit rejection) combined via `SHA3-256("OMPQ02-KEM-V1" || ss_mlkem || ss_x25519 || pk_x25519 || sha3(ct))`.
+- **Hybrid Signature (`ML-DSA-65 + Ed25519`):** FIPS 204 `ML-DSA-65` (`q=8380417, k=6, l=5`, exact NTT + Barrett/Refinery modular arithmetic) paired with RFC 8032 Ed25519.
+
+### 4.10 `OMZK01`: Decentralized `F_{p^2}` ZK-STARK Blind Turing Epoch Credential (Variable, Active M4)
+
+Used by `omega-halo-zk` (`src/halo_zk_blind.om`) under `crypto_suite_u16 = 3` so a Droid proves non-slashed Turing membership (`fraud == 0 && turing_ub >= min_turing_ub`) under public Merkle root `R` with **zero session linkability** and **zero `droid_pub` or `droid_seed` bytes anywhere in the proof**:
+
+- **Field & Extension:** Goldilocks prime $p = 2^{64} - 2^{32} + 1$ (`0xffffffff00000001`), quadratic extension $\mathbb{F}_{p^2} = \mathbb{F}_p[u]/(u^2 - 7)$ (128-bit challenge elements). Prime-field proofs (`ext_deg = 1`) are refused fail-closed (`rc=64`).
+- **Mandatory Soundness Floor (`hkp_zk_soundness_ok`):** `ext_deg = 2`, `field_bits = 64` (challenge field = `128 bits`), `blowup = 8` (`blowup_log2 = 3`, rate `rho = 1/8`), `queries = 68` (`queries * blowup_log2 = 204 >= 200`, zero grinding):
+  - `conjectured_soundness_bits: 128` (`min(128, 68 * 3) = 128 >= 100`)
+  - `proven_johnson_bits: 102` (`min(128, 68 * 1.5) = 102 >= 100`)
+- **Blind Epoch Nullifier & Admission (`hkp_blind_nullifier_admit`):** `N = SHA3-256("OMZK01-NULL-V1" || droid_seed || epoch)`. Verified nullifiers are persisted atomically; replay / double-spend is refused (`rc=66`), slashed leaves (`fraud = 1`) are refused (`rc=63`), 1-bit FRI/Merkle tamper or root mismatch is refused (`rc=61`), and weak soundness parameters are refused (`rc=64`).
+
 ---
 
 ## 5. Canonical Intelligence, Deductive Proof, Science Council & Cross-Vendor Silicon Bindings
@@ -453,8 +489,25 @@ Implements M3 Confluent CRDT join-semilattice, monotonic 1-strike fraud slashing
   - `artifacts/halo_crdt_policy.oir`: `SHA-256 3914bb4b840510dcb0d9e52b52e482c8332dd3f033234470cce857d9b40348b5` (`fns=12 blocks=66 ops=269`)
   - `artifacts/halo_crdt_oracle.oir`: `SHA-256 338dc6513ba5b9d6d51ef1b061a585ba77799244c85641932742ded20e7f9085` (`fns=18 blocks=276 ops=1172`, `102/104` mutants killed; `102/102` non-equivalent killed).
 
-### 7.3 Mandatory Formal Proof & Hardware Audit Floor
+### 7.3 M4 Algorithm-Agile Crypto & Blind `F_{p^2}` ZK-STARK Policy Core (`src/halo_crypto_policy.om`)
 
-- **Lean 4.36.0 + `OMEV01` Dual-Verification (`proofs/HaloPolicyLaw.lean`, `proofs/HaloEnrollmentLaw.lean`, `proofs/HaloSovereignM3Law.lean`, `proofs/halo_m3.espec`):**
-  - Every `OM_WAIST_V1.1` policy core MUST pass `lean -DwarningAsError=true` with `sorry_count: 0`, `native_decide_count: 0`, `#print axioms`: `axioms: [propext, Classical.choice, Quot.sound]` (or `[]`), and explicit `broken_model_controls` refuted (including replay bypass, base-cap overflow, quarantine leak, unverified Express promotion, unsupported agile tags, consumption metering violations, CRDT non-commutativity, fraud unslashing, unbonded bridge admission, under-`K` RS reconstruction, and foreign/replayed wormhole admission), plus M3 zero-Lean `OMEV01` verification under `env PATH=/usr/bin:/bin`.
+Implements M4 agile hash/suite registries, strict anti-downgrade transitions, `OMDH01` dual-hash bridge checks, `OMZK01` `F_{p^2}` soundness floors, and blind nullifier double-spend/slash refusal (`<= 5` params/fn, `0` `omega-inspector --strict` hazards, `max_regs = 5`, `reg_warn = 0`):
+
+- **Constants:** `HKP_HASH_SHA256=1`, `HKP_HASH_SHA3_256=2`, `HKP_SUITE_CLASSIC_V1=1`, `HKP_SUITE_PQ_HYBRID=2`, `HKP_SUITE_PQ_ZK=3`, `HKP_ZK_MIN_EXT_DEG=2`, `HKP_ZK_MIN_FIELD_B=64`, `HKP_ZK_MIN_BLOWUP_L2=3`, `HKP_ZK_MAX_BLOWUP_L2=8`, `HKP_ZK_MAX_QUERIES=1024`, `HKP_ZK_MIN_RAW_BITS=200`.
+- **Functions (`fn 0..5`):**
+  - `fn 0`: `hkp_hash_alg_ok(hash_alg: ulong) -> ulong`
+  - `fn 1`: `hkp_suite_ok(suite: ulong) -> ulong`
+  - `fn 2`: `hkp_suite_upgrade_ok(old_suite: ulong, new_suite: ulong) -> ulong`
+  - `fn 3`: `hkp_dual_hash_bridge_ok(old_alg: ulong, new_alg: ulong, prev_match: ulong, sig_ok: ulong) -> ulong`
+  - `fn 4`: `hkp_zk_soundness_ok(ext_deg: ulong, field_bits: ulong, blowup_log2: ulong, queries: ulong) -> ulong` (requires `queries * blowup_log2 >= 200` so `conjectured = 128b` and `proven_johnson >= 100b`)
+  - `fn 5`: `hkp_blind_nullifier_admit(stark_ok: ulong, root_match: ulong, not_slashed: ulong, nullifier_seen: ulong, epoch_ok: ulong) -> ulong`
+- **Canonical `OSC1IR` (`ngcheck ACCEPT`):**
+  - `artifacts/halo_crypto_policy.oir`: `SHA-256 44e8207b313c20bd92a4e8c53ef0bcc1d826125b7c75e144940cae55bcced627` (`fns=7 blocks=73 ops=156`)
+  - `artifacts/halo_crypto_oracle.oir`: `SHA-256 0bd44a7f0cc2cdd65d23fac42c42e3954c19fdb02187c6ac22057d1ec9034223` (`fns=10 blocks=250 ops=748`, `100/100` = `100.0%` binary IR mutants killed, `0` survivors).
+
+### 7.4 Mandatory Formal Proof, ZK-STARK & Hardware Audit Floor
+
+- **Lean 4.36.0 + `OMEV01` Dual-Verification (`HaloPolicyLaw.lean`, `HaloEnrollmentLaw.lean`, `HaloSovereignM3Law.lean`, `HaloCryptoM4Law.lean`, `halo_m3.espec`, `halo_m4.espec`):**
+  - Every `OM_WAIST_V1.1` policy core MUST pass `lean -DwarningAsError=true` with `sorry_count: 0`, `native_decide_count: 0`, `#print axioms`: `axioms: [propext, Classical.choice, Quot.sound]` (or `[]`), and explicit `broken_model_controls` refuted (including replay bypass, base-cap overflow, quarantine leak, unverified Express promotion, unsupported agile tags, consumption metering violations, CRDT non-commutativity, fraud unslashing, unbonded bridge admission, under-`K` RS reconstruction, foreign/replayed wormhole admission, PQ downgrade, prime-field STARK acceptance, double-spend nullifier, slashed blind admission, unsigned hash bridge, and weak queries), plus zero-Lean `OMEV01` verification under `env -i PATH=/usr/bin:/bin`.
+- **`OMZK01` `F_{p^2}` ZK-STARK Audit Floor:** `conjectured_soundness_bits: 128` (`>= 100`, capped at 128-bit `F_{p^2}` challenge field), `proven_johnson_bits: 102` (`>= 100`), Goldilocks `F_{p^2}` (`ext_deg=2`, `blowup=8`, `queries=68`, zero grinding); static constant-time branchless secret arithmetic audited via `omega-inspector --strict` (physical EM/power side-channel lab remains `NOT_RUN`).
 - **GPU Execution Scope:** Direct GPU kernel execution inside `omega-halo` is `verdict: NOT_RUN`, `XID_DELTA=0` (cross-vendor Pure-OM-2 GPU compute dispatch is M6; M3 `OMWH01` wormholes tunnel encrypted traffic to an already-running `omega-router` endpoint).

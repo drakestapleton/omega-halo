@@ -8,6 +8,9 @@ halo.constitution_root	CELL_WALL	open_humanity_adr0047	1	1	1	docs/WAIST_V1.md	op
 halo.policy_core	COMPUTE_IR	policy_core	1	1	1	src/halo_policy_core.om	artifacts/halo_policy_core.oir	ACTIVE
 halo.enroll_policy	COMPUTE_IR	enroll_policy	1	1	1	src/halo_enroll_policy.om	artifacts/halo_enroll_policy.oir	ACTIVE
 halo.crdt_policy	COMPUTE_IR	crdt_sovereign_policy	1	1	1	src/halo_crdt_policy.om	artifacts/halo_crdt_policy.oir	ACTIVE
+halo.crypto_policy	COMPUTE_IR	crypto_agile_zk_policy	1	1	1	src/halo_crypto_policy.om	artifacts/halo_crypto_policy.oir	ACTIVE
+halo.pq_crypto	AGILE_ENVELOPE	pq_hybrid_omdh01	1	1	1	src/halo_pq_crypto.om	bin/omega-halo-pq-a64linux	ACTIVE
+halo.zk_blind	CELL_WALL	zk_stark_fp2_omzk01	1	1	1	src/halo_zk_blind.om	bin/omega-halo-zk-a64linux	ACTIVE
 halo.science_shard	COMPUTE_IR	science_verifier	1	1	1	src/halo_science_shard.om	bin/omega-halo-a64linux	ACTIVE
 halo.omsd	AGILE_ENVELOPE	seed_directory	1	1	1	src/halo_omsd.om	bin/omega-halo-omsd-a64linux	ACTIVE
 halo.enroll_server	CELL_WALL	admission_droid	1	1	1	src/halo_enroll_server.om	bin/omega-halo-enroll-a64linux	ACTIVE

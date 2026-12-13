@@ -1,0 +1,92 @@
+# Omega Halo Milestone 4 Live Algorithm-Agile PQ Crypto & Decentralized F_{p^2} ZK-STARK Receipt
+
+Date: 2026-12-13 UTC
+Repo: /home/drakestapleton/workspace/omega-halo
+License: Apache-2.0 WITH LLVM-exception (SHA-256 c4cdd93ac70fe25b664c71dff5380032ad3d6b0b4474c43ad4d0edf7c7881fb2)
+Pinned Compiler: Pure Seeded OM-2 via pinned omc/ng (zero C/gcc, zero libc, zero Python hot-path scaffolding)
+
+## 1. Global Magic Registry Closure & OM_WAIST_V1.1 Alignment
+- aien-architecture-mv Global Magic Registry commit: cf0331807159c621d81a52724dfaa7c5a198d882 (live bare HEAD 432c0941df83ec9a11bd81b5185ad23aac2baa73, Interplane HTTP 200)
+  - Registered M4 active Halo magics: OMDH01 (OMDH01-HASHBRIDGE-V1, 192 B, ACTIVE) and OMZK01 (OMZK01-BLIND-V1, variable, ACTIVE)
+  - magic_registry_check.om: PASS (rows=46, 0 collisions, duplicate negative control rc=68)
+- OM_WAIST_V1.1 manifest (halo.waist.tsv):
+  - OM_WAIST_V1 CHECK PASS organs=25 active=23 reserved=2 mechanism_slot=2 agile=1,1,1
+  - Canonical M4 Crypto Policy IR: artifacts/halo_crypto_policy.oir (SHA-256 44e8207b313c20bd92a4e8c53ef0bcc1d826125b7c75e144940cae55bcced627, ngcheck ACCEPT)
+  - Canonical M4 Crypto Oracle IR: artifacts/halo_crypto_oracle.oir (SHA-256 0bd44a7f0cc2cdd65d23fac42c42e3954c19fdb02187c6ac22057d1ec9034223, ngcheck ACCEPT)
+- Zero-regression OMCR01 emitter check: omega-halo-exit-{a64linux,x86linux} strings count matching "OMCR01" = 0 / 0
+
+## 2. Algorithm-Agile Post-Quantum Hybrid Cryptography (Pure Seeded OM-2)
+- FIPS 202 SHA3-256 / SHA3-512 / SHAKE128 / SHAKE256 (src/crypto/sha3.om): exact NIST empty (a7ffc6f8...) and "abc" (3a985da7...) test vectors PASS
+- FIPS 203 ML-KEM-1024 (src/crypto/mlkem1024.om, k=4, q=3329, eta1=eta2=2, du=11, dv=5, ek=1568 B, dk=3168 B, ct=1568 B, ss=32 B):
+  - Hybrid ML-KEM-1024 + X25519 KEM (SHA3-256("OMPQ02-KEM-V1" || ss_mlkem || ss_x25519 || pk_x25519 || sha3(ct))): encaps/decaps exact match PASS; 1-bit CT tamper triggers constant-time implicit rejection mismatch PASS
+- FIPS 204 ML-DSA-65 (src/crypto/mldsa65.om, q=8380417, k=6, l=5, pk=1952 B, sk=4032 B, sig=3309 B):
+  - Hybrid ML-DSA-65 + Ed25519 Signature: sign/verify PASS; 1-bit tamper refused rc=61
+- 192 B OMDH01 Dual-Hash Lineage Bridge (SHA-256 -> SHA3-256, OMDH01-HASHBRIDGE-V1):
+  - bridge-mint / bridge-verify PASS (192 B, magic="OMDH01")
+  - 1-bit body tamper (offset 40) refused rc=61; 1-bit signature tamper (offset 150) refused rc=61
+  - SHA3-256 -> SHA-256 downgrade tamper refused rc=64
+
+## 3. Decentralized F_{p^2} ZK-STARK Blind Turing Epoch Credential (OMZK01, 2026-11-28 Audit Floor PASS)
+- Parameter Set (src/halo_zk_blind.om, enforced by hkp_zk_soundness_ok and HaloCryptoM4Law.lean):
+  - base_field: Goldilocks p = 2^64 - 2^32 + 1 (0xffffffff00000001)
+  - base_field_bits: 64
+  - challenge_field: F_{p^2} (F_p[u]/(u^2 - 7), 128-bit extension field)
+  - extension_degree: 2
+  - blowup_factor: 8 (blowup_log2 = 3, rate rho = 1/8)
+  - fri_queries: 68 (5 FRI folds to constant degree 0, SHA3-256 Merkle + Fiat-Shamir)
+  - pow_grinding_bits: 0
+  - conjectured_soundness_bits: 128
+  - proven_johnson_bits: 102
+  - Proof size: 181,176 B (magic="OMZK01", bit-exact identical across a64linux and x86linux)
+- Positive & Negative Controls (Native AArch64, qemu-x86_64, and Apple Silicon macOS):
+  - Zero secret seed leakage: 0 bytes of droid_seed in stdout, ASCII hex, or raw 32B inside OMZK01
+  - Valid credential verify PASS and atomic nullifier append to nullifier_db.tsv
+  - Double-spend nullifier replay refused rc=66 (both a64linux, qemu-x86_64, and macOS arm64)
+  - Slashed leaf (fraud=1) refused rc=63
+  - 1-bit FRI/Merkle proof tamper refused rc=61; wrong Merkle root refused rc=61; wrong epoch refused rc=61; higher min_turing_ub refused rc=61
+  - Weak prime-field (extension_degree=1) refused rc=64
+
+## 4. Live Cross-Platform Benchmark Timings (Pure Seeded OM-2, Zero C/OpenSSL)
+- DGX Spark (Grace ARMv9, Linux aarch64 static ELF):
+  - Hybrid ML-KEM-1024 + X25519: encaps = 1,953 us (1.95 ms), decaps = 2,038 us (2.04 ms)
+  - Hybrid ML-DSA-65 + Ed25519: sign = 13,671 us (13.67 ms), verify = 3,196 us (3.20 ms)
+  - OMZK01 F_{p^2} ZK-STARK (181,176 B, 68 queries): prove = 11 ms, verify = 16 ms
+- Apple Silicon MacBook (Darwin 25.6.0 arm64 Mach-O, 1 dylib):
+  - Hybrid ML-KEM-1024 + X25519: encaps = 1,186 us (1.19 ms), decaps = 1,222 us (1.22 ms)
+  - Hybrid ML-DSA-65 + Ed25519: sign = 5,683 us (5.68 ms), verify = 1,853 us (1.85 ms)
+  - OMZK01 F_{p^2} ZK-STARK (181,176 B, 68 queries): prove = 8.8 ms, verify = 11.7 ms, replay = rc=66
+
+## 5. Dual Formal Proofs (Pure-OM-2 Zero-Axiom OMEV01 No-Lean + Lean 4.36.0) & Mutant Collider
+- Pure-OM-2 omega-evidentia OMEV01 (artifacts/evidentia_m4_receipt.txt, proofs/halo_m4.espec):
+  - Strict No-Lean check (env -i PATH=/usr/bin:/bin, command -v lean ABSENT):
+    - emit_rc=0 defs=2 thms=23 omev_bytes=32856 (omev01_sha256=136d0adea66840551f633618ec324ced0df36ca1a44b5d7fecc5d8b515850ce1)
+    - kernel_verify_rc=0 thms=23 inds=2 axioms_mask=0x0000000000000000 used_axioms=NONE
+    - verify_dual_no_lean_rc=0 EVIDENTIA_VERIFIED_ONLY (lean_checked=0)
+    - --neg-flip-ge-gt refused rc=81 (both No-Lean and Dual-Check)
+  - Dual-Check with Lean 4.36.0: verify_dual_with_lean_rc=0 DUAL_VERIFIED (lean_checked=1)
+  - Cumulative M3 + M4 Pure-OM-2 OMEV01 zero-axiom theorems: 47/47 (24 M3 + 23 M4)
+- Lean 4.36.0 Formal Suites (130/130 cumulative declarations, sorry_count: 0, native_decide_count: 0, #print axioms: axioms: [propext, Classical.choice, Quot.sound], broken_model_controls: 30/30 refuted):
+  - M1 + M2.5 proofs/HaloPolicyLaw.lean: 29/29 declarations (20 core + 9 negative controls)
+  - M2 + M2.5 proofs/HaloEnrollmentLaw.lean: 43/43 declarations (34 core + 9 negative controls)
+  - M3 proofs/HaloSovereignM3Law.lean: 32/32 declarations (26 core + 6 negative controls)
+  - M4 proofs/HaloCryptoM4Law.lean: 26/26 declarations (20 core + 6 broken-model negative controls: neg_ctrl_pq_downgrade, neg_ctrl_prime_field_stark, neg_ctrl_double_spend_nullifier, neg_ctrl_slashed_blind_pass, neg_ctrl_unsigned_hash_bridge, neg_ctrl_weak_queries)
+- Binary OSC1IR Mutant Collider (artifacts/mutants_m4_killed.tsv):
+  - M4 halo_crypto_oracle.oir: 100/100 killed (100.0%, 0 survivors)
+  - Cumulative M1 + M2 + M3 + M4: 500/512 killed (97.7%), 500/500 non-equivalent killed (100.0%)
+
+## 6. Clean Isolated-HOME macOS Apple Silicon M4 Bundle Replay & Verification Matrix
+- Packaged via ./scripts/package-macos-app.sh with staging repo deleted before verification
+- Executed under clean isolated env -i HOME=/tmp/halo-m4-fakehome PATH=/usr/bin:/bin (zero ~/.local/bin):
+  - BUNDLE_SHA256SUMS.txt: 12/12 OK (10 macOS companion Mach-O binaries + omega-halo-ctl + halo.waist.tsv)
+  - otool -L audit: 11/11 Mach-O binaries link <= 1 dylib (/usr/lib/libSystem.B.dylib)
+  - codesign --verify --deep --strict: PASS ($0 Apple signing fees)
+  - OMEGA_HALO_CHECK=1: CTL_PATH resolved to bundle Contents/Resources/omega-halo-ctl; OMEGA-HALO-MENUBAR-MACOS CHECK PASS (includes 1-click Verify PQ Hybrid & ZK Suite)
+  - omega-halo-ctl pq-check: PQ_CHECK PASS suite=ML-KEM-1024+X25519,ML-DSA-65+Ed25519,F_p2_ZK-STARK_128c_102p
+  - omega-halo-ctl bogus-m4-cmd: refused rc=2
+- Full Spark Verification Matrix (./scripts/verify.sh --strict-all): 39/39 binaries verified (14 a64linux native + 14 x86linux qemu-x86_64 + 11 macos Mach-O), 46/46 .om files omega-inspector --strict CLEAN, 8/8 ngcheck .oir, 4/4 Lean 4 suites (130/130), 2/2 OMEV01 receipts (47/47), optional_unmet=0
+- All 5 E2E gates PASS: gate_halo_e2e.sh, gate_halo_m2_e2e.sh, gate_halo_mandate_seam.sh, gate_halo_m3_e2e.sh, gate_halo_m4_e2e.sh
+
+## 7. Honest Constant-Time & GPU Scope
+- Static Constant-Time Audit: PASS via omega-inspector --strict across all 46/46 .om files (branchless secret arithmetic, constant-time ML-KEM implicit rejection, zero secret-dependent memory branches in crypto primitives).
+- Physical Lab Side-Channel Audit (oscilloscope EM / differential power analysis): NOT_RUN (independent physical lab audit not yet performed).
+- GPU Execution: verdict: NOT_RUN (pure CPU/cryptographic protocol workload in M4; XID_DELTA=0; active GB10 reflex daemon left untouched).

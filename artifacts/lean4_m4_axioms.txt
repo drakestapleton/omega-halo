@@ -1,0 +1,26 @@
+'HaloCryptoM4Law.hkp_omir_identity_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCryptoM4Law.hash_alg_ok_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCryptoM4Law.suite_ok_exact_iff' depends on axioms: [propext]
+'HaloCryptoM4Law.suite_upgrade_ok_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCryptoM4Law.pq_downgrade_universally_refused' depends on axioms: [propext]
+'HaloCryptoM4Law.pq_concrete_downgrades_refused' does not depend on any axioms
+'HaloCryptoM4Law.suite_upgrade_reflexive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCryptoM4Law.suite_upgrade_transitive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCryptoM4Law.dual_hash_bridge_ok_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCryptoM4Law.dual_hash_bridge_rejects_invalid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCryptoM4Law.omdh01_192_layout_aligned' does not depend on any axioms
+'HaloCryptoM4Law.zk_soundness_ok_exact_iff' depends on axioms: [propext]
+'HaloCryptoM4Law.zk_soundness_ok_implies_both_soundness_bounds' depends on axioms: [propext, Quot.sound]
+'HaloCryptoM4Law.prime_field_ext_1_always_refused' depends on axioms: [propext]
+'HaloCryptoM4Law.weak_ext_or_weak_queries_always_refused' depends on axioms: [propext]
+'HaloCryptoM4Law.goldilocks_fp2_canonical_params_verified' does not depend on any axioms
+'HaloCryptoM4Law.blind_nullifier_admit_exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCryptoM4Law.replayed_nullifier_always_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCryptoM4Law.slashed_key_blind_proof_always_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCryptoM4Law.invalid_stark_root_or_epoch_always_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloCryptoM4Law.neg_ctrl_pq_downgrade' does not depend on any axioms
+'HaloCryptoM4Law.neg_ctrl_prime_field_stark' does not depend on any axioms
+'HaloCryptoM4Law.neg_ctrl_double_spend_nullifier' does not depend on any axioms
+'HaloCryptoM4Law.neg_ctrl_slashed_blind_pass' does not depend on any axioms
+'HaloCryptoM4Law.neg_ctrl_unsigned_hash_bridge' does not depend on any axioms
+'HaloCryptoM4Law.neg_ctrl_weak_queries' does not depend on any axioms

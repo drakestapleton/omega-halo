@@ -18,6 +18,7 @@ global g_fn ulong 24
 global g_cls ulong 16
 global g_ui ulong 16
 global g_st ulong 16
+global g_pq_st ulong 1
 
 global g_cfg uchar 512
 global g_ctl uchar 512
@@ -151,6 +152,7 @@ text cmd_join " join"
 text cmd_earn " earn"
 text cmd_route " route"
 text cmd_wh_spark " wormhole spark"
+text cmd_pq_chk " pq-check"
 text cmd_err2out " 2>&1"
 
 note --- UI labels ---
@@ -182,6 +184,11 @@ text u_m_join "Join Halo & Earn Turings"
 text u_m_earn "Earn Bonus Turings"
 text u_m_route "Auto-Route Fastest Seeds"
 text u_m_wh "Spark Inference Wormhole"
+text u_m_pq "Verify PQ Hybrid & ZK Suite"
+text u_pq_hdr "PQ Crypto & ZK Suite: "
+text u_pq_rdy "READY (ML-KEM-1024 + ML-DSA-65 + F_p2 ZK-STARK)"
+text u_pq_ok "VERIFIED (ML-KEM-1024 + ML-DSA-65 + F_p2 ZK-STARK)"
+text u_pq_fail "CHECK FAILED (Click Verify PQ Hybrid & ZK Suite)"
 text u_m_pna "Halo Multi-Seed Pool: North America (6 Seeds - fastest)"
 text u_m_pus "Halo Multi-Seed Pool: US Only (5 Seeds)"
 text u_m_pall "Halo Multi-Seed Pool: All Global Seeds"
@@ -208,6 +215,7 @@ text u_al_join "Omega Halo - Joined Halo & Earned Turings"
 text u_al_earn "Omega Halo - Bonus Turings Earned"
 text u_al_route "Omega Halo - Auto-Route Fastest Seeds"
 text u_al_wh "Omega Halo - Spark Inference Wormhole"
+text u_al_pq "Omega Halo - PQ Hybrid & ZK-STARK Suite"
 text u_al_err "Unable to reach endpoint through Halo proxy."
 text u_pna_val "pool:us-c,us-c2,us-s,us-v,us-e,ca"
 text u_pus_val "pool:us-c,us-c2,us-s,us-v,us-e"
@@ -222,11 +230,13 @@ text u_k_l_qt "lease=QUARANTINED"
 text u_k_lane "lane="
 text u_k_tub "turing_ub="
 text u_k_qmib "quota_mib="
+text u_k_pq_ok "pq=VERIFIED"
+text u_k_pq_pass "PQ_CHECK PASS"
 
 note --- Self-check strings ---
 text ck_sample "id\tlabel\tip\tpub\tport\nus-c\tIowa, USA (us-central1-a)\t198.51.100.1\t00\t19430\njp\tTokyo, Japan (asia-northeast1-a)\t198.51.100.2\t00\t19430\nbad;id\tInjected\t198.51.100.3\t00\t19430\n"
 text ck_rtt_sample "us-c\t33.8 ms\t3\njp\t158.5 ms\t3\n"
-text ck_brief_sample "proxy=ON\tauto=OFF\twifi=ON\tactive=jp\tlease=ACTIVE\tlane=2\tturing_ub=1250000\tquota_mib=5376\n"
+text ck_brief_sample "proxy=ON\tauto=OFF\twifi=ON\tactive=jp\tlease=ACTIVE\tlane=2\tturing_ub=1250000\tquota_mib=5376\tpq=VERIFIED\n"
 text ck_bad_ctl "/tmp/bad;ctl"
 text ck_ctl_pfx "CTL_PATH="
 text ck_pass "OMEGA-HALO-MENUBAR-MACOS CHECK PASS\n"
@@ -978,6 +988,9 @@ end
 put g_st 13 fbuf_find_u64 rd u_k_lane
 put g_st 14 fbuf_find_u64 rd u_k_tub
 put g_st 15 fbuf_find_u64 rd u_k_qmib
+if fbuf_has rd u_k_pq_ok
+put g_pq_st 0 ulong 1
+end
 end
 
 fn find_rtt_for_node nidx ulong to ulong
@@ -1263,6 +1276,21 @@ end
 add_info_item mn p
 end
 
+fn populate_pq_header mn ulong to void
+p = line_add ulong 0 u_pq_hdr
+pst = get g_pq_st 0
+if eq pst ulong 1
+p = line_add p u_pq_ok
+else
+if eq pst ulong 2
+p = line_add p u_pq_fail
+else
+p = line_add p u_pq_rdy
+end
+end
+add_info_item mn p
+end
+
 fn populate_status_header mn ulong to void
 p = line_add ulong 0 u_hdr_st
 if or eq get g_st 1 ulong 0 eq get g_st 4 ulong 0
@@ -1306,6 +1334,7 @@ add_info_item mn p
 p = line_add ulong 0 u_realm_lock
 add_info_item mn p
 populate_lease_header mn
+populate_pq_header mn
 if eq get g_st 3 ulong 1
 p = line_add ulong 0 u_wifi_on
 add_info_item mn p
@@ -1368,6 +1397,7 @@ add_txt_item mn u_m_join ulong 13 ulong 0
 add_txt_item mn u_m_earn ulong 14 ulong 0
 add_txt_item mn u_m_route ulong 15 ulong 0
 add_txt_item mn u_m_wh ulong 16 ulong 0
+add_txt_item mn u_m_pq ulong 17 ulong 0
 add_txt_item mn u_m_pna ulong 1 c1
 add_txt_item mn u_m_pus ulong 2 c2
 add_txt_item mn u_m_pall ulong 3 c3
@@ -1433,6 +1463,55 @@ p = cmd_add p cmd_err2out
 ret run_popen_cmd
 end
 
+fn dispatch_action_m234 tag ulong to bool
+if eq tag ulong 13
+rd = run_simple_action cmd_join
+ml = copy_fbuf_to_msg rd
+refresh_full_state
+update_statusbar_title
+show_alert u_al_join ml
+ret true
+end
+if eq tag ulong 14
+rd = run_simple_action cmd_earn
+ml = copy_fbuf_to_msg rd
+refresh_full_state
+update_statusbar_title
+show_alert u_al_earn ml
+ret true
+end
+if eq tag ulong 15
+rd = run_simple_action cmd_route
+ml = copy_fbuf_to_msg rd
+refresh_full_state
+update_statusbar_title
+show_alert u_al_route ml
+ret true
+end
+if eq tag ulong 16
+rd = run_simple_action cmd_wh_spark
+ml = copy_fbuf_to_msg rd
+refresh_full_state
+update_statusbar_title
+show_alert u_al_wh ml
+ret true
+end
+if eq tag ulong 17
+rd = run_simple_action cmd_pq_chk
+if fbuf_has rd u_k_pq_pass
+put g_pq_st 0 ulong 1
+else
+put g_pq_st 0 ulong 2
+end
+ml = copy_fbuf_to_msg rd
+refresh_full_state
+update_statusbar_title
+show_alert u_al_pq ml
+ret true
+end
+ret false
+end
+
 fn dispatch_action tag ulong to void
 if eq tag ulong 99
 x = umsg1 get g_ui 0 usl m_term ulong 0
@@ -1490,36 +1569,7 @@ ml = copy_fbuf_to_msg rd
 show_alert u_al_lease ml
 ret
 end
-if eq tag ulong 13
-rd = run_simple_action cmd_join
-ml = copy_fbuf_to_msg rd
-refresh_full_state
-update_statusbar_title
-show_alert u_al_join ml
-ret
-end
-if eq tag ulong 14
-rd = run_simple_action cmd_earn
-ml = copy_fbuf_to_msg rd
-refresh_full_state
-update_statusbar_title
-show_alert u_al_earn ml
-ret
-end
-if eq tag ulong 15
-rd = run_simple_action cmd_route
-ml = copy_fbuf_to_msg rd
-refresh_full_state
-update_statusbar_title
-show_alert u_al_route ml
-ret
-end
-if eq tag ulong 16
-rd = run_simple_action cmd_wh_spark
-ml = copy_fbuf_to_msg rd
-refresh_full_state
-update_statusbar_title
-show_alert u_al_wh ml
+if dispatch_action_m234 tag
 ret
 end
 if and ge tag ulong 100 lt tag add ulong 100 get g_st 0
@@ -1809,6 +1859,9 @@ end
 if or ne get g_st 14 ulong 1250000 ne get g_st 15 ulong 5376
 ret int 17
 end
+if ne get g_pq_st 0 ulong 1
+ret int 19
+end
 put g_act 0 uchar 106
 put g_act 1 uchar 112
 put g_act 2 uchar 0
@@ -1851,7 +1904,7 @@ mn = umsg1 umsg0 get g_cls 2 usl m_alloc usl m_initt nsstr s_emp
 x = umsg1 mn usl m_autoen ulong 0
 rebuild_menu mn
 nitems = umsg0 mn usl m_numitm
-if lt nitems ulong 18
+if lt nitems ulong 20
 w = write int 2 ck_fail ulong 0 len ck_fail
 ret int 14
 end

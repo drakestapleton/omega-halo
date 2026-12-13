@@ -12,8 +12,9 @@ note   - turing-eval  : deterministic Turing quota, lane, waste quarantine & GCP
 const HC_OMPR_LEN ulong 192
 const HC_OMHL_LEN ulong 192
 const HC_OMCR_LEN ulong 176
+const HC_OMDH_LEN ulong 192
 
-text hc_use "usage:\n  omega-halo selftest\n  omega-halo root-init <prefix>\n  omega-halo droid-create <root.key> <droid_prefix> [strand_sha256_hex]\n  omega-halo droid-verify <root.pub> <cert.ompr>\n  omega-halo lease-mint <issuer.key> <droid.pub|hex> <turing_ub> <waste> <issued_s> <expires_s> <out.omhl>\n  omega-halo lease-verify <issuer.pub> <lease.omhl> <now_s>\n  omega-halo receipt-verify <exit.pub|hex> <receipt.omcr> [droid.pub|hex]\n  omega-halo turing-eval <is_owner> <has_rcpt> <cur_ub> <cur_waste> <delta_ub> <omrc_ok> <used_mib> <req_mib> <vm_base> <vm_contrib>\n  omega-halo join <seeds.omsd> <hot.pub> <state_dir> [--override-enroll <ip:port>] [--bad-witness] [--replay]\n  omega-halo earn <seeds.omsd> <hot.pub> <state_dir> [--override-enroll <ip:port>] [--bad-witness] [--replay]\n  omega-halo status <seeds.omsd> <hot.pub> <state_dir> [--override-enroll <ip:port>]\n  omega-halo omsd-verify <hot.pub> <seeds.omsd> <now_s>\n  omega-halo waist-check <halo.waist.tsv>\n  omega-halo resolve <om://uri> [seeds.omsd hot.pub petnames.tsv]\n  omega-halo petname-set <petnames.tsv> <name> <pub_hex> <region>\n"
+text hc_use "usage:\n  omega-halo selftest\n  omega-halo root-init <prefix>\n  omega-halo droid-create <root.key> <droid_prefix> [strand_sha256_hex]\n  omega-halo droid-verify <root.pub> <cert.ompr>\n  omega-halo lease-mint <issuer.key> <droid.pub|hex> <turing_ub> <waste> <issued_s> <expires_s> <out.omhl>\n  omega-halo lease-verify <issuer.pub> <lease.omhl> <now_s>\n  omega-halo receipt-verify <exit.pub|hex> <receipt.omcr> [droid.pub|hex]\n  omega-halo omdh-verify <issuer.pub|hex> <bridge.omdh>\n  omega-halo crypto-check [old_suite new_suite hash_alg ext_deg field_bits blowup_log2 queries]\n  omega-halo turing-eval <is_owner> <has_rcpt> <cur_ub> <cur_waste> <delta_ub> <omrc_ok> <used_mib> <req_mib> <vm_base> <vm_contrib>\n  omega-halo join <seeds.omsd> <hot.pub> <state_dir> [--override-enroll <ip:port>] [--bad-witness] [--replay]\n  omega-halo earn <seeds.omsd> <hot.pub> <state_dir> [--override-enroll <ip:port>] [--bad-witness] [--replay]\n  omega-halo status <seeds.omsd> <hot.pub> <state_dir> [--override-enroll <ip:port>]\n  omega-halo omsd-verify <hot.pub> <seeds.omsd> <now_s>\n  omega-halo waist-check <halo.waist.tsv>\n  omega-halo resolve <om://uri> [seeds.omsd hot.pub petnames.tsv]\n  omega-halo petname-set <petnames.tsv> <name> <pub_hex> <region>\n"
 text hc_c_self "selftest"
 text hc_c_root "root-init"
 text hc_c_dcr "droid-create"
@@ -29,6 +30,8 @@ text hc_c_omsd "omsd-verify"
 text hc_c_wst "waist-check"
 text hc_c_res "resolve"
 text hc_c_pset "petname-set"
+text hc_c_omdh "omdh-verify"
+text hc_c_cchk "crypto-check"
 text hc_ext_key ".key"
 text hc_ext_pub ".pub"
 text hc_ext_ompr ".ompr"
@@ -36,10 +39,20 @@ text hc_m_ompr "OMPR01"
 text hc_m_omhl "OMHLV1"
 text hc_m_omcr "OMCR01"
 text hc_m_omhc "OMHC01"
+text hc_m_omdh "OMDH01"
 text hc_dom_ompr "OMPR01-REALM-V1"
 text hc_dom_omhl "OMHLV1-LEASE-V1"
 text hc_dom_omcr "OMCR01-RCPT-V1"
 text hc_dom_omhc "OMHC01-RCPT-V1"
+text hc_dom_omdh "OMDH01-HASHBRIDGE-V1"
+text hc_dh_ok "OMDH01 BRIDGE VERIFY PASS suite="
+text hc_dh_ep " epoch="
+text hc_dh_p1 " prev_sha256="
+text hc_dh_p2 " new_sha3="
+text hc_dh_no "OMDH01 BRIDGE REFUSED tamper_or_sig rc=61\n"
+text hc_dh_alg "OMDH01 BRIDGE REFUSED bad_alg_or_suite rc=64\n"
+text hc_cc_ok "CRYPTO_CHECK PASS hash_alg=sha256,sha3-256 suites=1..3 anti_downgrade=strict zk_floor=fp2_64b_b8_q68_128c_102p blind_nullifier=strict\n"
+text hc_cc_no "CRYPTO_CHECK REFUSED policy_violation rc=64\n"
 text hc_rv_ok "OMHC01 RECEIPT VERIFY PASS droid="
 text hc_rv_in " bytes_in="
 text hc_rv_out " bytes_out="
@@ -66,7 +79,7 @@ text hc_te_3 " quarantined="
 text hc_te_4 " quota_mib="
 text hc_te_5 " lane="
 text hc_te_6 " admit="
-text hc_self_ok "OMEGA-HALO SELFTEST PASS crypto=rfc7748+rfc8032 ompr01=strict_192_61 omhlv1=strict_61 smtp_block=25,465,587 turing_reserve=isolated omsd01=strict_61_62_64 omqt01=strict_176_61 shards=labs+ca waist=om_waist_v1 om_uri=pet+seed+forge\n"
+text hc_self_ok "OMEGA-HALO SELFTEST PASS crypto=rfc7748+rfc8032 ompr01=strict_192_61 omhlv1=strict_61 smtp_block=25,465,587 turing_reserve=isolated omsd01=strict_61_62_64 omqt01=strict_176_61 shards=labs+ca waist=om_waist_v1 om_uri=pet+seed+forge omdh01=strict_192_61_64 crypto_m4=strict\n"
 text hc_self_fail "OMEGA-HALO SELFTEST FAIL code="
 text hc_err_io "omega-halo: io_or_key_error\n"
 text hc_rfc_a "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a"
@@ -709,6 +722,224 @@ fn hc_selftest_omcr to ulong
   ret 0
 end
 
+fn hc_omdh_hdr_check iss_pk view uchar 32 br view uchar 192 to ulong
+  for i ulong 6
+    if ne get br i get hc_m_omdh i
+      ret 61
+    end
+  end
+  for i ulong 4
+    if ne get br add 12 i uchar 0
+      ret 61
+    end
+  end
+  for i ulong 8
+    if ne get br add 120 i uchar 0
+      ret 61
+    end
+  end
+  for i ulong 32
+    if ne get br add 88 i get iss_pk i
+      ret 61
+    end
+  end
+  if ne hkp_suite_ok ul_get_u16 br 10 1
+    ret 64
+  end
+  if ne hkp_dual_hash_bridge_ok ul_get_u16 br 6 ul_get_u16 br 8 1 1 1
+    ret 64
+  end
+  ret 0
+end
+
+fn hc_verify_omdh iss_pk view uchar 32 br view uchar 192 to ulong
+  m = new uchar 65536 0
+  sg = new uchar 64 0
+  hc = hc_omdh_hdr_check iss_pk br
+  if ne hc 0
+    ret hc
+  end
+  for i ulong 64
+    put sg i get br add 128 i
+  end
+  ml = hc_prep_msg hc_dom_omdh part br 0 128 m
+  if eq edverify iss_pk m ml sg ulong 0 ulong 1
+    ret 0
+  end
+  ret 61
+end
+
+fn hc_cmd_omdh_verify argc ulong to int
+  ipk = new uchar 32 0
+  bp = new uchar 4096 0
+  br = new uchar 192 0
+  if lt argc 4
+    ul_eputs hc_use
+    ret 2
+  end
+  if not hc_load_key_or_hex 2 ipk
+    ul_eputs hc_err_io
+    ret 4
+  end
+  bl = pl_arg 3 bp
+  if le bl 0
+    ret 2
+  end
+  if not hc_read_exact part bp 0 ulong bl br HC_OMDH_LEN
+    ul_eputs hc_err_io
+    ret 3
+  end
+  rc = hc_verify_omdh ipk br
+  if eq rc 64
+    ul_eputs hc_dh_alg
+    ret 64
+  end
+  if ne rc 0
+    ul_eputs hc_dh_no
+    ret int rc
+  end
+  ul_puts hc_dh_ok
+  ul_put_u64 ul_get_u16 br 10
+  ul_puts hc_dh_ep
+  ul_put_u64 ul_get_u64le br 80
+  ul_puts hc_dh_p1
+  ul_put_hex br 16 32
+  ul_puts hc_dh_p2
+  ul_put_hex br 48 32
+  ul_puts ul_nl
+  ul_flush 1
+  ret 0
+end
+
+fn hc_check_crypto_policy_pos to ulong
+  if or ne hkp_hash_alg_ok 1 1 ne hkp_hash_alg_ok 2 1
+    ret 70
+  end
+  if or ne hkp_suite_upgrade_ok 1 2 1 ne hkp_suite_upgrade_ok 2 3 1
+    ret 71
+  end
+  if or ne hkp_suite_upgrade_ok 1 3 1 ne hkp_suite_upgrade_ok 2 2 1
+    ret 72
+  end
+  if ne hkp_dual_hash_bridge_ok 1 2 1 1 1
+    ret 73
+  end
+  if ne hkp_zk_soundness_ok 2 64 3 68 1
+    ret 74
+  end
+  if ne hkp_blind_nullifier_admit 1 1 1 0 1 1
+    ret 75
+  end
+  ret 0
+end
+
+fn hc_check_crypto_policy_neg to ulong
+  if or ne hkp_hash_alg_ok 0 0 ne hkp_hash_alg_ok 3 0
+    ret 76
+  end
+  if or ne hkp_suite_upgrade_ok 2 1 0 ne hkp_suite_upgrade_ok 3 2 0
+    ret 77
+  end
+  if or ne hkp_suite_upgrade_ok 3 1 0 ne hkp_dual_hash_bridge_ok 2 1 1 1 0
+    ret 78
+  end
+  if or ne hkp_zk_soundness_ok 1 64 3 68 0 ne hkp_zk_soundness_ok 2 64 3 44 0
+    ret 79
+  end
+  if or ne hkp_blind_nullifier_admit 1 1 1 1 1 0 ne hkp_blind_nullifier_admit 1 1 0 0 1 0
+    ret 80
+  end
+  ret 0
+end
+
+fn hc_selftest_m4 to ulong
+  r1 = hc_check_crypto_policy_pos
+  if ne r1 0
+    ret r1
+  end
+  r2 = hc_check_crypto_policy_neg
+  if ne r2 0
+    ret r2
+  end
+  sd = new uchar 32 0
+  pk = new uchar 32 0
+  br = new uchar 192 0
+  m = new uchar 65536 0
+  sg = new uchar 64 0
+  put sd 0 37
+  ues_pubkey sd pk
+  for i ulong 6
+    put br i get hc_m_omdh i
+  end
+  ul_put_u16 br 6 1
+  ul_put_u16 br 8 2
+  ul_put_u16 br 10 2
+  for i ulong 32
+    put br add 16 i uchar add i 1
+    put br add 48 i uchar add i 65
+    put br add 88 i get pk i
+  end
+  ul_put_u64le br 80 1797200000
+  ml = hc_prep_msg hc_dom_omdh part br 0 128 m
+  ues_sign sd m ml sg
+  for i ulong 64
+    put br add 128 i get sg i
+  end
+  if ne hc_verify_omdh pk br 0
+    ret 81
+  end
+  put br 20 xor get br 20 uchar 1
+  if ne hc_verify_omdh pk br 61
+    ret 82
+  end
+  put br 20 xor get br 20 uchar 1
+  ul_put_u16 br 8 1
+  if ne hc_verify_omdh pk br 64
+    ret 83
+  end
+  ret 0
+end
+
+fn hc_cmd_crypto_check argc ulong to int
+  if eq argc 2
+    if or ne hc_check_crypto_policy_pos 0 ne hc_check_crypto_policy_neg 0
+      ul_eputs hc_cc_no
+      ret 64
+    end
+    ul_puts hc_cc_ok
+    ul_flush 1
+    ret 0
+  end
+  if ne argc 9
+    ul_eputs hc_use
+    ret 2
+  end
+  p = new ulong 7 0
+  v = new ulong 1 0
+  for i ulong 7
+    if not hc_parse_arg_u64 add i 2 v
+      ul_eputs hc_use
+      ret 2
+    end
+    put p i get v 0
+  end
+  if ne hkp_suite_upgrade_ok get p 0 get p 1 1
+    ul_eputs hc_cc_no
+    ret 64
+  end
+  if ne hkp_hash_alg_ok get p 2 1
+    ul_eputs hc_cc_no
+    ret 64
+  end
+  if ne hkp_zk_soundness_ok get p 3 get p 4 get p 5 get p 6 1
+    ul_eputs hc_cc_no
+    ret 64
+  end
+  ul_puts hc_cc_ok
+  ul_flush 1
+  ret 0
+end
+
 fn hc_cmd_turing_eval argc ulong to int
   p = new ulong 10 0
   v = new ulong 1 0
@@ -940,6 +1171,13 @@ fn hc_cmd_selftest to int
     ul_eputs ul_nl
     ret int rc
   end
+  rc = hc_selftest_m4
+  if ne rc 0
+    ul_eputs hc_self_fail
+    ul_eput_u64 rc
+    ul_eputs ul_nl
+    ret int rc
+  end
   ul_puts hc_self_ok
   ul_flush 1
   ret 0
@@ -966,6 +1204,12 @@ fn hc_dispatch_m2 argc ulong to int
   end
   if hc_arg_eq 1 hc_c_pset
     ret ou_cmd_petname_set argc
+  end
+  if hc_arg_eq 1 hc_c_omdh
+    ret hc_cmd_omdh_verify argc
+  end
+  if hc_arg_eq 1 hc_c_cchk
+    ret hc_cmd_crypto_check argc
   end
   ul_eputs hc_use
   ret 2

@@ -1,0 +1,169 @@
+espec_version 1
+namespace HaloM4Evidentia
+axiom_optin 0
+
+# Pure-OM-2 / Lean 4 dual-checked M4 invariants for Omega Halo:
+#   1. Agile Suite Anti-Downgrade & Dual-Hash Lineage Bridge (OMDH01)
+#   2. F_{p^2} Goldilocks ZK-STARK Soundness Floor (128 conj cap, 102 Johnson >= 100)
+#   3. Blind Nullifier Double-Spend & Slash Refusal (OMZK01)
+#   4. Broken-model negative controls (False from contradictory models)
+
+def bridgeGate (p:Bool) (s:Bool) : Bool := p && s
+def blindAdmit (st:Bool) (rt:Bool) (ns:Bool) (seen:Bool) (ep:Bool) : Bool := st && rt && ns && (!seen) && ep
+
+# 1. Suite Anti-Downgrade & OMDH01 Lineage Bridge
+theorem m4_upgrade_monotone
+  params (s1:Int) (s2:Int) (s3:Int)
+  assume h1 : s1 <= s2
+  assume h2 : s2 <= s3
+  conclude s1 <= s3
+  proof farkas 0 1 1
+end
+
+theorem m4_suite_upper_bound
+  params (oldS:Int) (newS:Int)
+  assume h1 : oldS <= newS
+  assume h2 : newS <= 3
+  conclude oldS <= 3
+  proof farkas 0 1 1
+end
+
+theorem m4_suite_lower_bound
+  params (oldS:Int) (newS:Int)
+  assume h1 : oldS >= 1
+  assume h2 : oldS <= newS
+  conclude newS >= 1
+  proof farkas 0 1 1
+end
+
+theorem m4_bridge_unsigned_refused
+  params (p:Bool)
+  conclude (bridgeGate p false) = false
+  proof bool_cases p
+end
+
+theorem m4_bridge_prev_bad_refused
+  params (s:Bool)
+  conclude (bridgeGate false s) = false
+  proof bool_cases s
+end
+
+theorem m4_bridge_valid_accepted
+  conclude (bridgeGate true true) = true
+  proof refl
+end
+
+theorem m4_omdh01_192_bytes
+  conclude 6 + 2 + 2 + 2 + 4 + 32 + 32 + 8 + 32 + 8 + 64 = 192
+  proof refl
+end
+
+# 2. F_{p^2} Goldilocks ZK-STARK Soundness Floor (2026-11-28 Audit Standard)
+theorem m4_zk_ext_at_least_two
+  params (extDeg:Int)
+  assume h1 : extDeg >= 2
+  conclude extDeg > 1
+  proof farkas 0 1
+end
+
+theorem m4_zk_conj_bits_floor
+  params (rawBits:Int)
+  assume h1 : rawBits >= 200
+  conclude rawBits >= 128
+  proof farkas 72 1
+end
+
+theorem m4_zk_johnson_floor
+  params (rawBits:Int) (johBits:Int)
+  assume h1 : rawBits >= 200
+  assume h2 : 2 * johBits >= rawBits
+  conclude 2 * johBits >= 200
+  proof farkas 0 1 1
+end
+
+theorem m4_zk_blowup_window
+  params (bLog2:Int)
+  assume h1 : bLog2 >= 3
+  assume h2 : bLog2 <= 8
+  conclude (bLog2 >= 3) /\ (bLog2 <= 8)
+  proof and_intro 0 1
+end
+
+theorem m4_zk_goldilocks_204_raw
+  conclude 68 * 3 = 204
+  proof refl
+end
+
+theorem m4_zk_johnson_102_double
+  conclude 102 * 2 = 204
+  proof refl
+end
+
+theorem m4_zk_queries_q68_floor
+  params (q:Int)
+  assume h1 : q >= 68
+  conclude 3 * q >= 200
+  proof farkas 4 3
+end
+
+# 3. Blind Nullifier Double-Spend & Slash Refusal (OMZK01)
+theorem m4_null_replay_refused
+  params (st:Bool)
+  conclude (blindAdmit st true true true true) = false
+  proof bool_cases st
+end
+
+theorem m4_slashed_blind_refused
+  params (st:Bool)
+  conclude (blindAdmit st true false false true) = false
+  proof bool_cases st
+end
+
+theorem m4_bad_stark_refused
+  params (ep:Bool)
+  conclude (blindAdmit false true true false ep) = false
+  proof bool_cases ep
+end
+
+theorem m4_bad_root_refused
+  params (st:Bool)
+  conclude (blindAdmit st false true false true) = false
+  proof bool_cases st
+end
+
+theorem m4_bad_epoch_refused
+  params (st:Bool)
+  conclude (blindAdmit st true true false false) = false
+  proof bool_cases st
+end
+
+theorem m4_blind_valid_admitted
+  conclude (blindAdmit true true true false true) = true
+  proof refl
+end
+
+# 4. Broken-Model Negative Controls (Contradictions -> False)
+theorem m4_neg_pq_downgrade
+  params (oldS:Int) (newS:Int)
+  assume h1 : oldS <= newS
+  assume h2 : oldS >= 2
+  assume h3 : newS <= 1
+  conclude False
+  proof neg_farkas 0 1 1 1
+end
+
+theorem m4_neg_prime_field
+  params (extDeg:Int)
+  assume h1 : extDeg >= 2
+  assume h2 : extDeg <= 1
+  conclude False
+  proof neg_farkas 0 1 1
+end
+
+theorem m4_neg_weak_queries
+  params (q:Int)
+  assume h1 : 3 * q >= 200
+  assume h2 : q <= 66
+  conclude False
+  proof neg_farkas 0 1 3
+end
