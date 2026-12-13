@@ -89,6 +89,14 @@ end
 ret ulong t
 end
 
+fn pl_now_sec to ulong
+t = realns
+if lt t 0
+ret 0
+end
+ret div ulong t 1000000000
+end
+
 fn pl_fill_sa ipv4 ulong port ulong to void
 for i ulong 16
 put pl_sa i 0

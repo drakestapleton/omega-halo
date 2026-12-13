@@ -58,6 +58,8 @@ text s_popen "popen"
 text s_pclose "pclose"
 text s_strlen "strlen"
 text s_memcpy "memcpy"
+text s_exepath "_NSGetExecutablePath"
+text s_access "access"
 
 note --- ObjC classes ---
 text c_app "NSApplication"
@@ -121,6 +123,7 @@ text e_ctl "OMEGA_HALO_CTL"
 text e_rtt "OMEGA_HALO_RTT_FILE"
 text p_def_cfg "/.config/omega-halo"
 text p_def_ctl "/.local/bin/omega-halo-ctl"
+text p_res_ctl "/Resources/omega-halo-ctl"
 text p_def_rtt "/tmp/omega-halo-rtts.tsv"
 text p_nodes "/nodes.tsv"
 text p_active "/active_node"
@@ -199,8 +202,8 @@ text u_al_lease "Omega Halo - Turing Lease & Quota"
 text u_al_join "Omega Halo - Joined Halo & Earned Turings"
 text u_al_earn "Omega Halo - Bonus Turings Earned"
 text u_al_err "Unable to reach endpoint through Halo proxy."
-text u_pna_val "pool:us-c,us-s,us-v,us-e,ca,or"
-text u_pus_val "pool:us-c,us-s,us-v,us-e,or"
+text u_pna_val "pool:us-c,us-c2,us-s,us-v,us-e,ca"
+text u_pus_val "pool:us-c,us-c2,us-s,us-v,us-e"
 text u_pfx_pool "pool:"
 text u_k_proxy "proxy=ON"
 text u_k_auto "auto=ON"
@@ -395,7 +398,7 @@ end
 if or eq b uchar 47 eq b uchar 46
 ret true
 end
-if eq b uchar 126
+if or eq b uchar 126 eq b uchar 32
 ret true
 end
 ret false
@@ -464,6 +467,7 @@ ret rd
 end
 
 fn run_popen_cmd to ulong
+put g_st 10 ulong 1
 set_nm2 s_rmode
 p64 ulong 0 ulong libptr g_cmd 0 1024
 p64 ulong 8 ulong libptr g_nm2 0 256
@@ -488,6 +492,7 @@ tot = add tot rd
 end
 p64 ulong 0 fp
 lr = libcall get g_fn 11 g_rg 0 128
+put g_st 10 and g64 ulong 0 ulong 65535
 put g_fbuf tot uchar 0
 ret tot
 end
@@ -514,7 +519,8 @@ put g_path p uchar 0
 end
 
 fn cmd_start to ulong
-p = ulong 0
+put g_cmd 0 uchar 39
+p = ulong 1
 cl = get g_st 6
 i = ulong 0
 while lt i cl bound 512
@@ -522,6 +528,8 @@ put g_cmd p get g_ctl i
 p = add p ulong 1
 i = add i ulong 1
 end
+put g_cmd p uchar 39
+p = add p ulong 1
 put g_cmd p uchar 0
 ret p
 end
@@ -1124,7 +1132,7 @@ if is_safe_ctl
 p = cmd_start
 p = cmd_add p cmd_sbr
 rd = run_popen_cmd
-if gt rd ulong 0
+if and gt rd ulong 0 eq get g_st 10 ulong 0
 parse_status_brief rd
 end
 end
@@ -1561,7 +1569,9 @@ put g_fn 10 sym s_popen
 put g_fn 11 sym s_pclose
 put g_fn 12 sym s_strlen
 put g_fn 13 sym s_memcpy
-for i ulong 14
+put g_fn 14 sym s_exepath
+put g_fn 15 sym s_access
+for i ulong 16
 if eq get g_fn i ulong 0
 ret false
 end
@@ -1607,6 +1617,59 @@ end
 put g_st 5 clen
 end
 
+fn try_bundle_ctl_path to ulong
+szb = new uchar 4 0
+put szb 0 uchar 240
+put szb 1 uchar 1
+put szb 2 uchar 0
+put szb 3 uchar 0
+p64 ulong 0 ulong libptr g_fbuf 0 16384
+p64 ulong 8 ulong libptr szb 0 4
+lr = libcall get g_fn 14 g_rg 0 128
+if ne and g64 ulong 0 ulong 4294967295 ulong 0
+ret ulong 0
+end
+p64 ulong 0 ulong libptr g_fbuf 0 16384
+lr = libcall get g_fn 12 g_rg 0 128
+elen = g64 ulong 0
+if or eq elen ulong 0 gt elen ulong 450
+ret ulong 0
+end
+slashes = ulong 0
+cut = elen
+while gt cut ulong 0 bound 512
+cut = sub cut ulong 1
+if eq get g_fbuf cut uchar 47
+slashes = add slashes ulong 1
+if eq slashes ulong 2
+break
+end
+end
+end
+if ne slashes ulong 2
+ret ulong 0
+end
+sn = len p_res_ctl
+if gt add cut sn ulong 500
+ret ulong 0
+end
+for i ulong cut bound 512
+put g_ctl i get g_fbuf i
+end
+for j ulong sn bound 64
+put g_ctl add cut j get p_res_ctl j
+end
+tlen = add cut sn
+put g_ctl tlen uchar 0
+p64 ulong 0 ulong libptr g_ctl 0 512
+p64 ulong 8 ulong 1
+lr = libcall get g_fn 15 g_rg 0 128
+if ne and g64 ulong 0 ulong 4294967295 ulong 0
+ret ulong 0
+end
+ret tlen
+end
+
 fn init_ctl_path to void
 tlen = get_env_to_fbuf e_ctl ulong 512
 if gt tlen ulong 0
@@ -1615,6 +1678,8 @@ put g_ctl i get g_fbuf i
 end
 put g_ctl tlen uchar 0
 else
+tlen = try_bundle_ctl_path
+if eq tlen ulong 0
 hlen = get_env_to_fbuf e_home ulong 400
 for i ulong hlen bound 400
 put g_ctl i get g_fbuf i
@@ -1627,6 +1692,7 @@ j = add j ulong 1
 end
 tlen = add hlen sn
 put g_ctl tlen uchar 0
+end
 end
 put g_st 6 tlen
 end

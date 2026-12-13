@@ -42,6 +42,7 @@ text sy_v_bad   "SYNCD VERIFY-STATE FAIL code="
 text sy_s_pass  "OMEGA-HALO-SYNCD SELFTEST PASS monotonic_quarantine=ok owner_preserved=1 crdt_join=ok atomic_rename=ready\n"
 text sy_s_fail  "OMEGA-HALO-SYNCD SELFTEST FAIL code="
 text sy_e_io    "omega-halo-syncd: io_or_parse_error\n"
+text sy_e_pull  "omega-halo-syncd: pull_cmd_failed\n"
 text sy_d_start "OMEGA-HALO-SYNCD DAEMON START interval_s="
 
 global sy_state_path uchar 4096
@@ -342,22 +343,27 @@ fn sy_pack_pull_argv to ulong
   ret pos
 end
 
-fn sy_run_pull_cmd to void
+fn sy_run_pull_cmd to bool
   if eq get sy_pull_plen 0 0
-    ret
+    ret true
   end
   pkt_n = sy_pack_pull_argv
   if eq pkt_n 0
-    ret
+    ret false
   end
   pid = pl_fork
   if lt pid 0
-    ret
+    ret false
   end
   if eq pid 0
     ign = execprog sy_pkt 0 pkt_n
     exit 127
   end
+  put sy_wst 0 255
+  put sy_wst 1 255
+  put sy_wst 2 0
+  put sy_wst 3 0
+  wr = long -1
   while true bound 64
     wr = waitpid int pid sy_wst 0 4 0
     if eq wr -4
@@ -365,6 +371,11 @@ fn sy_run_pull_cmd to void
     end
     break
   end
+  if ne wr pid
+    ret false
+  end
+  wst = ul_get_u32 sy_wst 0
+  ret eq wst 0
 end
 
 fn sy_peer_find pk view uchar 32 to long
@@ -883,7 +894,10 @@ fn sy_cmd_sync_once argc ulong to int
     ul_eputs sy_use
     ret 2
   end
-  sy_run_pull_cmd
+  if not sy_run_pull_cmd
+    ul_eputs sy_e_pull
+    ret 5
+  end
   now_s = sy_now_s
   if ne get sy_cfg 2 0
     now_s = get sy_cfg 1
@@ -917,8 +931,11 @@ fn sy_cmd_daemon argc ulong to int
   ul_puts ul_nl
   ul_flush 1
   while true bound 9223372036854775807
-    sy_run_pull_cmd
-    ign = sy_do_project sy_now_s
+    if sy_run_pull_cmd
+      ign = sy_do_project sy_now_s
+    else
+      ul_eputs sy_e_pull
+    end
     ign2 = sleepns mul long intv 1000000000
   end
   ret 0

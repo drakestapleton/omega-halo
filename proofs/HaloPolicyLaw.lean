@@ -4,7 +4,7 @@
 
   Standalone Lean 4.36.0 formal verification of src/halo_policy_core.om
   (canonical OSC1IR SHA-256: f23b24b910be988b15b90514325b198117eea912a04144c73db9b8a0d2585fe8).
-  Zero sorry, zero native_decide, standard core axioms only, plus 6 broken-model negative controls refuted.
+  Zero sorry, zero native_decide, standard core axioms only, plus 9 broken-model negative controls refuted.
 -/
 
 namespace HaloPolicyLaw
@@ -312,6 +312,106 @@ theorem neg_ctrl_06_broken_ompr01_160_overlap_refuted :
     brokenOmprStrandEnd > brokenOmprSigStart := by
   decide
 
+/-! ## Mandate-Seam Hardening: Bidirectional Metering, OMCR01 Layout & Fail-Closed Mux -/
+
+/-- Exact mirror of atomic bidirectional byte charging in src/halo_gatekeeper.om (hg_charge_locked) -/
+def hpByteChargeStep
+    (bytesIn bytesOut nb : Nat) (isUpload : Bool) (quotaBytes : Nat) :
+    Option (Nat × Nat × Nat) :=
+  let tot := bytesIn + bytesOut
+  if hpFitsCap tot nb quotaBytes == 0 then none
+  else if isUpload then some (bytesIn + nb, bytesOut, tot + nb)
+  else some (bytesIn, bytesOut + nb, tot + nb)
+
+/-- Exact mirror of known OMTN01-MUX frame dispatch in src/halo_exit_server.om (mx_recv_from_tun) -/
+def hpMuxFrameKnown (ft : Nat) : Nat :=
+  if ft == 10 || ft == 13 || ft == 14 || ft == 15 || ft == 16 then 1 else 0
+
+theorem bidirectional_byte_charge_preserves_sum_and_cap
+    (bytesIn bytesOut nb quotaBytes nIn nOut nTot : Nat) (isUpload : Bool)
+    (hStep : hpByteChargeStep bytesIn bytesOut nb isUpload quotaBytes = some (nIn, nOut, nTot)) :
+    nIn + nOut = nTot ∧ nTot = bytesIn + bytesOut + nb ∧ nTot ≤ quotaBytes := by
+  unfold hpByteChargeStep at hStep
+  by_cases hFit : hpFitsCap (bytesIn + bytesOut) nb quotaBytes = 0
+  · simp [hFit] at hStep
+  · have hOne : hpFitsCap (bytesIn + bytesOut) nb quotaBytes = 1 := by
+      unfold hpFitsCap at hFit ⊢
+      by_cases h1 : bytesIn + bytesOut > quotaBytes
+      · simp [h1] at hFit
+      · by_cases h2 : nb > quotaBytes - (bytesIn + bytesOut)
+        · simp [h1, h2] at hFit
+        · simp [h1, h2]
+    have hLe : bytesIn + bytesOut + nb ≤ quotaBytes :=
+      (hp_fits_cap_exact_iff (bytesIn + bytesOut) nb quotaBytes).mp hOne
+    cases isUpload <;> simp [hFit] at hStep
+    · rcases hStep with ⟨rfl, rfl, rfl⟩
+      omega
+    · rcases hStep with ⟨rfl, rfl, rfl⟩
+      omega
+
+theorem reconnect_sub_mib_accumulation_enforces_cap
+    (a b quotaBytes : Nat) (u1 u2 : Bool)
+    (hFirst : a ≤ quotaBytes) (hOver : a + b > quotaBytes) :
+    ∃ s1, hpByteChargeStep 0 0 a u1 quotaBytes = some s1 ∧
+          hpByteChargeStep s1.1 s1.2.1 b u2 quotaBytes = none := by
+  have hFit1 : hpFitsCap 0 a quotaBytes = 1 :=
+    (hp_fits_cap_exact_iff 0 a quotaBytes).mpr (by omega)
+  have hFail2 : hpFitsCap a b quotaBytes = 0 := by
+    unfold hpFitsCap
+    by_cases h1 : a > quotaBytes
+    · omega
+    · have h2 : b > quotaBytes - a := by omega
+      simp [h1, h2]
+  cases u1
+  · refine ⟨(0, a, a), ?_, ?_⟩
+    · simp [hpByteChargeStep, hFit1]
+    · simp [hpByteChargeStep, hFail2]
+  · refine ⟨(a, 0, a), ?_, ?_⟩
+    · simp [hpByteChargeStep, hFit1]
+    · simp [hpByteChargeStep, hFail2]
+
+theorem unknown_mux_frame_always_rejected
+    (ft : Nat) (hUnk : ft ≠ 10 ∧ ft ≠ 13 ∧ ft ≠ 14 ∧ ft ≠ 15 ∧ ft ≠ 16) :
+    hpMuxFrameKnown ft = 0 := by
+  unfold hpMuxFrameKnown
+  rcases hUnk with ⟨h10, h13, h14, h15, h16⟩
+  simp [h10, h13, h14, h15, h16]
+
+theorem omcr01_176_layout_disjoint_and_signed :
+    0 + 6 ≤ 6 ∧
+    6 + 2 ≤ 8 ∧
+    8 + 32 ≤ 40 ∧
+    40 + 32 ≤ 72 ∧
+    72 + 5 * 8 = 112 ∧
+    112 % 8 = 0 ∧
+    112 + 64 = 176 := by
+  decide
+
+/-- Broken Model 7: resets per-peer usage on reconnect, letting sub-MiB chunks evade 1 MiB cap -/
+def brokenReconnectResetCharge (_priorUsed nb quotaBytes : Nat) : Nat :=
+  hpFitsCap 0 nb quotaBytes
+
+theorem neg_ctrl_07_broken_reconnect_reset_evades_cap_refuted :
+    brokenReconnectResetCharge 600000 600000 1048576 = 1 ∧
+    hpByteChargeStep 0 600000 600000 false 1048576 = none := by
+  decide
+
+/-- Broken Model 8: download-only metering ignores upload bytes completely -/
+def brokenDownloadOnlyCharge (bytesOut nb : Nat) (isUpload : Bool) (quotaBytes : Nat) : Nat :=
+  if isUpload then 1 else hpFitsCap bytesOut nb quotaBytes
+
+theorem neg_ctrl_08_broken_download_only_misses_upload_refuted :
+    brokenDownloadOnlyCharge 0 2000000 true 1048576 = 1 ∧
+    hpByteChargeStep 0 0 2000000 true 1048576 = none := by
+  decide
+
+/-- Broken Model 9: legacy mx_recv_from_tun returns true (accept) on unknown frame types -/
+def brokenMuxFrameAccept (_ft : Nat) : Nat := 1
+
+theorem neg_ctrl_09_broken_unknown_mux_frame_accepted_refuted :
+    brokenMuxFrameAccept 99 = 1 ∧ hpMuxFrameKnown 99 = 0 := by
+  decide
+
 end HaloPolicyLaw
 
 #print axioms HaloPolicyLaw.omir_identity_bound
@@ -336,3 +436,10 @@ end HaloPolicyLaw
 #print axioms HaloPolicyLaw.ompr01_192_layout_disjoint_and_signed
 #print axioms HaloPolicyLaw.omhlv1_192_layout_disjoint_and_signed
 #print axioms HaloPolicyLaw.neg_ctrl_06_broken_ompr01_160_overlap_refuted
+#print axioms HaloPolicyLaw.bidirectional_byte_charge_preserves_sum_and_cap
+#print axioms HaloPolicyLaw.reconnect_sub_mib_accumulation_enforces_cap
+#print axioms HaloPolicyLaw.unknown_mux_frame_always_rejected
+#print axioms HaloPolicyLaw.omcr01_176_layout_disjoint_and_signed
+#print axioms HaloPolicyLaw.neg_ctrl_07_broken_reconnect_reset_evades_cap_refuted
+#print axioms HaloPolicyLaw.neg_ctrl_08_broken_download_only_misses_upload_refuted
+#print axioms HaloPolicyLaw.neg_ctrl_09_broken_unknown_mux_frame_accepted_refuted

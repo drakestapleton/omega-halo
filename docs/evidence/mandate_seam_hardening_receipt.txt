@@ -1,0 +1,40 @@
+=== Omega Halo Milestone 1 Mandate-Seam Hardening Verification Receipt ===
+Date (UTC): 2026-12-13T00:58:00Z
+Host: DGX Spark (Linux spark-b87b 7.0.0-1019-nvidia aarch64)
+Toolchain: Pure Seeded Omega (OM-2) via ~/omega-mv/seed/out/omc & ~/workspace/p2126/bin/ng + ngcheck, Lean 4.36.0 (~/.elan/bin/lean), ~/.local/bin/omega-inspector
+License: Apache-2.0 WITH LLVM-exception (LICENSE SHA-256 c4cdd93ac70fe25b664c71dff5380032ad3d6b0b4474c43ad4d0edf7c7881fb2) + NOTICE
+GPU Execution: NOT_RUN (pure CPU/network protocol workload; verdict: NOT_RUN; XID_DELTA=0)
+
+1. Hardening Fixes Verified:
+- Mac controller packaging: scripts/package-macos-app.sh bundles omega-halo-menubar-macos + Contents/Resources/omega-halo-ctl + all 4 macOS companion binaries (omega-halo-macos, omega-halo-omsd-macos, omega-halo-client-macos, omega-halo-pool-macos) + SHA256SUMS.txt; src/halo_menubar_macos.om resolves bundle-relative controller via _NSGetExecutablePath + access(X_OK), single-quotes controller path in popen, checks pclose exit status, updates us-c2 pool set.
+- Fail-closed unsupported commands & frames: scripts/omega-halo-ctl exits 2 on unknown commands and non-Darwin system-on/off/proxy-toggle/chrome, propagates lease-info rc=61/62/63 (no || true), guards BSD date +%s%3N arithmetic; src/halo_exit_server.om (mx_recv_from_tun) closes tunnel fail-closed on unknown OMTN01-MUX frame types.
+- Unconditional verification & runtime checks: scripts/verify.sh fails closed if omega-inspector, lean, or ngcheck are missing or on unknown OS/ARCH, scans 100% of 31 .om files under src/ & tests/, checks all 4 .oir via ngcheck, runs omega-halo-pool --check, verifies bin/SHA256SUMS.txt + docs/evidence/SHA256SUMS.txt, and tests unknown omega-halo-ctl rc=2; src/halo_client_join.om enforces wall-clock OMSD01 issued<=now<=expires (rc=62); src/halo_syncd.om propagates --pull-cmd exit status (rc=5); src/halo_enroll_server.om increments sync_push_ok only on --on-admit exit 0.
+- Roadmap & spec alignment: docs/ROADMAP.md, docs/WAIST_V1.md, README.md aligned with shipped M1 (d187a5b, 192 B OMPR01) + M2 (b2999fb + hardening, 176 B OMCR01) + Lean 4 72/72 declarations.
+- Independent service consumption accounting & admission enforcement:
+  - src/halo_enroll_server.om ignores client-declared omrc_flag/delta_ub (requires server-side --verified-credits), fails closed at EN_PEER_CAP, persists nonces durably in 131 KB <state>.nonces across daemon restarts.
+  - src/halo_gatekeeper.om + src/halo_exit_server.om + src/proto.om + src/halo_ctl.om enforce strict signed OMHLV1 verification at exit (--issuer-pub + --lease-dir; fail-closed if --lease-dir set without --issuer-pub), atomic single-flock bidirectional byte accounting (upload + download across both mux and non-mux, zero sub-MiB drop, zero reconnect reset), and serialized Ed25519-signed 176 B OMCR01 receipts verified offline via omega-halo receipt-verify (rc=0 pass, rc=61 tamper).
+
+2. Formal Verification (Lean 4.36.0, -DwarningAsError=true):
+- proofs/HaloPolicyLaw.lean: 29/29 declarations (20 core theorems + 9 broken_model_controls refuted), sorry_count: 0, native_decide_count: 0, #print axioms: axioms: [propext, Classical.choice, Quot.sound] (artifacts/lean4_axioms.txt)
+- proofs/HaloEnrollmentLaw.lean: 43/43 declarations (34 core theorems + 9 broken_model_controls refuted), sorry_count: 0, native_decide_count: 0, #print axioms: axioms: [propext, Classical.choice, Quot.sound] (artifacts/lean4_m2_axioms.txt)
+- Combined Lean 4 total: 72/72 declarations, 18/18 broken_model_controls refuted, 0 warnings, 0 sorry, 0 native_decide.
+
+3. Executed Verification Gates (All PASS, exit 0):
+- ./scripts/build.sh all -> 19/19 static Pure-OM-2 binaries built (a64linux, x86linux, a64macos) + bin/SHA256SUMS.txt refreshed
+- node ~/workspace/omega-harness/cli/dist/receipt-lint-cli.js README.md docs/ROADMAP.md docs/WAIST_V1.md -> RECEIPT_LINT PASS files=3 errors=0 warnings=0
+- ./scripts/verify.sh -> OMEGA-HALO VERIFY: ALL PASS (LICENSE, 19/19 bin + 16/16 evidence SHA256SUMS, 31/31 .om inspected, Lean 4 72/72, ngcheck 4/4 ACCEPT, 8/8 host selftests incl. pool --check, ctl unknown cmd rc=2, zero-secret hygiene)
+- ./tests/gate_halo_e2e.sh -> OMEGA-HALO LIVE E2E GATE: ALL PASS
+- ./tests/gate_halo_m2_e2e.sh -> OMEGA-HALO MILESTONE 2 LOCAL E2E GATE: ALL PASS (incl. unverified earn blocked at Base -> server-verified credit Express promotion)
+- ./tests/gate_halo_mandate_seam.sh -> OMEGA-HALO MANDATE SEAM E2E GATE: ALL PASS
+  - Packaged Omega Halo.app layout: 6/6 executables present
+  - Unknown omega-halo-ctl cmd rc=2, non-Darwin system-on/off rc=2, expired lease-info rc=62
+  - Wall-clock expired OMSD01 join refused rc=62; syncd --pull-cmd /bin/false rc=5; failing --on-admit kept sync_push_ok=0
+  - Forged client omrc_flag=1/delta_ub=1e12 stayed Base (lane=1, quota_mib=5120, turing_ub=0)
+  - Exact SUBMIT_REQ replay refused rc=66 across enroll daemon restart
+  - Unknown OMTN01-MUX frame type 99 closed connection fail-closed
+  - Forged, expired, tampered OMHLV1 leases rejected at exit; --lease-dir without --issuer-pub refused fail-closed
+  - Mux sub-MiB reconnect accumulation hit 14,000 B cap on round 4 (3983 -> 8374 -> 12765 -> cap) with signed 176 B OMCR01 PASS
+  - Non-mux sub-MiB reconnect accumulation hit 14,000 B cap on round 4 (4368 -> 8759 -> 13132 -> cap) with signed 176 B OMCR01 PASS
+  - 1-bit tampered OMCR01 receipt refused rc=61
+
+MANDATE_SEAM_HARDENING_RECEIPT_STATUS=ALL_PASS

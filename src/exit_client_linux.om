@@ -32,6 +32,9 @@ text ecl_f_srv "--server"
 text ecl_f_key "--key"
 text ecl_f_peer "--peer"
 text ecl_f_mux "--mux"
+text ecl_f_pbad "--probe-bad-mux"
+text ecl_pbad_ok "PROBE_BAD_MUX CLOSED_FAIL_CLOSED\n"
+text ecl_pbad_no "PROBE_BAD_MUX BUG_STILL_OPEN\n"
 text ecl_ext_key ".key"
 text ecl_ext_pub ".pub"
 text ecl_kgen_ok "OMEGA-EXIT KEYGEN OK pub="
@@ -1142,6 +1145,40 @@ put ecl_srv_port 0 port
 ret OMTN_OK
 end
 
+fn ecl_probe_bad_mux to int
+emp = new uchar 1 0
+meta = new ulong 5 0
+pay = new uchar 32768 0
+tfd = ecl_mux_open_tunnel
+if lt tfd 0
+ret 20
+end
+rc1 = tn_send_frame_sid int tfd cl_fs 99 1 0 emp 0
+if ne rc1 OMTN_OK
+pl_close int tfd
+ul_puts ecl_pbad_ok
+ul_flush 1
+ret 0
+end
+ign = sleepns 100000000
+rc2 = tn_send_frame_sid int tfd cl_fs EX_F_MUX_PING 0 42 emp 0
+if ne rc2 OMTN_OK
+pl_close int tfd
+ul_puts ecl_pbad_ok
+ul_flush 1
+ret 0
+end
+rc3 = tn_recv_frame int tfd meta pay
+pl_close int tfd
+if ne rc3 OMTN_OK
+ul_puts ecl_pbad_ok
+ul_flush 1
+ret 0
+end
+ul_eputs ecl_pbad_no
+ret 71
+end
+
 fn ecl_run_connect argc ulong to int
 ab = new uchar 256 0
 bip = new ulong 1 0
@@ -1170,6 +1207,11 @@ i = ulong 3
 while lt i argc bound 32
 if ecl_arg_eq i ecl_f_mux
 put ecl_use_mux 0 1
+i = add i 1
+continue
+end
+if ecl_arg_eq i ecl_f_pbad
+put ecl_use_mux 0 2
 i = add i 1
 continue
 end
@@ -1202,6 +1244,9 @@ ret int rc
 end
 if not ecl_load_key_and_peer key_i peer_i
 ret 4
+end
+if eq get ecl_use_mux 0 2
+ret ecl_probe_bad_mux
 end
 lfd = pl_tcp_listen_nb_rp get bip 0 get bport 0 lport
 if lt lfd 0

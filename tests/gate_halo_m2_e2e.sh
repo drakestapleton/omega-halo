@@ -115,12 +115,14 @@ ENROLL_PORT=19932
 EXIT_BASE_PORT=19930
 EXIT_RES_PORT=19931
 
+: > "$TMP/credits.tsv"
 "$ENROLL" serve "127.0.0.1:${ENROLL_PORT}" \
   --key "$TMP/hot.key" \
   --state "$TMP/state.tsv" \
   --owner "$TMP/owner.pub" \
   --on-admit "$TMP/on_admit.sh" \
   --status-json "$TMP/status.json" \
+  --verified-credits "$TMP/credits.tsv" \
   --max-prefix 2 \
   --max-base 100 > "$TMP/enroll.log" 2>&1 &
 PIDS+=($!)
@@ -184,7 +186,13 @@ set -e
 [ "$RC_S1_SAT" -ne 0 ] || { echo "FAIL: Base-tier stranger1 passed when base_cap=0"; exit 1; }
 echo "NEG_CTRL PASS: Base-tier stranger1 refused on base_cap=0 exit (curl rc=$RC_S1_SAT)"
 
-echo "=== 5. Stranger1 Earn -> Express Promotion (lane=2, T=1) -> Contributor Reserve Isolation ==="
+echo "=== 5. Stranger1 Unverified Self-Escalation Blocked -> Server-Verified Credit -> Express Promotion (lane=2, T=1) ==="
+NOESC_OUT="$("$HALO" earn "$TMP/seeds.omsd" "$TMP/hot.pub" "$TMP/stranger1" --override-enroll "127.0.0.1:${ENROLL_PORT}")"
+echo "$NOESC_OUT"
+printf '%s\n' "$NOESC_OUT" | grep -q 'lane=1 quota_mib=5120 turing_ub=0' || { echo "FAIL: unverified client earn escalated above Base!"; exit 1; }
+echo "NEG_CTRL PASS: Unverified client earn stayed Base (lane=1, turing_ub=0)"
+
+printf '%s\t1000000\n' "$STRANGER1_PUB" > "$TMP/credits.tsv"
 EARN1_OUT="$("$HALO" earn "$TMP/seeds.omsd" "$TMP/hot.pub" "$TMP/stranger1" --override-enroll "127.0.0.1:${ENROLL_PORT}")"
 echo "$EARN1_OUT"
 printf '%s\n' "$EARN1_OUT" | grep -q 'OMEGA-HALO EARN OK' || { echo "FAIL: stranger1 earn missing OK"; exit 1; }

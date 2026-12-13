@@ -32,6 +32,7 @@ Every `OM_WAIST_V1` directory (`OMSD01`), admission frame (`OMEN01`), and future
   | `OMPR01` (192 B) | `OMPR01-REALM-V1` | `cert[0..128)` |
   | `OMHLV1` (192 B) | `OMHLV1-LEASE-V1` | `lease[0..128)` |
   | `OMQT01` (176 B) | `OMQT01-QUAR-V1` | `quar[0..112)` |
+  | `OMCR01` (176 B) | `OMCR01-RCPT-V1` | `rcpt[0..112)` |
   | `OMSD01` (`64 + 128*N + 64` B) | `OMSD01-DIR-V1` | `hdr[0..64) || entries[0..128*N)` |
   | `OMEN01` `CHALLENGE_RESP` | `OMEN01-CHAL-V1` | `droid_pub[0..32) || chal_payload[0..38)` |
   | `OMEN01` `SUBMIT_REQ` | `OMEN01-SUB-V1` | `sub_payload[0..66+wit_len)` |
@@ -238,7 +239,24 @@ All three identity/entitlement atoms align `droid_pub` at `[8..40)` and `issuer_
 | `80` | `32` | `evidence_sha256` (32-byte SHA-256 of offending transcript/witness; zero-filled if N/A) |
 | `112` | `64` | `ed25519_sig` over `"OMQT01-QUAR-V1" || 0x00 || quar[0..112)` |
 
-### 4.4 Confluent CRDT Join Semantics & Sync Projection Law
+### 4.4 `OMCR01` Signed Consumption Receipt (176 Bytes, Mandate-Seam Hardening)
+
+| Offset | Size | Field |
+|---:|---:|---|
+| `0` | `6` | `magic = "OMCR01"` |
+| `6` | `2` | `version_u8 = 1`, `flags_u8 = 0` |
+| `8` | `32` | `droid_pub` |
+| `40` | `32` | `exit_pub` |
+| `72` | `8` | `bytes_in` (`u64 LE`, client -> upstream bytes metered) |
+| `80` | `8` | `bytes_out` (`u64 LE`, upstream -> client bytes metered) |
+| `88` | `8` | `total_peer_bytes` (`u64 LE`, MUST equal `bytes_in + bytes_out` and `<= quota_bytes`) |
+| `96` | `8` | `quota_bytes` (`u64 LE`, effective peer byte ceiling) |
+| `104` | `8` | `ts` (`u64 LE`, Unix epoch seconds) |
+| `112` | `64` | `ed25519_sig` over `"OMCR01-RCPT-V1" || 0x00 || rcpt[0..112)` |
+
+Verified offline via `omega-halo receipt-verify <exit.pub|hex> <receipt.omcr> [droid.pub|hex]` (exit `0` pass, `61` tamper/invariant failure).
+
+### 4.5 Confluent CRDT Join Semantics & Sync Projection Law
 
 Each `droid_pub` maps to a lattice state `(strikes, turing_ub, lane, issued_s, expires_s, quarantined)` replicated across seeds via Bazinga `OMZA01` over `OMTN01` and projected atomically into `allow_peers.pub` and `leases.tsv` by `omega-halo-syncd`:
 

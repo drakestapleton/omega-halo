@@ -27,7 +27,7 @@ const EX_BULK_CHUNK ulong 8192
 const EX_SWEEP_BULK_BUDGET ulong 65536
 const EX_TUN_DRAIN_MAX ulong 64
 
-text ex_use "usage:\n  omega-halo-exit keygen <prefix>\n  omega-halo-exit selftest\n  omega-halo-exit serve <bind_ip:port> --key <srv.key> --allow-peer <peers.pub|hex|any> [--owner-peer <hex|pub>] [--leases <leases.tsv>] [--base-cap-mib N] [--contrib-cap-mib N] [--workers K] [--max-conns N]\n"
+text ex_use "usage:\n  omega-halo-exit keygen <prefix>\n  omega-halo-exit selftest\n  omega-halo-exit serve <bind_ip:port> --key <srv.key> --allow-peer <peers.pub|hex|any> [--owner-peer <hex|pub>] [--leases <leases.tsv>] [--issuer-pub <hot.pub|hex>] [--lease-dir <dir>] [--acct-file <path>] [--receipt-dir <dir>] [--base-cap-mib N] [--contrib-cap-mib N] [--base-cap-bytes N] [--contrib-cap-bytes N] [--peer-cap-bytes N] [--workers K] [--max-conns N]\n"
 text ex_c_kgen "keygen"
 text ex_c_self "selftest"
 text ex_c_srv "serve"
@@ -457,22 +457,28 @@ ret
 end
 end
 
-fn mx_handle_data cfd int sid ulong pay view uchar 32768 plen ulong to void
+fn mx_handle_data cfd int sid ulong pay view uchar 32768 plen ulong to bool
 emp = new uchar 1 0
 sl = mx_find_slot_by_sid sid
 if lt sl 0
-ret
+ret true
 end
 slot = ulong sl
 if eq get mx_st slot EX_ST_CONN
 ign = tn_send_frame_sid cfd EX_F_MUX_CLOSE sid 0 emp 0
 mx_close_slot slot
-ret
+ret true
+end
+if not hg_charge_dir plen true
+ign = tn_send_frame_sid cfd EX_F_MUX_CLOSE sid 0 emp 0
+mx_close_slot slot
+ret false
 end
 if not mx_queue_write slot pay plen
 ign = tn_send_frame_sid cfd EX_F_MUX_CLOSE sid 0 emp 0
 mx_close_slot slot
 end
+ret true
 end
 
 fn mx_handle_eof_or_close cfd int sid ulong is_eof bool to void
@@ -513,8 +519,7 @@ mx_handle_open cfd sid aux pay plen
 ret true
 end
 if eq ft EX_F_MUX_DATA
-mx_handle_data cfd sid pay plen
-ret true
+ret mx_handle_data cfd sid pay plen
 end
 if eq ft EX_F_MUX_EOF
 mx_handle_eof_or_close cfd sid true
@@ -528,7 +533,7 @@ if eq ft EX_F_MUX_PING
 ign = tn_send_frame_sid cfd EX_F_MUX_PONG 0 aux emp 0
 ret true
 end
-ret true
+ret false
 end
 
 fn mx_drain_tun cfd int to bool
@@ -623,7 +628,7 @@ ret false
 end
 put mx_tx_bytes slot add get mx_tx_bytes slot urn
 put sent_out 0 add get sent_out 0 urn
-if not hg_charge_bytes urn
+if not hg_charge_dir urn false
 mx_close_slot slot
 ret false
 end
@@ -1014,7 +1019,7 @@ if and ex_arg_eq i hg_f_bcap lt add i 1 argc
 if not ex_parse_arg_u64 add i 1 val
 ret 2
 end
-put hg_base_cap 0 get val 0
+hg_set_base_cap_mib get val 0
 i = add i 2
 continue
 end
@@ -1022,7 +1027,59 @@ if and ex_arg_eq i hg_f_ccap lt add i 1 argc
 if not ex_parse_arg_u64 add i 1 val
 ret 2
 end
-put hg_contrib_cap 0 get val 0
+hg_set_contrib_cap_mib get val 0
+i = add i 2
+continue
+end
+if and ex_arg_eq i hg_f_bcapb lt add i 1 argc
+if not ex_parse_arg_u64 add i 1 val
+ret 2
+end
+hg_set_base_cap_bytes get val 0
+i = add i 2
+continue
+end
+if and ex_arg_eq i hg_f_ccapb lt add i 1 argc
+if not ex_parse_arg_u64 add i 1 val
+ret 2
+end
+hg_set_contrib_cap_bytes get val 0
+i = add i 2
+continue
+end
+if and ex_arg_eq i hg_f_pcapb lt add i 1 argc
+if not ex_parse_arg_u64 add i 1 val
+ret 2
+end
+hg_set_peer_cap_bytes get val 0
+i = add i 2
+continue
+end
+if and ex_arg_eq i hg_f_iss lt add i 1 argc
+if not hg_load_issuer_arg add i 1
+ret 4
+end
+i = add i 2
+continue
+end
+if and ex_arg_eq i hg_f_ldir lt add i 1 argc
+if not hg_save_dir_arg add i 1 0
+ret 2
+end
+i = add i 2
+continue
+end
+if and ex_arg_eq i hg_f_acct lt add i 1 argc
+if not hg_save_dir_arg add i 1 1
+ret 2
+end
+i = add i 2
+continue
+end
+if and ex_arg_eq i hg_f_rdir lt add i 1 argc
+if not hg_save_dir_arg add i 1 2
+ret 2
+end
 i = add i 2
 continue
 end
@@ -1039,7 +1096,7 @@ if lt mfd 0
 ret 3
 end
 put tn_replay_mfd 0 int mfd
-if lt hg_acct_memfd_init 0
+if lt hg_acct_init 0
 ret 3
 end
 nw = get ex_workers 0

@@ -22,3 +22,12 @@
 'HaloPolicyLaw.ompr01_192_layout_disjoint_and_signed' does not depend on any axioms
 'HaloPolicyLaw.omhlv1_192_layout_disjoint_and_signed' does not depend on any axioms
 'HaloPolicyLaw.neg_ctrl_06_broken_ompr01_160_overlap_refuted' does not depend on any axioms
+'HaloPolicyLaw.bidirectional_byte_charge_preserves_sum_and_cap' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HaloPolicyLaw.reconnect_sub_mib_accumulation_enforces_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloPolicyLaw.unknown_mux_frame_always_rejected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HaloPolicyLaw.omcr01_176_layout_disjoint_and_signed' does not depend on any axioms
+'HaloPolicyLaw.neg_ctrl_07_broken_reconnect_reset_evades_cap_refuted' does not depend on any axioms
+'HaloPolicyLaw.neg_ctrl_08_broken_download_only_misses_upload_refuted' does not depend on any axioms
+'HaloPolicyLaw.neg_ctrl_09_broken_unknown_mux_frame_accepted_refuted' does not depend on any axioms

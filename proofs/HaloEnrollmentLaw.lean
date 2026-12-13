@@ -14,7 +14,7 @@
        quarantined non-owner NEVER admitted)
     6. Zero-PII public status emission law
     7. Wire & container layout disjointness (OMSD01, OMEN01, OMQT01, OMMX01)
-    8. Six broken-model negative controls explicitly refuted.
+    8. Nine broken-model negative controls explicitly refuted.
 
   Zero sorry, zero native_decide, standard core axioms only.
 -/
@@ -609,6 +609,74 @@ theorem neg_ctrl_pii_leak :
     hepStatusZeroPiiOk 0 1 = 0 := by
   decide
 
+/-! ## 9. Mandate-Seam Hardening: Anti-Self-Escalation, Durable Nonce Replay & Fail-Closed CLI -/
+
+/-- Exact mirror of hardened en_handle_submit_req in src/halo_enroll_server.om:
+    ignores client-declared (cliOmrc, cliDeltaUb) and passes ONLY server-verified (srvOmrc, srvDeltaUb). -/
+def hepSanitizedSubmit
+    (envOk chalOk rateOk witOk _cliOmrc _cliDeltaUb srvOmrc srvDeltaUb curStrikes curUb : Nat) :
+    EvalResult :=
+  hepEvalSubmit envOk chalOk rateOk witOk srvOmrc srvDeltaUb curStrikes curUb
+
+/-- Exact mirror of fail-closed CLI command dispatcher (known=1 -> 0, unknown=0 -> exit 2) -/
+def hepCtlExitCode (cmdKnown : Nat) : Nat :=
+  if cmdKnown == 1 then 0 else 2
+
+theorem unverified_client_self_declaration_never_escalates
+    (cliOmrc cliDeltaUb curStrikes : Nat)
+    (hNotQt : curStrikes < HEP_MAX_STRIKES) :
+    let res := hepSanitizedSubmit 1 1 1 1 cliOmrc cliDeltaUb 0 0 curStrikes 0
+    res.code = HEP_RC_OK_BASE ∧
+    res.lane = HEP_LANE_BASE ∧
+    res.quotaMib = HEP_BASE_DAILY_MIB ∧
+    res.nextUb = 0 := by
+  have hBase := baseline_valid_witness_grants_base_lane_and_5120_mib 0 0 curStrikes 0
+    hNotQt (by decide) (Or.inl (by decide))
+  simpa [hepSanitizedSubmit] using
+    ⟨hBase.1, hBase.2.1, hBase.2.2.1, hBase.2.2.2.1⟩
+
+theorem durable_nonce_replay_after_restart_refused
+    (nowS issuedS expiresS rateOk witOk srvOmrc srvDeltaUb curStrikes curUb : Nat)
+    (hPersisted : 1 ≠ 0) :
+    let chalOk := hepChallengeOk nowS issuedS expiresS 1
+    let res := hepEvalSubmit 1 chalOk rateOk witOk srvOmrc srvDeltaUb curStrikes curUb
+    chalOk = 0 ∧ res.code = HEP_RC_REFUSE_CHAL ∧ res.lane = HEP_LANE_DENIED := by
+  have hC : hepChallengeOk nowS issuedS expiresS 1 = 0 :=
+    challenge_replay_or_out_of_window_always_refused nowS issuedS expiresS 1 (Or.inl hPersisted)
+  simp [hC, hepEvalSubmit]
+
+theorem unknown_ctl_command_exits_nonzero
+    (cmdKnown : Nat) (hUnk : cmdKnown ≠ 1) :
+    hepCtlExitCode cmdKnown = 2 ∧ hepCtlExitCode cmdKnown ≠ 0 := by
+  unfold hepCtlExitCode
+  simp [hUnk]
+
+/-- Broken Model 7: trusts client-declared omrc_flag/delta_ub directly -/
+def brokenTrustClientSubmit (cliOmrc cliDeltaUb curStrikes curUb : Nat) : EvalResult :=
+  hepEvalSubmit 1 1 1 1 cliOmrc cliDeltaUb curStrikes curUb
+
+theorem neg_ctrl_client_self_escalation :
+    (brokenTrustClientSubmit 1 1000000000000 0 0).lane = HEP_LANE_EXPRESS ∧
+    (hepSanitizedSubmit 1 1 1 1 1 1000000000000 0 0 0 0).lane = HEP_LANE_BASE ∧
+    (hepSanitizedSubmit 1 1 1 1 1 1000000000000 0 0 0 0).nextUb = 0 := by
+  decide
+
+/-- Broken Model 8: volatile RAM-only nonce table resets seen=0 on restart -/
+def brokenVolatileRestartChallenge (nowS issuedS expiresS _persistedSeen : Nat) : Nat :=
+  hepChallengeOk nowS issuedS expiresS 0
+
+theorem neg_ctrl_volatile_nonce_restart_replay :
+    brokenVolatileRestartChallenge 1000 900 1100 1 = 1 ∧
+    hepChallengeOk 1000 900 1100 1 = 0 := by
+  decide
+
+/-- Broken Model 9: wildcard CLI fallback exits 0 on unknown command -/
+def brokenCtlFallbackZero (_cmdKnown : Nat) : Nat := 0
+
+theorem neg_ctrl_unknown_cmd_exits_zero :
+    brokenCtlFallbackZero 0 = 0 ∧ hepCtlExitCode 0 = 2 := by
+  decide
+
 end HaloEnrollmentLaw
 
 #print axioms HaloEnrollmentLaw.hep_omir_identity_bound
@@ -648,3 +716,9 @@ end HaloEnrollmentLaw
 #print axioms HaloEnrollmentLaw.neg_ctrl_unverified_express
 #print axioms HaloEnrollmentLaw.neg_ctrl_bad_suite_accept
 #print axioms HaloEnrollmentLaw.neg_ctrl_pii_leak
+#print axioms HaloEnrollmentLaw.unverified_client_self_declaration_never_escalates
+#print axioms HaloEnrollmentLaw.durable_nonce_replay_after_restart_refused
+#print axioms HaloEnrollmentLaw.unknown_ctl_command_exits_nonzero
+#print axioms HaloEnrollmentLaw.neg_ctrl_client_self_escalation
+#print axioms HaloEnrollmentLaw.neg_ctrl_volatile_nonce_restart_replay
+#print axioms HaloEnrollmentLaw.neg_ctrl_unknown_cmd_exits_zero

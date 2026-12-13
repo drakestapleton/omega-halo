@@ -5,7 +5,13 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-BIN_DIR="${OMEGA_HALO_BIN_DIR:-${REPO_ROOT}/bin}"
+if [ -n "${OMEGA_HALO_BIN_DIR:-}" ]; then
+  BIN_DIR="${OMEGA_HALO_BIN_DIR}"
+elif [ -d "${SCRIPT_DIR}/bin" ]; then
+  BIN_DIR="${SCRIPT_DIR}/bin"
+else
+  BIN_DIR="${REPO_ROOT}/bin"
+fi
 CONFIG_DIR="${OMEGA_HALO_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/omega-halo}"
 DROIDS_DIR="${CONFIG_DIR}/droids"
 KEYS_DIR="${CONFIG_DIR}/keys"
@@ -17,6 +23,8 @@ LEASE_FILE="${CONFIG_DIR}/lease.omhl"
 LEGACY_LEASE_FILE="${CONFIG_DIR}/active_lease.omhl"
 HOT_PUB_FILE="${CONFIG_DIR}/hot.pub"
 PID_FILE="${CONFIG_DIR}/client.pid"
+WORKER_PIDS_FILE="${CONFIG_DIR}/workers.pids"
+RTT_FILE="${OMEGA_HALO_RTT_FILE:-/tmp/omega-halo-rtts.tsv}"
 PORT="${OMEGA_HALO_BIND_PORT:-1080}"
 OS="$(uname -s)"
 ARCH="$(uname -m)"
@@ -45,6 +53,16 @@ ensure_dirs() {
   fi
 }
 
+active_droid_key_path() {
+  if [ -n "${OMEGA_HALO_DROID_KEY:-}" ] && [ -f "${OMEGA_HALO_DROID_KEY}" ]; then
+    printf '%s' "${OMEGA_HALO_DROID_KEY}"
+  elif [ -f "${CONFIG_DIR}/droid.key" ]; then
+    printf '%s' "${CONFIG_DIR}/droid.key"
+  elif [ -f "${DROIDS_DIR}/primary.key" ]; then
+    printf '%s' "${DROIDS_DIR}/primary.key"
+  fi
+}
+
 cmd_init() {
   ensure_dirs
   local HBIN
@@ -65,10 +83,10 @@ cmd_droid_create() {
   local NAME="${1:-}" STRAND="${2:-}" HBIN
   if [ -z "${NAME}" ]; then
     echo "Usage: omega-halo-ctl droid-create <name> [strand_sha256_hex]" >&2
-    exit 1
+    exit 2
   fi
   case "${NAME}" in
-    *[!A-Za-z0-9._-]*) echo "Invalid droid name '${NAME}'." >&2; exit 1 ;;
+    *[!A-Za-z0-9._-]*) echo "Invalid droid name '${NAME}'." >&2; exit 2 ;;
   esac
   HBIN="$(detect_bin omega-halo)"
   [ -f "${ROOT_KEY}" ] || "${HBIN}" root-init "${KEYS_DIR}/personal_root"
@@ -160,6 +178,16 @@ cmd_omsd_verify() {
   "${HBIN}" omsd-verify "$1" "$2" "${NOW_S}"
 }
 
+cmd_receipt_verify() {
+  if [ "$#" -lt 2 ]; then
+    echo "Usage: omega-halo-ctl receipt-verify <exit.pub|hex> <receipt.omcr> [droid.pub|hex]" >&2
+    exit 2
+  fi
+  local HBIN
+  HBIN="$(detect_bin omega-halo)"
+  "${HBIN}" receipt-verify "$@"
+}
+
 cmd_waist_check() {
   local HBIN MANIFEST
   HBIN="$(detect_bin omega-halo)"
@@ -186,9 +214,10 @@ cmd_lease_info() {
   LF="$(active_lease_path)"
   HPUB="$(active_hot_pub_path)"
   if [ -n "${LF}" ] && [ -n "${HPUB}" ]; then
-    "${HBIN}" lease-verify "${HPUB}" "${LF}" "$(date +%s)" || true
+    "${HBIN}" lease-verify "${HPUB}" "${LF}" "$(date +%s)"
   else
-    echo "Active Lease: none (run 'omega-halo-ctl join' to solve a science shard and mint a signed OMHLV1 lease)"
+    echo "Active Lease: none (run 'omega-halo-ctl join' to solve a science shard and mint a signed OMHLV1 lease)" >&2
+    exit 3
   fi
 }
 
@@ -204,7 +233,7 @@ cmd_add_node() {
   ensure_dirs
   if [ "$#" -lt 4 ]; then
     echo "Usage: omega-halo-ctl add-node <id> <label> <ip> <server_pub_hex> [port]" >&2
-    exit 1
+    exit 2
   fi
   local ID="$1" LABEL="$2" IP="$3" PUB="$4" NPORT="${5:-19430}" TMP
   TMP="$(mktemp)"
@@ -226,18 +255,209 @@ stop_proxy() {
     done
     pkill -x "omega-halo-pool-macos" 2>/dev/null || true
     pkill -x "omega-halo-client-macos" 2>/dev/null || true
-  else
-    if [ -f "${PID_FILE}" ]; then
-      kill "$(cat "${PID_FILE}" 2>/dev/null || true)" 2>/dev/null || true
-      rm -f "${PID_FILE}"
-    fi
   fi
+  if [ -f "${PID_FILE}" ]; then
+    kill "$(cat "${PID_FILE}" 2>/dev/null || true)" 2>/dev/null || true
+    rm -f "${PID_FILE}"
+  fi
+  if [ -f "${WORKER_PIDS_FILE}" ]; then
+    while IFS= read -r WPID; do
+      [ -n "${WPID}" ] && kill "${WPID}" 2>/dev/null || true
+    done < "${WORKER_PIDS_FILE}"
+    rm -f "${WORKER_PIDS_FILE}"
+  fi
+}
+
+spawn_client_proc() {
+  local BIND_P="$1" IP="$2" NPORT="$3" KEY_P="$4" PUB="$5" LOG_F="$6"
+  local CBIN
+  CBIN="$(detect_bin omega-halo-client)"
+  [ -x "${CBIN}" ] || { echo "Missing executable ${CBIN}" >&2; exit 3; }
+  if [ "${OS}" = "Darwin" ]; then
+    local KEY_HEX
+    KEY_HEX="$(tr -d ' \r\n' < "${KEY_P}")"
+    OMEGA_EXIT_BIND_PORT="${BIND_P}" \
+    OMEGA_EXIT_SRV_IP="${IP}" \
+    OMEGA_EXIT_SRV_PORT="${NPORT}" \
+    OMEGA_EXIT_KEY="${KEY_HEX}" \
+    OMEGA_EXIT_PEER="${PUB}" \
+    nohup "${CBIN}" > "${LOG_F}" 2>&1 </dev/null &
+  else
+    nohup "${CBIN}" connect "127.0.0.1:${BIND_P}" \
+      --server "${IP}:${NPORT}" \
+      --key "${KEY_P}" \
+      --peer "${PUB}" \
+      --mux > "${LOG_F}" 2>&1 </dev/null &
+  fi
+  printf '%s' "$!"
+}
+
+cmd_on() {
+  ensure_dirs
+  local NODE_ID="${1:-}"
+  if [ -z "${NODE_ID}" ]; then
+    echo "Usage: omega-halo-ctl on <node_id> [--no-geo]" >&2
+    exit 2
+  fi
+  local ROW KEY_P IP PUB NPORT PID
+  ROW="$(awk -F'\t' -v id="${NODE_ID}" 'NR>1 && $1==id { print $3 "\t" $4 "\t" $5; exit }' "${NODES_FILE}")"
+  if [ -z "${ROW}" ]; then
+    echo "omega-halo-ctl: unknown node '${NODE_ID}' in ${NODES_FILE}" >&2
+    exit 3
+  fi
+  KEY_P="$(active_droid_key_path)"
+  if [ -z "${KEY_P}" ]; then
+    echo "omega-halo-ctl: missing droid key (run 'omega-halo-ctl init' or 'join')" >&2
+    exit 4
+  fi
+  IFS=$'\t' read -r IP PUB NPORT <<< "${ROW}"
+  stop_proxy
+  PID="$(spawn_client_proc "${PORT}" "${IP}" "${NPORT}" "${KEY_P}" "${PUB}" "${CONFIG_DIR}/client.log")"
+  printf '%s\n' "${PID}" > "${PID_FILE}"
+  printf '%s\n' "${NODE_ID}" > "${ACTIVE_FILE}"
+  echo "Omega Halo connected to '${NODE_ID}' on 127.0.0.1:${PORT} (pid=${PID})"
+}
+
+cmd_pool() {
+  ensure_dirs
+  local SCOPE="${1:-}"
+  local WANT_IDS=""
+  case "${SCOPE}" in
+    na)  WANT_IDS="us-c us-c2 us-s us-v us-e ca" ;;
+    us)  WANT_IDS="us-c us-c2 us-s us-v us-e" ;;
+    all) WANT_IDS="" ;;
+    *)
+      echo "Usage: omega-halo-ctl pool <na|us|all>" >&2
+      exit 2
+      ;;
+  esac
+  local KEY_P PBIN
+  KEY_P="$(active_droid_key_path)"
+  if [ -z "${KEY_P}" ]; then
+    echo "omega-halo-ctl: missing droid key (run 'omega-halo-ctl init' or 'join')" >&2
+    exit 4
+  fi
+  PBIN="$(detect_bin omega-halo-pool)"
+  [ -x "${PBIN}" ] || { echo "Missing executable ${PBIN}" >&2; exit 3; }
+
+  local IDS=() IPS=() PUBS=() NPORTS=()
+  while IFS=$'\t' read -r NID NLAB NIP NPUB NPORT; do
+    [ -n "${NID}" ] || continue
+    if [ -n "${WANT_IDS}" ]; then
+      case " ${WANT_IDS} " in
+        *" ${NID} "*) ;;
+        *) continue ;;
+      esac
+    fi
+    IDS+=("${NID}")
+    IPS+=("${NIP}")
+    PUBS+=("${NPUB}")
+    NPORTS+=("${NPORT}")
+  done < <(tail -n +2 "${NODES_FILE}")
+
+  if [ "${#IDS[@]}" -eq 0 ]; then
+    echo "omega-halo-ctl: no matching nodes for pool '${SCOPE}' in ${NODES_FILE}" >&2
+    exit 3
+  fi
+
+  stop_proxy
+  : > "${WORKER_PIDS_FILE}"
+  local WPORT=18101 BPORTS="" ACTIVE_IDS="" I WPID
+  for ((I=0; I<${#IDS[@]}; I++)); do
+    WPID="$(spawn_client_proc "${WPORT}" "${IPS[$I]}" "${NPORTS[$I]}" "${KEY_P}" "${PUBS[$I]}" "${CONFIG_DIR}/worker_${IDS[$I]}.log")"
+    printf '%s\n' "${WPID}" >> "${WORKER_PIDS_FILE}"
+    if [ -n "${BPORTS}" ]; then
+      BPORTS="${BPORTS},${WPORT}"
+      ACTIVE_IDS="${ACTIVE_IDS},${IDS[$I]}"
+    else
+      BPORTS="${WPORT}"
+      ACTIVE_IDS="${IDS[$I]}"
+    fi
+    WPORT=$((WPORT + 1))
+  done
+
+  if [ "${OS}" = "Darwin" ]; then
+    OMEGA_EXIT_BIND_PORT="${PORT}" OMEGA_EXIT_BACKENDS="${BPORTS}" \
+      nohup "${PBIN}" > "${CONFIG_DIR}/pool.log" 2>&1 </dev/null &
+  else
+    nohup "${PBIN}" "${PORT}" "${BPORTS}" > "${CONFIG_DIR}/pool.log" 2>&1 </dev/null &
+  fi
+  printf '%s\n' "$!" > "${PID_FILE}"
+  printf 'pool:%s\n' "${ACTIVE_IDS}" > "${ACTIVE_FILE}"
+  echo "Omega Halo pool '${SCOPE}' active (${#IDS[@]} nodes: ${ACTIVE_IDS}) on 127.0.0.1:${PORT}"
+}
+
+cmd_probe_cache() {
+  ensure_dirs
+  local TMP CNT=0
+  TMP="$(mktemp)"
+  while IFS=$'\t' read -r NID NLAB NIP NPUB NPORT; do
+    [ -n "${NID}" ] || continue
+    local T0 T1 MS
+    T0="$(date +%s%3N 2>/dev/null || echo 0)"
+    if nc -z -w 2 "${NIP}" "${NPORT}" >/dev/null 2>&1; then
+      T1="$(date +%s%3N 2>/dev/null || echo 0)"
+      case "${T0}:${T1}" in
+        *[!0-9:]*) MS="1" ;;
+        *)
+          if [ "${T0}" -gt 0 ] && [ "${T1}" -ge "${T0}" ]; then
+            MS="$((T1 - T0))"
+          else
+            MS="1"
+          fi
+          ;;
+      esac
+      printf '%s\t%s ms\t3\n' "${NID}" "${MS}" >> "${TMP}"
+      CNT=$((CNT + 1))
+    fi
+  done < <(tail -n +2 "${NODES_FILE}")
+  if [ "${CNT}" -eq 0 ]; then
+    rm -f "${TMP}"
+    echo "omega-halo-ctl: no reachable nodes probed from ${NODES_FILE}" >&2
+    exit 3
+  fi
+  mv -f "${TMP}" "${RTT_FILE}"
+  cat "${RTT_FILE}"
+}
+
+cmd_auto() {
+  ensure_dirs
+  local BEST=""
+  if [ ! -s "${RTT_FILE}" ]; then
+    cmd_probe_cache >/dev/null
+  fi
+  BEST="$(awk -F'\t' 'NF>=2 { gsub(/ ms/, "", $2); print $2 "\t" $1 }' "${RTT_FILE}" | sort -n | head -n 1 | cut -f2)"
+  if [ -z "${BEST}" ]; then
+    echo "omega-halo-ctl: no nodes available for auto-fastest selection" >&2
+    exit 3
+  fi
+  cmd_on "${BEST}" "$@"
+}
+
+cmd_geo() {
+  if ! nc -z 127.0.0.1 "${PORT}" >/dev/null 2>&1; then
+    echo "omega-halo-ctl: Halo SOCKS5 proxy is not listening on 127.0.0.1:${PORT}" >&2
+    exit 3
+  fi
+  curl -fsS --max-time 8 --socks5-hostname "127.0.0.1:${PORT}" https://1.1.1.1/cdn-cgi/trace | grep -E '^(ip|loc|colo)='
+}
+
+cmd_chrome() {
+  if [ "${OS}" != "Darwin" ]; then
+    echo "omega-halo-ctl: chrome launch is only supported on macOS" >&2
+    exit 2
+  fi
+  if [ ! -d "/Applications/Google Chrome.app" ]; then
+    echo "omega-halo-ctl: Google Chrome.app not found" >&2
+    exit 3
+  fi
+  open -na "Google Chrome" --args "--proxy-server=socks5://127.0.0.1:${PORT}" "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"
 }
 
 cmd_system_on() {
   if [ "${OS}" != "Darwin" ]; then
-    echo "Export SOCKS5 proxy: export ALL_PROXY=socks5h://127.0.0.1:${PORT}"
-    return 0
+    echo "omega-halo-ctl: system-on is only supported on macOS (on Linux set ALL_PROXY=socks5h://127.0.0.1:${PORT})" >&2
+    exit 2
   fi
   local SVC="${1:-Wi-Fi}"
   networksetup -setsocksfirewallproxy "${SVC}" 127.0.0.1 "${PORT}"
@@ -248,11 +468,24 @@ cmd_system_on() {
 
 cmd_system_off() {
   if [ "${OS}" != "Darwin" ]; then
-    echo "Unset proxy: unset ALL_PROXY HTTP_PROXY HTTPS_PROXY"
-    return 0
+    echo "omega-halo-ctl: system-off is only supported on macOS (on Linux unset ALL_PROXY HTTP_PROXY HTTPS_PROXY)" >&2
+    exit 2
   fi
   networksetup -setsocksfirewallproxystate "${1:-Wi-Fi}" off
   echo "macOS system SOCKS5 proxy DISABLED."
+}
+
+cmd_proxy_toggle() {
+  if [ "${OS}" != "Darwin" ]; then
+    echo "omega-halo-ctl: proxy-toggle is only supported on macOS" >&2
+    exit 2
+  fi
+  local SVC="${OMEGA_HALO_NET_SERVICE:-Wi-Fi}"
+  if [ "$(networksetup -getsocksfirewallproxy "${SVC}" 2>/dev/null | awk '/^Enabled:/{print $2}')" = "Yes" ]; then
+    cmd_system_off "${SVC}"
+  else
+    cmd_system_on "${SVC}"
+  fi
 }
 
 cmd_status_brief() {
@@ -292,24 +525,61 @@ cmd_status_brief() {
     "${P_ST}" "${A_ST}" "${W_ST}" "${CUR}" "${L_ST}" "${L_LANE}" "${L_TU}" "${L_QMIB}"
 }
 
+print_usage() {
+  cat <<'EOF'
+omega-halo-ctl — Pure Seeded Omega (OM-2) Droid Central VPN & Sovereign Seed CLI
+
+  omega-halo-ctl init                                Mint private Owner Root + primary isolated Droid
+  omega-halo-ctl join [seeds.omsd] [hot.pub]         Join Halo, solve a science shard & save signed OMHLV1 lease
+  omega-halo-ctl earn [seeds.omsd] [hot.pub]         Solve a bonus science shard to earn Turings & Express Lane
+  omega-halo-ctl status [seeds.omsd] [hot.pub]       Show zero-PII Halo network stats & local lease status
+  omega-halo-ctl omsd-verify <hot.pub> <seeds.omsd>  Verify signed OMSD01 Sovereign Seed directory
+  omega-halo-ctl receipt-verify <exit.pub> <r.omcr>  Verify signed 176B OMCR01 consumption receipt
+  omega-halo-ctl waist-check [halo.waist.tsv]        Verify declarative OM_WAIST_V1 manifest conformance
+  omega-halo-ctl droid-create <name> [strand_sha256] Mint a named Personal Droid + OMPR01 realm cert
+  omega-halo-ctl lease-info                          Show Personal Realm, Turing quota & verify active OMHLV1 lease
+  omega-halo-ctl add-node <id> <label> <ip> <pub>    Register a Halo Seed exit node
+  omega-halo-ctl on <node_id> [--no-geo]             Connect SOCKS5 proxy to a single Halo Seed
+  omega-halo-ctl pool <na|us|all>                    Connect Multi-Seed Pool router
+  omega-halo-ctl auto [--no-geo]                     Connect to lowest-RTT Halo Seed
+  omega-halo-ctl probe-cache                         Probe Halo Seed latencies into RTT cache
+  omega-halo-ctl geo                                 Query current exit IP & location via active Halo proxy
+  omega-halo-ctl proxy-toggle                        Toggle macOS Wi-Fi SOCKS5 system proxy (macOS only)
+  omega-halo-ctl system-on [Wi-Fi]                   Route macOS apps via 127.0.0.1:1080 (macOS only)
+  omega-halo-ctl system-off [Wi-Fi]                  Disable macOS system proxy (macOS only)
+  omega-halo-ctl chrome                              Launch Chrome routed through Halo proxy (macOS only)
+  omega-halo-ctl dashboard                           Open live benchmark dashboard (https://interplane.io/halo/)
+  omega-halo-ctl selftest                            Run Pure-OM-2 crypto + OMPR01 + OMHLV1 + OMCR01 + Turing self-test
+  omega-halo-ctl off                                 Disconnect Omega Halo tunnel and system proxy
+EOF
+}
+
 CMD="${1:-help}"
 shift || true
 
 case "${CMD}" in
-  init)         cmd_init "$@" ;;
-  join)         cmd_enroll_op join "$@" ;;
-  earn)         cmd_enroll_op earn "$@" ;;
-  status)       cmd_enroll_op status "$@" ;;
-  omsd-verify)  cmd_omsd_verify "$@" ;;
-  waist-check)  cmd_waist_check "$@" ;;
-  droid-create) cmd_droid_create "$@" ;;
-  droid-quick)  cmd_droid_quick ;;
-  lease-info)   cmd_lease_info ;;
-  dashboard)    cmd_dashboard ;;
-  add-node)     cmd_add_node "$@" ;;
-  system-on)    cmd_system_on "$@" ;;
-  system-off)   cmd_system_off "$@" ;;
-  status-brief) cmd_status_brief ;;
+  init)           cmd_init "$@" ;;
+  join)           cmd_enroll_op join "$@" ;;
+  earn)           cmd_enroll_op earn "$@" ;;
+  status)         cmd_enroll_op status "$@" ;;
+  omsd-verify)    cmd_omsd_verify "$@" ;;
+  receipt-verify) cmd_receipt_verify "$@" ;;
+  waist-check)    cmd_waist_check "$@" ;;
+  droid-create)   cmd_droid_create "$@" ;;
+  droid-quick)    cmd_droid_quick ;;
+  lease-info)     cmd_lease_info ;;
+  dashboard)      cmd_dashboard ;;
+  add-node)       cmd_add_node "$@" ;;
+  on)             cmd_on "$@" ;;
+  pool)           cmd_pool "$@" ;;
+  auto)           cmd_auto "$@" ;;
+  probe-cache)    cmd_probe_cache "$@" ;;
+  geo)            cmd_geo "$@" ;;
+  proxy-toggle)   cmd_proxy_toggle "$@" ;;
+  chrome)         cmd_chrome "$@" ;;
+  system-on)      cmd_system_on "$@" ;;
+  system-off)     cmd_system_off "$@" ;;
+  status-brief)   cmd_status_brief ;;
   off)
     stop_proxy
     rm -f "${ACTIVE_FILE}"
@@ -319,24 +589,12 @@ case "${CMD}" in
   selftest)
     "$(detect_bin omega-halo)" selftest
     ;;
+  help|--help|-h)
+    print_usage
+    ;;
   *)
-    cat <<'EOF'
-omega-halo-ctl — Pure Seeded Omega (OM-2) Droid Central VPN & Sovereign Seed CLI
-
-  omega-halo-ctl init                                Mint private Owner Root + primary isolated Droid
-  omega-halo-ctl join [seeds.omsd] [hot.pub]         Join Halo, solve a science shard & save signed OMHLV1 lease
-  omega-halo-ctl earn [seeds.omsd] [hot.pub]         Solve a bonus science shard to earn Turings & Express Lane
-  omega-halo-ctl status [seeds.omsd] [hot.pub]       Show zero-PII Halo network stats & local lease status
-  omega-halo-ctl omsd-verify <hot.pub> <seeds.omsd>  Verify signed OMSD01 Sovereign Seed directory
-  omega-halo-ctl waist-check [halo.waist.tsv]        Verify declarative OM_WAIST_V1 manifest conformance
-  omega-halo-ctl droid-create <name> [strand_sha256] Mint a named Personal Droid + OMPR01 realm cert
-  omega-halo-ctl lease-info                          Show Personal Realm, Turing quota & Express Lane status
-  omega-halo-ctl add-node <id> <label> <ip> <pub>    Register a Halo Seed exit node
-  omega-halo-ctl system-on [Wi-Fi]                   Route macOS apps via 127.0.0.1:1080 (LAN bypassed)
-  omega-halo-ctl system-off [Wi-Fi]                  Disable macOS system proxy
-  omega-halo-ctl dashboard                           Open live benchmark dashboard (https://interplane.io/halo/)
-  omega-halo-ctl selftest                            Run Pure-OM-2 crypto + OMPR01 + OMHLV1 + Turing self-test
-  omega-halo-ctl off                                 Disconnect Omega Halo tunnel and system proxy
-EOF
+    echo "omega-halo-ctl: unsupported command '${CMD}'" >&2
+    print_usage >&2
+    exit 2
     ;;
 esac

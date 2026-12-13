@@ -20,7 +20,7 @@ const EN_OMHL_LEN     ulong 192
 const EN_OMQT_LEN     ulong 176
 const EN_RC_SIG       ulong 7
 
-text en_use "usage:\n  omega-halo-enroll selftest\n  omega-halo-enroll serve <bind_ip:port> --key <hot.key> --state <state.tsv> [--owner <owner.pub|hex>] [--allow <allow_peers.pub>] [--leases <leases.tsv>] [--on-admit <hook_cmd>] [--status-json <status.json>] [--max-prefix N] [--max-base N] [--shard-kind 1|2] [--param-a N] [--param-b N] [--lease-ttl S] [--chal-ttl S]\n"
+text en_use "usage:\n  omega-halo-enroll selftest\n  omega-halo-enroll serve <bind_ip:port> --key <hot.key> --state <state.tsv> [--owner <owner.pub|hex>] [--allow <allow_peers.pub>] [--leases <leases.tsv>] [--on-admit <hook_cmd>] [--status-json <status.json>] [--nonce-journal <nonces.tsv>] [--verified-credits <credits.tsv>] [--max-prefix N] [--max-base N] [--shard-kind 1|2] [--param-a N] [--param-b N] [--lease-ttl S] [--chal-ttl S]\n"
 text en_c_self  "selftest"
 text en_c_srv   "serve"
 text en_f_key   "--key"
@@ -30,6 +30,8 @@ text en_f_allow "--allow"
 text en_f_lease "--leases"
 text en_f_hook  "--on-admit"
 text en_f_sjson "--status-json"
+text en_f_ncj   "--nonce-journal"
+text en_f_vcred "--verified-credits"
 text en_f_mpfx  "--max-prefix"
 text en_f_mbase "--max-base"
 text en_f_skind "--shard-kind"
@@ -37,6 +39,8 @@ text en_f_pa    "--param-a"
 text en_f_pb    "--param-b"
 text en_f_lttl  "--lease-ttl"
 text en_f_cttl  "--chal-ttl"
+text en_nc_suf  ".nonces"
+text en_nc_hdr  "# pub_hex\tnonce_hex\tkind\tpa\tpb\tissued_s\texpires_s\tseen\n"
 text en_m_omen  "OMEN01"
 text en_m_omhl  "OMHLV1"
 text en_m_omqt  "OMQT01"
@@ -80,6 +84,17 @@ global en_hook_path  uchar 4096
 global en_hook_plen  ulong 1
 global en_stat_path  uchar 4096
 global en_stat_plen  ulong 1
+global en_ncj_path   uchar 4096
+global en_ncj_plen   ulong 1
+global en_cred_path  uchar 4096
+global en_cred_plen  ulong 1
+global en_wst        uchar 4
+
+note Server-side verified Turing credits (256 slots, loaded from --verified-credits; NEVER client-declared)
+global en_cr_pub     uchar 8192
+global en_cr_ub      ulong 256
+global en_cr_used    ulong 256
+global en_cr_cnt     ulong 1
 
 note en_cfg: 0=max_pfx 1=max_base 2=skind 3=pa 4=pb 5=lease_ttl 6=chal_ttl 7=start_mono_s 8=shards_ok 9=sync_push_ok 10=chal_seq
 global en_cfg        ulong 12
@@ -105,7 +120,7 @@ global en_pr_cnt     ulong 1
 note Wire, crypto & atomic I/O scratch buffers
 global en_rx         uchar 4096
 global en_tx         uchar 4096
-global en_io         uchar 65536
+global en_io         uchar 131072
 global en_iolen      ulong 1
 global en_pkt        uchar 4096
 global en_tmp_p1     uchar 4096
@@ -139,6 +154,9 @@ fn en_init_defaults to void
   put en_lease_plen 0 0
   put en_hook_plen 0 0
   put en_stat_plen 0 0
+  put en_ncj_plen 0 0
+  put en_cred_plen 0 0
+  put en_cr_cnt 0 0
   put en_cfg 0 HEP_DEFAULT_MAX_PFX
   put en_cfg 1 HEP_DEFAULT_MAX_BASE
   put en_cfg 2 0
@@ -240,6 +258,20 @@ fn en_save_path_arg idx ulong which ulong to bool
     put en_stat_plen 0 nu
     ret true
   end
+  if eq which 5
+    for i ulong nu bound 4096
+      put en_ncj_path i get b i
+    end
+    put en_ncj_plen 0 nu
+    ret true
+  end
+  if eq which 6
+    for i ulong nu bound 4096
+      put en_cred_path i get b i
+    end
+    put en_cred_plen 0 nu
+    ret true
+  end
   ret false
 end
 
@@ -249,7 +281,7 @@ end
 
 fn en_io_putc ch uchar to void
   p = get en_iolen 0
-  if lt p 65500
+  if lt p 130000
     put en_io p ch
     put en_iolen 0 add p 1
   end
@@ -366,7 +398,7 @@ fn en_write_io_atomic dlen ulong mode int to bool
   ign0 = fchmod int fd mode
   n = get en_iolen 0
   done = ulong 0
-  while lt done n bound 65536
+  while lt done n bound 131072
     w = write int fd en_io done sub n done
     if eq w -4
       continue
@@ -408,6 +440,20 @@ fn en_copy_path_to_p2 which ulong to ulong
     n = get en_stat_plen 0
     for i ulong n bound 2048
       put en_tmp_p2 i get en_stat_path i
+    end
+    ret n
+  end
+  if eq which 5
+    n = get en_ncj_plen 0
+    for i ulong n bound 2048
+      put en_tmp_p2 i get en_ncj_path i
+    end
+    ret n
+  end
+  if eq which 6
+    n = get en_cred_plen 0
+    for i ulong n bound 2048
+      put en_tmp_p2 i get en_cred_path i
     end
     ret n
   end
@@ -479,7 +525,21 @@ fn en_fire_hook to void
     ign = execprog en_pkt 0 plen
     exit 127
   end
-  put en_cfg 9 add get en_cfg 9 1
+  put en_wst 0 255
+  put en_wst 1 255
+  put en_wst 2 0
+  put en_wst 3 0
+  wr = long -1
+  while true bound 64
+    wr = waitpid int pid en_wst 0 4 0
+    if eq wr -4
+      continue
+    end
+    break
+  end
+  if and eq wr pid eq ul_get_u32 en_wst 0 0
+    put en_cfg 9 add get en_cfg 9 1
+  end
 end
 
 fn en_reap_children to void
@@ -862,8 +922,8 @@ fn en_load_state_file to void
     ret
   end
   tot = ulong 0
-  while lt tot 65500 bound 64
-    r = read int fd en_io tot sub 65500 tot
+  while lt tot 130000 bound 256
+    r = read int fd en_io tot sub 130000 tot
     if eq r -4
       continue
     end
@@ -875,7 +935,7 @@ fn en_load_state_file to void
   pl_close int fd
   ll = ulong 0
   p = ulong 0
-  while lt p tot bound 65536
+  while lt p tot bound 131072
     c = get en_io p
     if eq c 10
       if gt ll 0
@@ -893,6 +953,284 @@ fn en_load_state_file to void
   if gt ll 0
     en_parse_state_line ll
   end
+end
+
+fn en_io_put_hex_byte bv ulong to void
+  hi = shr bv 4
+  lo = and bv 15
+  if lt hi 10
+    en_io_putc uchar add 48 hi
+  else
+    en_io_putc uchar add 87 hi
+  end
+  if lt lo 10
+    en_io_putc uchar add 48 lo
+  else
+    en_io_putc uchar add 87 lo
+  end
+end
+
+fn en_save_nonces_file to void
+  dlen = en_copy_path_to_p2 5
+  if eq dlen 0
+    ret
+  end
+  en_io_reset
+  en_io_puts en_nc_hdr
+  for s ulong EN_NONCE_CAP
+    mb = mul s 6
+    st = get en_nc_meta add mb 5
+    if ne st 2
+      pb = mul s 32
+      for i ulong 32
+        en_io_put_hex_byte ulong get en_nc_pub add pb i
+      end
+      en_io_putc 9
+      nb = mul s 16
+      for i ulong 16
+        en_io_put_hex_byte ulong get en_nc_val add nb i
+      end
+      for k ulong 6
+        en_io_putc 9
+        en_io_put_u64 get en_nc_meta add mb k
+      end
+      en_io_putc 10
+    end
+  end
+  ign = en_write_io_atomic dlen 384
+end
+
+fn en_decode_tok_hex16 nc edit uchar 16 to bool
+  if ne get en_tlen 0 32
+    ret false
+  end
+  for i ulong 16
+    h = ul_hex_nibble get en_tok mul i 2
+    l = ul_hex_nibble get en_tok add mul i 2 1
+    if or lt h 0 lt l 0
+      ret false
+    end
+    put nc i uchar or shl ulong h 4 ulong l
+  end
+  ret true
+end
+
+fn en_insert_nonce_slot pk view uchar 32 nc view uchar 16 vs view ulong 6 to void
+  slot = get en_nc_cur 0
+  put en_nc_cur 0 rem add slot 1 EN_NONCE_CAP
+  pb = mul slot 32
+  nb = mul slot 16
+  mb = mul slot 6
+  for i ulong 32
+    put en_nc_pub add pb i get pk i
+  end
+  for i ulong 16
+    put en_nc_val add nb i get nc i
+  end
+  for f ulong 6
+    put en_nc_meta add mb f get vs f
+  end
+end
+
+fn en_parse_nonce_line llen ulong to void
+  pk = new uchar 32 0
+  tb = new uchar 64 0
+  nc = new uchar 16 0
+  vs = new ulong 6 0
+  v = new ulong 1 0
+  p = en_next_tok 0 llen
+  if or ne get en_tlen 0 64 eq get en_tok 0 35
+    ret
+  end
+  for i ulong 64
+    put tb i get en_tok i
+  end
+  if not ul_hex_decode_32 tb 0 pk
+    ret
+  end
+  p = en_next_tok p llen
+  if not en_decode_tok_hex16 nc
+    ret
+  end
+  for f ulong 6
+    p = en_next_tok p llen
+    if not en_tok_u64 v
+      ret
+    end
+    put vs f get v 0
+  end
+  en_insert_nonce_slot pk nc vs
+end
+
+fn en_load_nonces_file to void
+  dlen = en_copy_path_to_p2 5
+  if eq dlen 0
+    ret
+  end
+  fd = fopen en_tmp_p2 0 dlen 524288 0
+  if lt fd 0
+    ret
+  end
+  tot = ulong 0
+  while lt tot 130000 bound 256
+    r = read int fd en_io tot sub 130000 tot
+    if eq r -4
+      continue
+    end
+    if le r 0
+      break
+    end
+    tot = add tot ulong r
+  end
+  pl_close int fd
+  ll = ulong 0
+  p = ulong 0
+  while lt p tot bound 131072
+    c = get en_io p
+    if eq c 10
+      if gt ll 0
+        en_parse_nonce_line ll
+        ll = ulong 0
+      end
+    else
+      if lt ll 510
+        put en_line ll c
+        ll = add ll 1
+      end
+    end
+    p = add p 1
+  end
+  if gt ll 0
+    en_parse_nonce_line ll
+  end
+end
+
+fn en_parse_cred_line llen ulong to void
+  pk = new uchar 32 0
+  tb = new uchar 64 0
+  v = new ulong 1 0
+  p = en_next_tok 0 llen
+  if ne get en_tlen 0 64
+    ret
+  end
+  if eq get en_tok 0 35
+    ret
+  end
+  for i ulong 64
+    put tb i get en_tok i
+  end
+  if not ul_hex_decode_32 tb 0 pk
+    ret
+  end
+  p = en_next_tok p llen
+  if not en_tok_u64 v
+    ret
+  end
+  cnt = get en_cr_cnt 0
+  if ge cnt 256
+    ret
+  end
+  base = mul cnt 32
+  for i ulong 32
+    put en_cr_pub add base i get pk i
+  end
+  put en_cr_ub cnt get v 0
+  put en_cr_used cnt 0
+  put en_cr_cnt 0 add cnt 1
+end
+
+fn en_load_credits_file to void
+  put en_cr_cnt 0 0
+  dlen = en_copy_path_to_p2 6
+  if eq dlen 0
+    ret
+  end
+  fd = fopen en_tmp_p2 0 dlen 524288 0
+  if lt fd 0
+    ret
+  end
+  tot = ulong 0
+  while lt tot 130000 bound 256
+    r = read int fd en_io tot sub 130000 tot
+    if eq r -4
+      continue
+    end
+    if le r 0
+      break
+    end
+    tot = add tot ulong r
+  end
+  pl_close int fd
+  ll = ulong 0
+  p = ulong 0
+  while lt p tot bound 131072
+    c = get en_io p
+    if eq c 10
+      if gt ll 0
+        en_parse_cred_line ll
+        ll = ulong 0
+      end
+    else
+      if lt ll 510
+        put en_line ll c
+        ll = add ll 1
+      end
+    end
+    p = add p 1
+  end
+  if gt ll 0
+    en_parse_cred_line ll
+  end
+end
+
+fn en_lookup_verified_credit pk view uchar 32 out_idx edit long 1 to ulong
+  put out_idx 0 -1
+  if gt get en_cred_plen 0 0
+    en_load_credits_file
+  end
+  cnt = get en_cr_cnt 0
+  for i ulong cnt bound 256
+    if eq get en_cr_used i 0
+      base = mul i 32
+      eqp = true
+      for j ulong 32
+        if ne get en_cr_pub add base j get pk j
+          eqp = false
+          break
+        end
+      end
+      if eqp
+        put out_idx 0 long i
+        ret get en_cr_ub i
+      end
+    end
+  end
+  ret 0
+end
+
+fn en_consume_verified_credit cidx long to void
+  if lt cidx 0
+    ret
+  end
+  put en_cr_used ulong cidx 1
+  dlen = en_copy_path_to_p2 6
+  if eq dlen 0
+    ret
+  end
+  en_io_reset
+  cnt = get en_cr_cnt 0
+  for i ulong cnt bound 256
+    if eq get en_cr_used i 0
+      base = mul i 32
+      for j ulong 32
+        en_io_put_hex_byte ulong get en_cr_pub add base j
+      end
+      en_io_putc 9
+      en_io_put_u64 get en_cr_ub i
+      en_io_putc 10
+    end
+  end
+  ign = en_write_io_atomic dlen 384
 end
 
 fn en_prep_sig_dom dom view uchar * pay_off ulong pay_len ulong to ulong
@@ -1068,6 +1406,7 @@ fn en_handle_chal_req now_s ulong to ulong
   en_pick_challenge ch
   exp = add now_s get en_cfg 6
   en_store_nonce pk nc ch now_s exp
+  en_save_nonces_file
   en_put_frame_hdr 2 102
   for i ulong 16
     put en_tx add 16 i get nc i
@@ -1228,19 +1567,20 @@ fn en_check_chal_and_consume pk view uchar 32 nc view uchar 16 now_s ulong to ul
   ok = hep_challenge_ok now_s iss exp seen
   if eq ok 1
     put en_nc_meta add mb 5 1
+    en_save_nonces_file
   end
   ret ok
 end
 
-fn en_compute_rate_ok pfx_tag ulong now_s ulong pidx long to ulong
+fn en_compute_rate_ok pfx_tag ulong now_s ulong pidx long srv_express bool to ulong
   en_compute_stats now_s
   ab = get en_stat_v 0
   pc = en_pfx_get_count pfx_tag now_s
-  is_express_req = and eq get en_sub_m 4 1 ge get en_sub_m 3 HEP_TURING_UNIT_UB
   if ge pidx 0
     mb = mul ulong pidx 6
     if eq get en_pr_meta add mb 3 0
-      if or eq get en_pr_meta mb 2 is_express_req
+      ln = get en_pr_meta mb
+      if or eq ln 1 or eq ln 2 srv_express
         ret 1
       end
     end
@@ -1269,9 +1609,10 @@ fn en_apply_admit pk view uchar 32 rc ulong pfx_tag ulong now_s ulong pidx long 
   end
   exp = add now_s get en_cfg 5
   idx = en_peer_upsert pk get hep_out 2 get hep_out 1 get hep_out 0 0
-  if ge idx 0
-    en_peer_set_times ulong idx now_s exp
+  if lt idx 0
+    ret en_emit_sub_resp_hdr HEP_RC_REFUSE_RATE 0 0 0 0 24
   end
+  en_peer_set_times ulong idx now_s exp
   put en_cfg 8 add get en_cfg 8 1
   if eq rc HEP_RC_OK_BASE
     if not was_base
@@ -1350,6 +1691,30 @@ fn en_load_peer_policy pidx long to ulong
   ret cur_st
 end
 
+fn en_eval_submit_core pk view uchar 32 nc view uchar 16 pfx_tag ulong now_s ulong pidx long to ulong
+  cidx = new long 1 -1
+  chal_ok = en_check_chal_and_consume pk nc now_s
+  cur_st = en_load_peer_policy pidx
+  srv_ub = en_lookup_verified_credit pk cidx
+  srv_omrc = ulong 0
+  if ge srv_ub HEP_TURING_UNIT_UB
+    srv_omrc = ulong 1
+  else
+    srv_ub = ulong 0
+  end
+  rate_ok = en_compute_rate_ok pfx_tag now_s pidx eq srv_omrc 1
+  wit_ok = ulong 0
+  if and eq chal_ok 1 and eq rate_ok 1 lt cur_st HEP_MAX_STRIKES
+    wit_ok = en_eval_sub_wit nc
+  end
+  note NEVER trust client-declared omrc_flag/delta_ub; only server-verified credit can escalate above Base
+  rc = hep_eval_submit 1 chal_ok rate_ok wit_ok srv_omrc srv_ub
+  if and eq rc HEP_RC_OK_EXPRESS eq srv_omrc 1
+    en_consume_verified_credit get cidx 0
+  end
+  ret rc
+end
+
 fn en_handle_submit_req plen ulong env_ok ulong pfx_tag ulong now_s ulong to ulong
   pk = new uchar 32 0
   nc = new uchar 16 0
@@ -1359,19 +1724,8 @@ fn en_handle_submit_req plen ulong env_ok ulong pfx_tag ulong now_s ulong to ulo
   if not en_parse_and_verify_sub plen pk nc
     ret en_emit_sub_resp_hdr EN_RC_SIG 0 0 0 0 24
   end
-  chal_ok = en_check_chal_and_consume pk nc now_s
   pidx = en_peer_find pk
-  cur_st = en_load_peer_policy pidx
-  rate_ok = en_compute_rate_ok pfx_tag now_s pidx
-  wit_ok = ulong 0
-  if eq chal_ok 1
-    if eq rate_ok 1
-      if lt cur_st HEP_MAX_STRIKES
-        wit_ok = en_eval_sub_wit nc
-      end
-    end
-  end
-  rc = hep_eval_submit env_ok chal_ok rate_ok wit_ok get en_sub_m 4 get en_sub_m 3
+  rc = en_eval_submit_core pk nc pfx_tag now_s pidx
   ret en_apply_submit_outcome pk rc pfx_tag now_s pidx
 end
 
@@ -1613,6 +1967,18 @@ fn en_parse_flag_pair i ulong argc ulong to ulong
     end
     ret 2
   end
+  if en_arg_eq i en_f_ncj
+    if not en_save_path_arg add i 1 5
+      ret 0
+    end
+    ret 2
+  end
+  if en_arg_eq i en_f_vcred
+    if not en_save_path_arg add i 1 6
+      ret 0
+    end
+    ret 2
+  end
   ret en_parse_flag_nums i
 end
 
@@ -1677,7 +2043,21 @@ fn en_cmd_serve argc ulong to int
     ul_eputs en_e_io
     ret 4
   end
+  if and eq get en_ncj_plen 0 0 gt get en_state_plen 0 0
+    slen = get en_state_plen 0
+    if le add slen 7 2000
+      for j ulong slen bound 2048
+        put en_ncj_path j get en_state_path j
+      end
+      for j ulong 7
+        put en_ncj_path add slen j get en_nc_suf j
+      end
+      put en_ncj_plen 0 add slen 7
+    end
+  end
   en_load_state_file
+  en_load_nonces_file
+  en_load_credits_file
   now0 = en_now_s
   en_project_local_files now0
   en_save_status_json now0
@@ -1845,6 +2225,30 @@ fn en_st_express_upgrade ptag ulong to ulong
   wit = new uchar 2048 0
   put dsd 0 21
   ues_pubkey dsd dpk
+  note 1. Negative control: unverified client self-declaring omrc_flag=1 delta_ub=1e12 MUST stay Base!
+  if not en_st_get_chal dpk nc 1015
+    ret 16
+  end
+  wl = hs_solve_shard get en_sub_m 6 get en_sub_m 7 get en_sub_m 8 nc wit 2048
+  if eq wl 0
+    ret 17
+  end
+  put en_sub_m 9 1000000000000
+  put en_sub_m 10 1
+  pl = en_st_build_sub dsd dpk nc wit wl 0
+  if ne en_handle_submit_req pl 1 ptag 1016 232
+    ret 18
+  end
+  if ne or ulong get en_tx 16 shl ulong get en_tx 17 8 HEP_RC_OK_BASE
+    ret 19
+  end
+  note 2. Positive control: server-verified credit promotes to Express!
+  for i ulong 32
+    put en_cr_pub i get dpk i
+  end
+  put en_cr_ub 0 1000000
+  put en_cr_used 0 0
+  put en_cr_cnt 0 1
   if not en_st_get_chal dpk nc 1020
     ret 16
   end

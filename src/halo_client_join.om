@@ -62,6 +62,9 @@ text hj_def_sid     "seed"
 text hj_f_override  "--override-enroll"
 text hj_f_badwit    "--bad-witness"
 text hj_f_replay    "--replay"
+text hj_f_escala    "--forged-escalate"
+text hj_f_dumpsub   "--dump-submit"
+text hj_f_repfile   "--replay-file"
 
 text hj_s_omsd_ok   "OMSD01 VERIFY PASS count="
 text hj_s_omsd_iss  " issued="
@@ -147,8 +150,10 @@ global hj_sdir      uchar 4096
 global hj_sdir_len  ulong 1
 global hj_enr_ip    ulong 1
 global hj_enr_port  ulong 1
-global hj_flags     ulong 4
-note hj_flags: 0=is_earn 1=bad_witness 2=do_replay 3=has_override
+global hj_flags     ulong 7
+note hj_flags: 0=is_earn 1=bad_witness 2=do_replay 3=has_override 4=forged_escalate 5=has_dump 6=has_repfile
+global hj_io_path   uchar 4096
+global hj_io_plen   ulong 1
 
 global hj_chal_non  uchar 16
 global hj_chal_meta ulong 6
@@ -365,10 +370,14 @@ fn hj_omsd_verify_buf hot_pk view uchar 32 buf view uchar 16640 blen ulong now_s
   if gt iss exp_s
     ret 62
   end
-  if gt now_s 0
-    if gt now_s exp_s
-      ret 62
-    end
+  if eq now_s 0
+    ret 62
+  end
+  if lt now_s iss
+    ret 62
+  end
+  if gt now_s exp_s
+    ret 62
   end
   for i ulong blen bound 16640
     put hj_omsd_raw i get buf i
@@ -777,6 +786,10 @@ fn hj_verify_omqt hot_pk view uchar 32 droid_pk view uchar 32 check_dpk bool omq
   if ne get omqt 6 1
     ret 61
   end
+  rsn = get omqt 7
+  if and ne rsn 1 ne rsn 2
+    ret 61
+  end
   for i ulong 32
     if ne get omqt add 40 i get hot_pk i
       ret 61
@@ -981,12 +994,17 @@ fn hj_build_submit_frame to ulong
   ul_put_u16 pay 48 get hj_chal_meta 0
   ul_put_u16 pay 50 get hj_chal_meta 1
   ul_put_u16 pay 52 get hj_chal_meta 2
-  if ne get hj_flags 0 0
-    ul_put_u64le pay 54 HP_TURING_UNIT_UB
+  if ne get hj_flags 4 0
+    ul_put_u64le pay 54 HP_MAX_TURING_UB
     ul_put_u16 pay 62 1
   else
-    ul_put_u64le pay 54 0
-    ul_put_u16 pay 62 0
+    if ne get hj_flags 0 0
+      ul_put_u64le pay 54 HP_TURING_UNIT_UB
+      ul_put_u16 pay 62 1
+    else
+      ul_put_u64le pay 54 0
+      ul_put_u16 pay 62 0
+    end
   end
   ul_put_u16 pay 64 wl
   for i ulong wl bound 2048
@@ -1157,6 +1175,23 @@ fn hj_map_refuse_rc st ulong to ulong
   ret 69
 end
 
+fn hj_save_io_path idx ulong flag_slot ulong argc ulong to ulong
+  pbuf = new uchar 4096 0
+  if ge add idx 1 argc
+    ret 2
+  end
+  n2 = pl_arg add idx 1 pbuf
+  if or le n2 0 gt n2 4000
+    ret 2
+  end
+  for i ulong ulong n2 bound 4096
+    put hj_io_path i get pbuf i
+  end
+  put hj_io_plen 0 ulong n2
+  put hj_flags flag_slot 1
+  ret 0
+end
+
 fn hj_parse_opt_flags argc ulong to ulong
   obuf = new uchar 128 0
   oip = new ulong 1 0
@@ -1195,6 +1230,27 @@ fn hj_parse_opt_flags argc ulong to ulong
       idx = add idx 1
       continue
     end
+    if ul_streq obuf ulong n hj_f_escala
+      put hj_flags 4 1
+      idx = add idx 1
+      continue
+    end
+    if ul_streq obuf ulong n hj_f_dumpsub
+      drc = hj_save_io_path idx 5 argc
+      if ne drc 0
+        ret drc
+      end
+      idx = add idx 2
+      continue
+    end
+    if ul_streq obuf ulong n hj_f_repfile
+      rrc = hj_save_io_path idx 6 argc
+      if ne rrc 0
+        ret rrc
+      end
+      idx = add idx 2
+      continue
+    end
     ret 2
   end
   if eq get hj_flags 3 0
@@ -1217,6 +1273,10 @@ fn hj_parse_common_args argc ulong is_earn ulong to ulong
   put hj_flags 1 0
   put hj_flags 2 0
   put hj_flags 3 0
+  put hj_flags 4 0
+  put hj_flags 5 0
+  put hj_flags 6 0
+  put hj_io_plen 0 0
   if lt argc 5
     ret 2
   end
@@ -1237,7 +1297,7 @@ fn hj_parse_common_args argc ulong is_earn ulong to ulong
   for i ulong 32
     put hj_hot_pk i get hpk i
   end
-  orc = hj_omsd_load_file hpk part sbuf 0 ulong sl 0
+  orc = hj_omsd_load_file hpk part sbuf 0 ulong sl pl_now_sec
   if ne orc 0
     if eq orc 64
       ul_eputs hj_s_omsd_e64
@@ -1274,10 +1334,49 @@ fn hj_run_replay_probe to ulong
   ret 70
 end
 
+fn hj_dump_submit_frame to void
+  if eq get hj_flags 5 0
+    ret
+  end
+  p = new uchar 4096 0
+  fb = new uchar 2304 0
+  pl = get hj_io_plen 0
+  fl = get hj_sub_flen 0
+  for i ulong pl bound 4096
+    put p i get hj_io_path i
+  end
+  for i ulong fl bound 2304
+    put fb i get hj_sub_frame i
+  end
+  ign = hj_write_file part p 0 pl fb fl 384
+end
+
+fn hj_run_replay_file to ulong
+  p = new uchar 4096 0
+  fb = new uchar 2304 0
+  pl = get hj_io_plen 0
+  for i ulong pl bound 4096
+    put p i get hj_io_path i
+  end
+  rn = hj_read_file part p 0 pl fb 2304
+  if le rn 16
+    ul_eputs hj_s_err_io
+    ret 3
+  end
+  for i ulong ulong rn bound 2304
+    put hj_sub_frame i get fb i
+  end
+  put hj_sub_flen 0 ulong rn
+  ret hj_run_replay_probe
+end
+
 fn hj_cmd_join_or_earn argc ulong is_earn ulong to int
   prc = hj_parse_common_args argc is_earn
   if ne prc 0
     ret int prc
+  end
+  if ne get hj_flags 6 0
+    ret int hj_run_replay_file
   end
   if not hj_ensure_droid_identity eq is_earn 0
     ul_eputs hj_s_err_key
@@ -1309,6 +1408,7 @@ fn hj_cmd_join_or_earn argc ulong is_earn ulong to int
     ul_eputs hj_s_err_sig
     ret int brc
   end
+  hj_dump_submit_frame
   xrc = hj_send_submit_once
   if ne xrc 0
     ul_eputs hj_s_err_net
@@ -1805,7 +1905,7 @@ fn hj_selftest_omqt to ulong
     put omqt i get hj_m_omqt i
   end
   put omqt 6 1
-  put omqt 7 3
+  put omqt 7 1
   for i ulong 32
     put omqt add 8 i get dpk i
     put omqt add 40 i get hpk i

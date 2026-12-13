@@ -960,6 +960,10 @@ ft = get meta 0
 if eq ft TN_F_DATA
 pl = get meta 4
 if gt pl 0
+if not hg_charge_dir pl true
+ign = tn_send_frame tun_fd TN_F_CLOSE 0 emp 0
+ret 2
+end
 if not tn_send_all app_fd buf pl
 ign = tn_send_frame tun_fd TN_F_CLOSE 0 emp 0
 ret 2
@@ -979,6 +983,10 @@ fn tn_step_from_app tun_fd int app_fd int buf edit uchar 32768 to ulong
 emp = new uchar 1 0
 rn = pl_sock_recv_once app_fd buf TN_MAX_CHUNK
 if gt rn 0
+if not hg_charge_dir ulong rn false
+ign_c = tn_send_frame tun_fd TN_F_CLOSE 0 emp 0
+ret 2
+end
 src = tn_send_frame tun_fd TN_F_DATA 0 buf ulong rn
 if ne src OMTN_OK
 ret 2
