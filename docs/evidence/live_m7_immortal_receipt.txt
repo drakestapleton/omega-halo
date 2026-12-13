@@ -6,7 +6,7 @@ License: Apache-2.0 WITH LLVM-exception (SHA-256 c4cdd93ac70fe25b664c71dff538003
 Pinned Compiler: Pure Seeded OM-2 via pinned omc/ng (zero C/gcc, zero libc, zero Python hot-path scaffolding)
 
 ## 1. Global Magic Registry Closure & OM_WAIST_V1.1 Alignment
-- aien-architecture-mv Global Magic Registry commit: 392e32521e63e8d855128426fdb9fadeec51d0a5 (b74ac61..392e325)
+- aien-architecture-mv Global Magic Registry commit: 5bf38f7c1a86072817d77dcaa9df52f4f3602877 (M7 OMUP01/OMDT01 at 392e3252 + OMEV02/omega-conductor evening alignment at 5bf38f7c, 57 rows, 0 collisions)
   - Registered M7 active Halo magics:
     - OMUP01 (OMUP01-UPGRADE-V1, 384 B, ACTIVE): Proof-carrying timelocked dual-gate binary/IR self-upgrade capsule with counter-proof veto (flags_u16=0x8000|is_cold, domain OMUP01-VETO-V1) and local OMPR01 pin sovereignty
     - OMDT01 (OMDT01-DTN-V1, variable, ACTIVE): Encrypted store-and-forward delay-tolerant opportunistic lattice bundle
@@ -56,14 +56,14 @@ Pinned Compiler: Pure Seeded OM-2 via pinned omc/ng (zero C/gcc, zero libc, zero
 ## 5. Cumulative M1-M7 Dual Formal Proofs & Binary Mutant Extinction
 - Pure-OM-2 omega-evidentia OMEV01 Zero-Axiom Proofs (128/128 cumulative M3-M7, axioms_mask=0x0000000000000000, used_axioms=NONE, No-Lean + Dual-Check, --neg-flip-ge-gt refused rc=81):
   - M3: 24/24; M4: 23/23; M5: 25/25; M6: 32/32; M7: 24/24 (omev01_sha256=b2cc791eab0f0cb6c20a92d33bc9dc01c86b987fb462a8bb613c0aa498d5c48e)
-- Lean 4.36.0 Formal Suites (194/194 cumulative M1-M7 declarations, sorry_count: 0, native_decide_count: 0, #print axioms: axioms: [propext, Classical.choice, Quot.sound], broken_model_controls: 50/50 refuted):
+- Lean 4.36.0 Formal Suites (197/197 cumulative M1-M7 declarations, sorry_count: 0, native_decide_count: 0, #print axioms: axioms: [propext, Classical.choice, Quot.sound], broken_model_controls: 50/50 refuted):
   - M1 + M2.5 proofs/HaloPolicyLaw.lean: 29/29 (20 core + 9 neg controls)
   - M2 + M2.5 proofs/HaloEnrollmentLaw.lean: 43/43 (34 core + 9 neg controls)
   - M3 proofs/HaloSovereignM3Law.lean: 32/32 (26 core + 6 neg controls)
   - M4 proofs/HaloCryptoM4Law.lean: 26/26 (20 core + 6 neg controls)
   - M5 proofs/HaloCarrierM5Law.lean: 21/21 (15 core + 6 neg controls)
   - M6 proofs/HaloComputeM6Law.lean: 27/27 (19 core + 8 neg controls)
-  - M7 proofs/HaloImmortalM7Law.lean: 16/16 (10 core + 6 broken-model negative controls: neg_ctrl_veto_override, neg_ctrl_pin_override, neg_ctrl_immature_timelock, neg_ctrl_skip_omev_proof, neg_ctrl_dtn_plaintext_or_expired, neg_ctrl_cloud_dep_bootstrap)
+  - M7 proofs/HaloImmortalM7Law.lean: 19/19 (13 core + 6 broken-model negative controls: neg_ctrl_veto_override, neg_ctrl_pin_override, neg_ctrl_immature_timelock, neg_ctrl_skip_omev_proof, neg_ctrl_dtn_plaintext_or_expired, neg_ctrl_cloud_dep_bootstrap)
 - Binary OSC1IR Mutant Colliders (857/870 = 98.5% total killed; 857/857 = 100.0% non-equivalent killed across M1-M7):
   - M1: 142/148 (6 equiv); M2: 156/160 (4 equiv); M3: 102/104 (2 equiv); M4: 100/100; M5: 67/67; M6: 171/171; M7: 119/120 (1 equiv survivor fn=4 m_5_c0.oir lt->le on now_s < prop_s proved mathematically equivalent since tlock_s >= 86400 > 0)
 
@@ -76,10 +76,10 @@ Pinned Compiler: Pure Seeded OM-2 via pinned omc/ng (zero C/gcc, zero libc, zero
   - OMEGA_HALO_CHECK=1: CTL_PATH resolved to bundle Contents/Resources/omega-halo-ctl; OMEGA-HALO-MENUBAR-MACOS CHECK PASS (includes 1-click "Immortal Seed & Upgrade Gate")
   - omega-halo-{upgrade,dtn,seed}-macos selftest + immortal-check + live Darwin OMUP01 atomic pl_rename hot-swap (veto=63, pin=65) + live Darwin OMDT01 zero-plaintext roundtrip: ALL PASS
   - omega-halo-ctl bogus-m7-mac-cmd: refused rc=2
-- Full Spark Verification Matrix (./scripts/verify.sh --strict-all): 68/68 binaries verified (24 a64linux native + 24 x86linux qemu-x86_64 + 20 macos Mach-O + bundle), 62/62 .om files omega-inspector --strict CLEAN, 14/14 ngcheck .oir, 7/7 Lean 4 suites (194/194), 5/5 OMEV01 receipts (128/128), optional_unmet=0
+- Full Spark Verification Matrix (./scripts/verify.sh --strict-all): 68/68 binaries verified (24 a64linux native + 24 x86linux qemu-x86_64 + 20 macos Mach-O + bundle), 62/62 .om files omega-inspector --strict CLEAN, 14/14 ngcheck .oir, 7/7 Lean 4 suites (197/197), 5/5 OMEV01 receipts (128/128, all 5 sealed on patched EVID-SOUNDNESS-002 kernel 0e664d3d...), optional_unmet=0
 - All 8 E2E gates PASS: gate_halo_e2e.sh, gate_halo_m2_e2e.sh, gate_halo_mandate_seam.sh, gate_halo_m3_e2e.sh, gate_halo_m4_e2e.sh, gate_halo_m5_e2e.sh, gate_halo_m6_e2e.sh, gate_halo_m7_e2e.sh
 
 ## 7. Benchmark Integrity Note & Honest GPU / Hardware Scope
-- Specialist Scheduling Benchmark Precision Note: The verified S=17, P=8, C=3 -> L_min=49 baseline counts 17 distinct pack files (pre-DCE); Cortex subsequently discovered 1 of the 17 files (merged_rh_ns_orth.sp) has all-zero W_o and W_down projections with parent-matching final gain (returning identical 2,293,760 bytes to the shared foundation on the 8 original prompts; exhaustive 4,096-token verification currently in progress), making it the first empirical Intelligence Compiler dead-code elimination case (S_eff=16 active specialists + 1 foundation-supplied identity pack -> L_min(16, 8, 3) = 46 loads, -3 loads below 49; L_min = 1 + (S - 1) * ceil(P / C) holds for both S=17 and S=16).
+- Specialist Scheduling Benchmark Precision Note: The verified S=17, P=8, C=3 -> L_min=49 baseline counts 17 distinct pack files (pre-DCE); Cortex subsequently identified 1 of the 17 files (merged_rh_ns_orth.sp) as an all-zero W_o/W_down identity pack, and sibling omega-conductor (150ca65, Zenodo 10.5281/zenodo.25143022) proved and measured this first empirical Intelligence Compiler dead-code elimination case (0/68.9M NaN/Inf weights, 49 -> 46 loads saving 42,494,976 B with 0 SHA-256 byte diffs across all 17 branches, 76 Lean 4 theorems; L_min = 1 + (S - 1) * ceil(P / C) holds for both S=17 and S_eff=16).
 - Physical Windows PC, physical Android phone, bare-metal UEFI boot, 5/11 extended GCP seeds, and physical EM/power lab side-channel audit: NOT_RUN (honestly reported; zero unverified claims).
 - GPU Execution: verdict: NOT_RUN (XID_DELTA=0 verified via read-only sudo -n dmesg with 3,169 lines and 0 NVRM Xids; active GB10 reflex daemon completely untouched; upstream cross-vendor GPU serving cited separately in omega-mv Paper #590).

@@ -4,7 +4,7 @@
   "host_os": "Darwin 25.6.0 arm64 (Apple Silicon)",
   "server_host_os": "Linux aarch64 (DGX Spark) + 6x GCP x86_64 e2-micro",
   "target_url": "https://speed.cloudflare.com/__down",
-  "transport_scope_note": "Omega Halo v1 is zero-root TCP SOCKS5 + remote DNS (L3 utun/UDP is Halo v2 NOT_BUILT). Commercial free VPNs gated by mandatory email/CAPTCHA login or privileged root daemon installs are audited directly from official macOS packages with live speed marked honestly as NOT_RUN.",
+  "transport_scope_note": "This M1/v1 comparison benchmark measures zero-root TCP SOCKS5 + remote DNS; M5 subsequently shipped OML301 framed Layer-3 UDP/TUN (4.21 ms avg Spark<->Mac LAN RTT in status.json). Commercial free VPNs gated by mandatory email/CAPTCHA login or privileged root daemon installs are audited directly from official macOS packages with live speed marked honestly as NOT_RUN.",
   "entries": [
     {
       "name": "Omega Halo (6-Node Pool)",

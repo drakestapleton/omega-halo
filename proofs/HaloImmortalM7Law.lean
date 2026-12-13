@@ -154,17 +154,17 @@ theorem timelock_mature_exact_iff (nowS propS tlockS : Nat) :
   · rintro ⟨hT, hP, hD⟩
     simp [hT, hP, hD]
 
-private theorem hcp7MathFloorOk_ne_zero_iff (a b c d : Nat) :
+theorem hcp7MathFloorOk_ne_zero_iff (a b c d : Nat) :
     hcp7MathFloorOk a b c d ≠ 0 ↔ hcp7MathFloorOk a b c d = 1 := by
   unfold hcp7MathFloorOk
   split <;> simp
 
-private theorem hcp7QuorumOk_ne_zero_iff (w s : Nat) :
+theorem hcp7QuorumOk_ne_zero_iff (w s : Nat) :
     hcp7QuorumOk w s ≠ 0 ↔ hcp7QuorumOk w s = 1 := by
   unfold hcp7QuorumOk
   split <;> simp
 
-private theorem hcp7TimelockMature_ne_zero_iff (n p t : Nat) :
+theorem hcp7TimelockMature_ne_zero_iff (n p t : Nat) :
     hcp7TimelockMature n p t ≠ 0 ↔ hcp7TimelockMature n p t = 1 := by
   unfold hcp7TimelockMature
   split <;> simp
@@ -339,6 +339,9 @@ end HaloImmortalM7Law
 #print axioms HaloImmortalM7Law.math_floor_ok_exact_iff
 #print axioms HaloImmortalM7Law.quorum_ok_exact_iff
 #print axioms HaloImmortalM7Law.timelock_mature_exact_iff
+#print axioms HaloImmortalM7Law.hcp7MathFloorOk_ne_zero_iff
+#print axioms HaloImmortalM7Law.hcp7QuorumOk_ne_zero_iff
+#print axioms HaloImmortalM7Law.hcp7TimelockMature_ne_zero_iff
 #print axioms HaloImmortalM7Law.dual_gate_upgrade_admit_exact_iff
 #print axioms HaloImmortalM7Law.dtn_bundle_admit_exact_iff
 #print axioms HaloImmortalM7Law.no_lean_bootstrap_ok_exact_iff
