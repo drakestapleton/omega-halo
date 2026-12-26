@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Unconditional fail-closed verification gate for omega-halo:
 #   1. Required toolchain gate (shasum/sha256sum, omc, ngcheck, omega-inspector, lean)
-#   2. Canonical Apache-2.0 WITH LLVM-exception LICENSE SHA-256 + NOTICE check
+#   2. Canonical MIT LICENSE SHA-256 + NOTICE check
 #   3. bin/SHA256SUMS.txt + docs/evidence/SHA256SUMS.txt integrity
 #   4. Pure-OM-2 static hazard scan (omega-inspector on 100% of src/ & tests/ .om files)
 #   5. Standalone Lean 4.36.0 proof check (-DwarningAsError=true, 0 sorry, 0 native_decide) + ngcheck on all .oir
@@ -88,7 +88,7 @@ add_matrix_row "tool:lean" "REQUIRED" "$LEAN_EXEC" "$(sha256_of "$LEAN_EXEC")" "
 echo "TOOLCHAIN PASS (sha256, omc, omega-inspector, ngcheck, lean)"
 
 echo "=== 1. Canonical LICENSE & NOTICE ==="
-EXPECTED_LIC="c4cdd93ac70fe25b664c71dff5380032ad3d6b0b4474c43ad4d0edf7c7881fb2"
+EXPECTED_LIC="610fb442aefb71c9272d5b4b2cf484107e033c31d0c9fb7607cb2ec59e97f6cb"
 [ -f LICENSE ] || { echo "FAIL: LICENSE missing" >&2; exit 1; }
 ACTUAL_LIC="$(sha256_of LICENSE)"
 [ "$ACTUAL_LIC" = "$EXPECTED_LIC" ] || { echo "FAIL: LICENSE sha256 mismatch ($ACTUAL_LIC)" >&2; exit 1; }
