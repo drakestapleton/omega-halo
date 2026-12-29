@@ -155,11 +155,9 @@ shasum -a 256 -c docs/evidence/SHA256SUMS.txt
 ./scripts/omega-halo-ctl carrier-check
 ./scripts/omega-halo-ctl pq-check
 
-# 5. Join the live 6-seed Omega Halo network (zero account, zero SSH) & verify checksums first
-curl --http1.1 -fsSLO https://github.com/drakestapleton/omega-halo
-curl --http1.1 -fsSLO https://github.com/drakestapleton/omega-halo
-curl --http1.1 -fsSLO https://github.com/drakestapleton/omega-halo
-shasum -a 256 -c --ignore-missing SHA256SUMS.txt
+# 5. Join an Omega Halo network with its signed seed directory (seeds.omsd) and hot key (hot.pub).
+#    The public six-seed directory is offline: its host was retired on 2026-12-29.
+#    Use the two files from whoever runs the network you are joining.
 ./scripts/omega-halo-ctl join ./seeds.omsd ./hot.pub
 ./scripts/omega-halo-ctl route-rank ./seeds.omsd ./hot.pub 6 exit
 ./scripts/omega-halo-ctl status ./seeds.omsd ./hot.pub
@@ -188,8 +186,7 @@ shasum -a 256 -c --ignore-missing SHA256SUMS.txt
 
 ## Links & License
 
-- **Live Portal, Signed Directory & Release Kits:** [Omega Halo Portal](https://github.com/drakestapleton/omega-halo), [Signed Seed Directory](https://github.com/drakestapleton/omega-halo), [Zero-PII Live Status JSON](https://github.com/drakestapleton/omega-halo), [Release Checksums](https://github.com/drakestapleton/omega-halo), [macOS Release Kit](https://github.com/drakestapleton/omega-halo), [Linux aarch64 Kit](https://github.com/drakestapleton/omega-halo), [Linux x86_64 Kit](https://github.com/drakestapleton/omega-halo), and [Benchmark JSON](https://github.com/drakestapleton/omega-halo)
+- **Portal and seed directory:** offline since 2026-12-29. The programs are in [`bin/`](bin/).
 - **Architecture & Master Roadmap:** [OM_WAIST_V1.1 Specification](docs/WAIST_V1.md) and [M1 to M7 Master Roadmap](docs/ROADMAP.md)
-- **Source:** [drakestapleton/omega-halo](https://github.com/drakestapleton/omega-halo.git)
-- **GitHub Mirror:** [drakestapleton/omega-halo](https://github.com/drakestapleton/omega-halo)
+- **Source:** [drakestapleton/omega-halo](https://github.com/drakestapleton/omega-halo)
 - **License:** [MIT License](LICENSE) (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
