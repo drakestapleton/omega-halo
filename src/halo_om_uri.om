@@ -4,20 +4,20 @@ note Pure Seeded OM-2 Zero-IP Sovereign Naming (om://) Module for Omega Halo:
 note   - Zero ICANN DNS after first signed OMSD01 seed directory
 note   - om://<petname>           -> resolves local petnames.tsv to 32B OMPR01 Droid Pubkey + relay region
 note   - om://seed/<reg_or_pub8>  -> resolves verified OMSD01 entry to Seed ID + roles + stake (zero raw IPs)
-note   - om://interplane/<repo>   -> resolves ROLE_FORGE_MIRROR seeds from verified OMSD01 for zero-DNS sync
+note   - om://forge/<repo>   -> resolves ROLE_FORGE_MIRROR seeds from verified OMSD01 for zero-DNS sync
 note   - petname-set              -> validates & upserts petname -> 32B pubkey + relay_region in petnames.tsv
 note   - Strict fail-closed URI parser rejecting malformed, non-om://, metachar, and traversal (..) URIs (rc=61)
 note Cross-platform: linked after src/halo_client_join.om on a64linux, x86linux, and a64macos.
 
 const OU_CLS_PETNAME    ulong 1
 const OU_CLS_SEED       ulong 2
-const OU_CLS_INTERPLANE ulong 3
+const OU_CLS_FORGE ulong 3
 const OU_ROLE_FORGE     ulong 8
 const OU_PET_BUF_CAP    ulong 16384
 
 text ou_pfx_om      "om://"
 text ou_pfx_seed    "seed/"
-text ou_pfx_ip      "interplane/"
+text ou_pfx_ip      "forge/"
 text ou_pet_hdr     "# petname\tdroid_pub_hex\trelay_region\n"
 
 text ou_ok_pet1     "OM_URI RESOLVE OK kind=petname name="
@@ -32,7 +32,7 @@ text ou_ok_sd6      " rep_q32="
 text ou_ok_sd7      " exit_port="
 text ou_ok_sd8      " enroll_port="
 text ou_ok_sd9      " forge_port="
-text ou_ok_ip1      "OM_URI RESOLVE OK kind=interplane repo="
+text ou_ok_ip1      "OM_URI RESOLVE OK kind=forge repo="
 text ou_ok_ip2      " mirrors="
 text ou_ok_mr1      "mirror="
 text ou_ok_pset1    "OM_PETNAME SET OK name="
@@ -45,11 +45,11 @@ text ou_err_key     "omega-halo: om_uri_key_or_omsd_error\n"
 text ou_t_pet       "om://spark.drake"
 text ou_t_seed      "om://seed/us-c"
 text ou_t_seed8     "om://seed/01020304"
-text ou_t_ip        "om://interplane/omega-halo"
+text ou_t_ip        "om://forge/omega-halo"
 text ou_t_bad1      "https://example.com"
 text ou_t_bad2      "om://../etc/passwd"
 text ou_t_bad3      "om://seed/us-c/extra"
-text ou_t_bad4      "om://interplane/a..b"
+text ou_t_bad4      "om://forge/a..b"
 text ou_t_bad5      "om://bad;name"
 text ou_t_bad6      "om://unknown/foo"
 text ou_t_bad7      "om://"
@@ -176,10 +176,10 @@ fn ou_parse_uri buf view uchar * ulen ulong to ulong
   end
   if ou_starts_at buf 5 ulen ou_pfx_ip
     tlen = sub ulen 16
-    if not ou_valid_segment buf 16 tlen
+    if not ou_valid_segment buf 11 tlen
       ret 61
     end
-    ret ou_copy_tgt buf 16 tlen OU_CLS_INTERPLANE
+    ret ou_copy_tgt buf 11 tlen OU_CLS_FORGE
   end
   tlen = sub ulen 5
   if not ou_valid_segment buf 5 tlen
@@ -416,7 +416,7 @@ fn ou_print_mirror_row mnum ulong idx ulong to void
   ul_puts ul_nl
 end
 
-fn ou_print_interplane_resolve mcnt ulong to void
+fn ou_print_forge_resolve mcnt ulong to void
   ul_puts ou_ok_ip1
   ou_put_tgt
   ul_puts ou_ok_ip2
@@ -547,7 +547,7 @@ fn ou_cmd_resolve argc ulong to int
     ul_eputs ou_err_nf
     ret 65
   end
-  ou_print_interplane_resolve mc
+  ou_print_forge_resolve mc
   ul_flush 1
   ret 0
 end

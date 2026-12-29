@@ -228,7 +228,7 @@ cmd_resolve() {
     return $?
   fi
   case "${URI}" in
-    om://seed/*|om://interplane/*)
+    om://seed/*|om://forge/*)
       SEEDS="${1:-$(default_seeds_path)}"
       HPUB="${2:-$(active_hot_pub_path)}"
       if [ -z "${SEEDS}" ] || [ -z "${HPUB}" ]; then
@@ -578,7 +578,7 @@ through your personal Omega Halo Sovereign Seed or Raspberry Pi 5 hub:
        - Auth:   Off (LAN-isolated to your home network)
 
   3. Verify exit routing:
-       Open https://interplane.io/halo/ in Safari; zero accounts, zero Apple signing
+       Open https://github.com/drakestapleton/omega-halo in Safari; zero accounts, zero Apple signing
        fees ($0), zero telemetry, and full OMPR01 Personal Realm isolation.
 EOF
 }
@@ -809,9 +809,9 @@ cmd_lease_info() {
 
 cmd_dashboard() {
   if [ "${OS}" = "Darwin" ]; then
-    open "https://interplane.io/halo/"
+    open "https://github.com/drakestapleton/omega-halo"
   else
-    echo "https://interplane.io/halo/"
+    echo "https://github.com/drakestapleton/omega-halo"
   fi
 }
 
@@ -1169,7 +1169,7 @@ omega-halo-ctl - Pure Seeded Omega (OM-2) Droid Central VPN & Sovereign Seed CLI
   omega-halo-ctl immortal-check                      Run full M7 OMUP01 + OMDT01 + Zero-Lean Seed immortality check
   omega-halo-ctl waist-check [halo.waist.tsv]        Verify declarative OM_WAIST_V1 manifest conformance
   omega-halo-ctl route [rank|select] ...             Race signed OMSD01 seeds by RTT, reputation & stake (zero IP)
-  omega-halo-ctl resolve <om://uri> [args...]        Resolve om://<petname>, om://seed/<id>, or om://interplane/<repo>
+  omega-halo-ctl resolve <om://uri> [args...]        Resolve om://<petname>, om://seed/<id>, or om://forge/<repo>
   omega-halo-ctl petname-set <name> <pub> <region>   Bind a local zero-IP om:// petname in petnames.tsv
   omega-halo-ctl host <init|status|selftest> ...     Initialize or inspect a 1-command Sovereign Community Cell
   omega-halo-ctl stripe <encode|decode|selftest> ... Systematic K-of-N GF(256) OMST01 Reed-Solomon cell codec
@@ -1187,7 +1187,7 @@ omega-halo-ctl - Pure Seeded Omega (OM-2) Droid Central VPN & Sovereign Seed CLI
   omega-halo-ctl system-on [Wi-Fi]                   Route macOS apps via 127.0.0.1:1080 (macOS only)
   omega-halo-ctl system-off [Wi-Fi]                  Disable macOS system proxy (macOS only)
   omega-halo-ctl chrome                              Launch Chrome routed through Halo proxy (macOS only)
-  omega-halo-ctl dashboard                           Open live benchmark dashboard (https://interplane.io/halo/)
+  omega-halo-ctl dashboard                           Open live benchmark dashboard (https://github.com/drakestapleton/omega-halo)
   omega-halo-ctl selftest                            Run Pure-OM-2 crypto + OMPR01 + OMHLV1 + OMHC01 + Turing self-test
   omega-halo-ctl off                                 Disconnect Omega Halo tunnel and system proxy
 EOF

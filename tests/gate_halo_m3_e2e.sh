@@ -6,7 +6,7 @@
 #   3. omega-halo-crdt: partitioned merge commutativity/associativity/idempotence + 1-strike OMQT01 fraud slash dominance + 256B OMWQ01 3-witness quorum
 #   4. omega-halo-wormhole: live blind relay + expose + dial (same-root E2E data PASS; foreign-root refused rc=61 with 0 target bytes)
 #   5. omega-halo-host: 1-command sovereign seed init/status (day-1 stripe=1 bridge=0, zero raw IPs)
-#   6. omega-halo-router & om:// zero-IP URI resolution (petname, seed, interplane + traversal refusal rc=61)
+#   6. omega-halo-router & om:// zero-IP URI resolution (petname, seed, forge + traversal refusal rc=61)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -258,13 +258,13 @@ printf '%s\n' "$RK_OUT" | grep -q 'region=us-c' || { echo "FAIL: router did not 
 "$HALO" petname-set "$TMP/petnames.tsv" spark.drake "$ALICE_SRV_PUB" us-c
 RES1="$("$HALO" resolve om://spark.drake "$TMP/seeds.omsd" "$TMP/hot.pub" "$TMP/petnames.tsv")"
 RES2="$("$HALO" resolve om://seed/us-c "$TMP/seeds.omsd" "$TMP/hot.pub" "$TMP/petnames.tsv")"
-RES3="$("$HALO" resolve om://interplane/omega-halo "$TMP/seeds.omsd" "$TMP/hot.pub" "$TMP/petnames.tsv")"
+RES3="$("$HALO" resolve om://forge/omega-halo "$TMP/seeds.omsd" "$TMP/hot.pub" "$TMP/petnames.tsv")"
 echo "$RES1"
 echo "$RES2"
 echo "$RES3"
 printf '%s\n' "$RES1" | grep -q "$ALICE_SRV_PUB" || { echo "FAIL: om://spark.drake mismatch"; exit 1; }
 printf '%s\n' "$RES2" | grep -q 'region=us-c' || { echo "FAIL: om://seed/us-c mismatch"; exit 1; }
-printf '%s\n' "$RES3" | grep -q 'region=us-c' || { echo "FAIL: om://interplane/omega-halo mismatch"; exit 1; }
+printf '%s\n' "$RES3" | grep -q 'region=us-c' || { echo "FAIL: om://forge/omega-halo mismatch"; exit 1; }
 ! printf '%s\n%s\n%s\n' "$RES1" "$RES2" "$RES3" | grep -q '127\.0\.0\.1' || { echo "FAIL: om:// resolve leaked raw IP"; exit 1; }
 
 set +e

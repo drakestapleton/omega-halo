@@ -74,7 +74,7 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
   <key>CFBundleDisplayName</key>
   <string>Omega Halo</string>
   <key>CFBundleIdentifier</key>
-  <string>io.interplane.omega-halo</string>
+  <string>com.aienos.omega-halo</string>
   <key>CFBundleVersion</key>
   <string>1.0.0</string>
   <key>CFBundleShortVersionString</key>

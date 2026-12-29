@@ -25,14 +25,14 @@
 
 ### 0.1 ADR 0047 Four-Layer Stack
 
-Every repository stays modular in its canonical Interplane home and composes strictly across these four layers:
+Every repository stays modular in its canonical home and composes strictly across these four layers:
 
 | Layer | Canonical Repositories & Pins | Role in the Global Fabric |
 |---|---|---|
 | **Layer 1: Constitutional Root** | `open-humanity`, `aien-architecture-mv` (`ADR 0047` + Amendments `2026-12-12b`/`c`, `MAGIC_REGISTRY.tsv`) | Thin constitutional governance root: `CONSTITUTION.md`, Personal Data Firewall, Pure `OM-2` `oh-share` & `oh-infer` capability bounds, global Two-Tier Admission policy, and zero-collision magic registry. |
 | **Layer 2: Confluent Proof Lattice** | `bazinga` (`495a3e5`) | Convergent `OMZA01` state ledger enforcing Ed25519-verified `OMQT01` quarantine/revocation trailers in Bridge & Funnel parsers and `OMIN01` `max_cycles` budgets in `admit-atom`. |
 | **Layer 3: Encrypted Mesh & Relay** | `omega-droid-net`, `omega-fleet`, `omega-telepathy`, `omega-zeroip` | Multi-continent `OMTN01` mesh & Bazinga tunnel, fleet dispatch, sub-ms LAN personal-cell fabric (`omega-telepathy`), and L2 raw Ethernet / `om://` / DTN queue (`omega-zeroip`). |
-| **Layer 4: Access Perimeter & Proof Spine** | `omega-halo`, `omega-exit`, `p2126` (`omega-inspector` `904ef25`, `synapse-claims` `e3732ff`, `interplane-native`) | `OMPR01` (192 B), `OMHLV1` (192 B), `OMQT01` (176 B), `OMHC01` (176 B exit consumption receipt), `OMSD01`, `OMEN01`, `OMST01` (`K-of-N` GF(256) stripes), `OMWH01` (blind-relay wormhole), `OMWQ01` (256 B 3-witness quorum); multi-VPS routers (`omega-exit`); fail-closed `OSC1IR v2` (`version=10`) lifting & `672 B` `OMSC01` (`omega-inspector`); pinned `OMFB01` with 8,192-frame rotation (`synapse-claims`); pinned `OMRC01 + OMIN01` landing (`ipl-v2`). |
+| **Layer 4: Access Perimeter & Proof Spine** | `omega-halo`, `omega-exit`, `p2126` (`omega-inspector` `904ef25`, `synapse-claims` `e3732ff`, `omega-mv/protocol`) | `OMPR01` (192 B), `OMHLV1` (192 B), `OMQT01` (176 B), `OMHC01` (176 B exit consumption receipt), `OMSD01`, `OMEN01`, `OMST01` (`K-of-N` GF(256) stripes), `OMWH01` (blind-relay wormhole), `OMWQ01` (256 B 3-witness quorum); multi-VPS routers (`omega-exit`); fail-closed `OSC1IR v2` (`version=10`) lifting & `672 B` `OMSC01` (`omega-inspector`); pinned `OMFB01` with 8,192-frame rotation (`synapse-claims`); pinned `OMRC01 + OMIN01` landing (`ipl-v2`). |
 
 ### 0.2 Clarified Two-Tier Admission Policy (Reconciling ADR 0047 & `omega-halo`)
 
@@ -155,7 +155,7 @@ Every `OM_WAIST_V1.1` directory (`OMSD01`), admission frame (`OMEN01`), striped 
 - Bit `0` (`0x01`): `ROLE_EXIT` (`omega-halo-exit` OMTN01-MUX Turing-bonded legacy HTTPS bridge)
 - Bit `1` (`0x02`): `ROLE_ENROLL` (`omega-halo-enroll` OMEN01 Admission Droid)
 - Bit `2` (`0x04`): `ROLE_DROID` (`omega-droid-node` OMTN01 / Bazinga sync)
-- Bit `3` (`0x08`): `ROLE_FORGE` (`omega-forge-mirror` Interplane Git mirror)
+- Bit `3` (`0x08`): `ROLE_FORGE` (`omega-forge-mirror` Forge Git mirror)
 - Bit `4` (`0x10`): `ROLE_WITNESS` (M3 Peer Witness Quorum `OMWQ01` signer)
 - Bit `5` (`0x20`): `ROLE_COMPUTE` (M6 Verifiable Compute `OMSW01` / `OMIF01` / `OMUM01`+`OMPT01` blind replication & `oh-infer` cross-vendor GPU nodes)
 - Bit `6` (`0x40`): `ROLE_SOVEREIGN_STRIPE` (M3 Day-1 community host blind `K-of-N` `OMST01` striping + `OMWH01` blind relay)

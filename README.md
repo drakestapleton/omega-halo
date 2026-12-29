@@ -156,9 +156,9 @@ shasum -a 256 -c docs/evidence/SHA256SUMS.txt
 ./scripts/omega-halo-ctl pq-check
 
 # 5. Join the live 6-seed Omega Halo network (zero account, zero SSH) & verify checksums first
-curl --http1.1 -fsSLO https://interplane.io/halo/SHA256SUMS.txt
-curl --http1.1 -fsSLO https://interplane.io/halo/seeds.omsd
-curl --http1.1 -fsSLO https://interplane.io/halo/hot.pub
+curl --http1.1 -fsSLO https://github.com/drakestapleton/omega-halo
+curl --http1.1 -fsSLO https://github.com/drakestapleton/omega-halo
+curl --http1.1 -fsSLO https://github.com/drakestapleton/omega-halo
 shasum -a 256 -c --ignore-missing SHA256SUMS.txt
 ./scripts/omega-halo-ctl join ./seeds.omsd ./hot.pub
 ./scripts/omega-halo-ctl route-rank ./seeds.omsd ./hot.pub 6 exit
@@ -188,8 +188,8 @@ shasum -a 256 -c --ignore-missing SHA256SUMS.txt
 
 ## Links & License
 
-- **Live Portal, Signed Directory & Release Kits:** [Omega Halo Portal](https://interplane.io/halo/), [Signed Seed Directory](https://interplane.io/halo/seeds.omsd), [Zero-PII Live Status JSON](https://interplane.io/halo/status.json), [Release Checksums](https://interplane.io/halo/SHA256SUMS.txt), [macOS Release Kit](https://interplane.io/halo/omega-halo-m7-macos-arm64.tar.gz), [Linux aarch64 Kit](https://interplane.io/halo/omega-halo-m7-linux-aarch64.tar.gz), [Linux x86_64 Kit](https://interplane.io/halo/omega-halo-m7-linux-x86_64.tar.gz), and [Benchmark JSON](https://interplane.io/halo/bench.json)
+- **Live Portal, Signed Directory & Release Kits:** [Omega Halo Portal](https://github.com/drakestapleton/omega-halo), [Signed Seed Directory](https://github.com/drakestapleton/omega-halo), [Zero-PII Live Status JSON](https://github.com/drakestapleton/omega-halo), [Release Checksums](https://github.com/drakestapleton/omega-halo), [macOS Release Kit](https://github.com/drakestapleton/omega-halo), [Linux aarch64 Kit](https://github.com/drakestapleton/omega-halo), [Linux x86_64 Kit](https://github.com/drakestapleton/omega-halo), and [Benchmark JSON](https://github.com/drakestapleton/omega-halo)
 - **Architecture & Master Roadmap:** [OM_WAIST_V1.1 Specification](docs/WAIST_V1.md) and [M1 to M7 Master Roadmap](docs/ROADMAP.md)
-- **Canonical Interplane Git:** [Interplane Bare Git Refs](https://interplane.io/drakestapleton/omega-halo.git/info/refs)
+- **Source:** [drakestapleton/omega-halo](https://github.com/drakestapleton/omega-halo.git)
 - **GitHub Mirror:** [drakestapleton/omega-halo](https://github.com/drakestapleton/omega-halo)
 - **License:** [MIT License](LICENSE) (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
